@@ -323,7 +323,7 @@ class Component extends DCLogic {
         loadedHours = DAYS_ORDER.map((dayName, i) => {
           const h = raw.openingHours.find(x => x.day === dayName) || raw.openingHours[i];
           if (!h) return H0[i];
-          const is24 = !!(h.is24Hours || h.mode === '24h' || (h.open === '00:00' && (h.close === '23:59' || h.close === '24:00' || h.close === '00:00')));
+          const is24 = !!(h.is24Hours || h.mode === '24h' || ((h.open === '00:00' || h.open === '00:01') && (h.close === '23:59' || h.close === '24:00' || h.close === '00:00')));
           return {
             mode: h.isOpen === false ? 'closed' : is24 ? '24h' : 'open',
             shifts: [[h.open || '11:00', h.close || '22:00']],
@@ -361,7 +361,10 @@ class Component extends DCLogic {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ openingHours })
-    }).catch(() => {});
+    }).then(r => {
+      if (r.ok && window.__dlTenant) window.__dlTenant.openingHours = openingHours;
+      this.t(r.ok ? "Opening hours saved" : "Could not save opening hours");
+    }).catch(() => this.t("Could not save opening hours"));
   }
   saveModes(next) {
     fetch('/api/tenant/settings', {

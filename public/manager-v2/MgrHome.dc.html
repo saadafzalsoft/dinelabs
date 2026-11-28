@@ -342,7 +342,21 @@ class Component extends DCLogic {
       showSetup: nDone < STEPS.length, stepTotal: STEPS.length, doneCount: nDone, progress: done.map(x => ({ c: x ? "#FF4A1C" : "#EAEAE8" })),
       steps: STEPS.map(([title, sub, cta, to], i) => ({ title, sub, cta: done[i] ? "" : cta, dotBg: done[i] ? "#FF4A1C" : "#fff", dotBorder: done[i] ? "0" : "1.5px solid #DADAD7", checkOp: done[i] ? 1 : 0,
         titleColor: done[i] ? "#5A5A57" : "#14110F", deco: done[i] ? "line-through" : "none", act: to === "test" ? testOrder : to === "share" ? share : to === "app" ? () => { this.setState({ gotApp: true }); this.props.openApp && this.props.openApp(); } : go(to) })),
-      stTitle: paused ? "Paused" : "Open", stSub: paused ? `New orders paused · ${paused}` : "Today 11:00 – 22:00", stDot: paused ? "#FFC52E" : "#1F7A4D", stHalo: paused ? "#FFF0C2" : "#D5EEDD",
+      ...(() => {
+        const oh = Array.isArray(window.__dlTenant?.openingHours) ? window.__dlTenant.openingHours : [];
+        const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const todayName = dayNames[new Date().getDay()];
+        const th = oh.find(h => h.day === todayName);
+        const is24 = th && (th.is24Hours || th.mode === '24h' || ((th.open === '00:00' || th.open === '00:01') && (th.close === '23:59' || th.close === '24:00' || th.close === '00:00')));
+        const hoursSub = !th ? "Open today" : !th.isOpen ? "Closed today" : is24 ? "Today · Open 24 hours" : `Today ${th.open || "09:00"} – ${th.close || "22:00"}`;
+        const openNow = !paused && (!th || (th.isOpen && (is24 || true)));
+        return {
+          stTitle: paused ? "Paused" : (th && !th.isOpen ? "Closed" : "Open"),
+          stSub: paused ? `New orders paused · ${paused}` : hoursSub,
+          stDot: paused ? "#FFC52E" : (th && !th.isOpen ? "#9A9A96" : "#1F7A4D"),
+          stHalo: paused ? "#FFF0C2" : (th && !th.isOpen ? "#F4F4F3" : "#D5EEDD"),
+        };
+      })(),
       stBtn: paused ? "Resume orders" : "Pause orders", stBtnIcon: paused ? "play" : "pause", openPause: () => this.props.openPause && this.props.openPause(),
       needs: needs.map(([sev, icon, title, sub, cta, to]) => ({ icon, title, sub, cta: this.props.lang === "ar" && cta === "Open" ? "فتح" : cta, bg: SEV[sev][0], ink: SEV[sev][1], go: to === "share" ? share : go(to) })),
       needsCount: needs.length, needsEmpty: needs.length === 0,
