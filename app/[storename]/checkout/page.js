@@ -42,6 +42,10 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [lang, setLang] = useState('en');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoError, setPromoError] = useState('');
+  const [promoLoading, setPromoLoading] = useState(false);
 
   // Load language from localStorage
   useEffect(() => {
@@ -255,13 +259,40 @@ export default function CheckoutPage() {
     : null;
 
   // Delivery fee read from tenant settings (manager configurable)
-  const deliveryFee = mode === 'delivery' 
+  const rawDeliveryFee = mode === 'delivery' 
     ? (tenant?.deliveryMode === 'custom' 
       ? (selectedZone?.fee || 0) 
       : (tenant?.deliveryFee || 0)) 
     : 0.00;
 
-  const total = subtotal + deliveryFee;
+  const deliveryFee = appliedPromo?.freeDelivery ? 0.00 : rawDeliveryFee;
+  const discountAmount = appliedPromo ? Math.min(subtotal, Number(appliedPromo.discountAmount || 0)) : 0;
+  const total = Math.max(0, subtotal + deliveryFee - discountAmount);
+
+  const handleApplyPromo = async () => {
+    if (!promoInput.trim()) return;
+    setPromoLoading(true);
+    setPromoError('');
+    try {
+      const res = await fetch('/api/promotions/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tenantSlug: storename, code: promoInput.trim(), subtotal })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setPromoError(data.error || 'Invalid promo code');
+        setAppliedPromo(null);
+      } else {
+        setAppliedPromo(data.promo);
+        setPromoError('');
+      }
+    } catch (e) {
+      setPromoError('Could not validate promo code');
+    } finally {
+      setPromoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -339,6 +370,8 @@ export default function CheckoutPage() {
         })),
         subtotal,
         deliveryFee,
+        discount: discountAmount,
+        promoCode: appliedPromo?.code || '',
         total,
         language: lang
       };
@@ -380,7 +413,7 @@ export default function CheckoutPage() {
             {/* Left form skeleton */}
             <div className="checkout-left" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div className="skeleton" style={{ width: '100%', height: '56px', borderRadius: '16px' }} />
-              <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderRadius: '24px', border: '1px solid var(--border-light)' }}>
+              <div className="card" style={{ padding: '24px', backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', border: '1px solid var(--border-light)' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <div className="skeleton" style={{ width: '200px', height: '24px', borderRadius: '6px', marginBottom: '8px' }} />
                   <div className="skeleton" style={{ width: '100%', height: '40px', borderRadius: '8px' }} />
@@ -392,7 +425,7 @@ export default function CheckoutPage() {
 
             {/* Right summary skeleton */}
             <div className="checkout-right" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderRadius: '24px', border: '1px solid var(--border-light)' }}>
+              <div className="card" style={{ padding: '24px', backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', border: '1px solid var(--border-light)' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <div className="skeleton" style={{ width: '150px', height: '24px', borderRadius: '6px', marginBottom: '8px' }} />
                   <div className="skeleton" style={{ width: '100%', height: '32px', borderRadius: '8px' }} />
@@ -510,7 +543,7 @@ export default function CheckoutPage() {
                   SCENARIO 1: DELIVERY CHECKOUT VIEW
                   ========================================== */}
               {mode === 'delivery' && (
-                <div style={{ backgroundColor: '#ffffff', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
+                <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
                   <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.15rem', fontWeight: '800', marginBottom: '16px' }}>
                     {d.yourInfo || 'Your Information'}
                   </h3>
@@ -648,7 +681,7 @@ export default function CheckoutPage() {
                 <>
                   {/* Local location card with map */}
                   {tenant.address ? (
-                    <div style={{ backgroundColor: '#ffffff', borderRadius: '24px', padding: '20px', border: '1px solid var(--border-light)', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', marginBottom: '20px' }}>
+                    <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', padding: '20px', border: '1px solid var(--border-light)', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', marginBottom: '20px' }}>
                       <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '16px' }}>
                         <span style={{ fontSize: '1.2rem', backgroundColor: 'var(--bg-secondary)', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>
                           <i className="fa-solid fa-location-dot" style={{ color: 'var(--color-primary)' }}></i>
@@ -703,7 +736,7 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  <div style={{ backgroundColor: '#ffffff', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
+                  <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
                     <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.15rem', fontWeight: '800', marginBottom: '16px' }}>
                       {d.yourInfo || 'Your Information'}
                     </h3>
@@ -763,7 +796,7 @@ export default function CheckoutPage() {
                   SCENARIO 3: DINE-IN CHECKOUT VIEW
                   ========================================== */}
               {mode === 'dine-in' && (
-                <div style={{ backgroundColor: '#ffffff', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
+                <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
                   <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.15rem', fontWeight: '800', marginBottom: '16px' }}>
                     {d.yourInfo || 'Your Information'}
                   </h3>
@@ -830,7 +863,7 @@ export default function CheckoutPage() {
               )}
 
               {/* Fulfillment Standard Delivery/Pickup message */}
-              <div style={{ display: 'flex', gap: '16px', alignItems: 'center', backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '20px', border: '1px solid var(--border-light)' }}>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'center', backgroundColor: 'var(--dl-surface, #ffffff)', padding: '16px 20px', borderRadius: '20px', border: '1px solid var(--border-light)' }}>
                 <span style={{ fontSize: '1.1rem', backgroundColor: 'var(--bg-secondary)', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>
                   <i className="fa-solid fa-bullseye" style={{ color: 'var(--color-primary)' }}></i>
                 </span>
@@ -851,7 +884,7 @@ export default function CheckoutPage() {
             <div className="checkout-right" style={{ display: 'flex', flexDirection: 'column', gap: '20px', position: 'sticky', top: '24px' }}>
               
               {/* Checkout Item List Summary */}
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
+              <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', border: '1px solid var(--border-light)' }}>
                 <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.15rem', fontWeight: '800', marginBottom: '16px', borderBottom: '1px solid var(--border-light)', paddingBottom: '12px' }}>
                   {d.orderSummary || 'Summary'}
                 </h3>
@@ -877,15 +910,59 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
+                <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '14px', marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Promo or coupon code"
+                      value={promoInput}
+                      onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); setPromoError(''); }}
+                      style={{ flex: 1, height: '42px', textTransform: 'uppercase' }}
+                    />
+                    {appliedPromo ? (
+                      <button
+                        type="button"
+                        onClick={() => { setAppliedPromo(null); setPromoInput(''); setPromoError(''); }}
+                        style={{ height: '42px', padding: '0 14px', borderRadius: '12px', border: '1px solid var(--dl-border, #DADAD7)', background: 'transparent', color: 'var(--dl-ink, #14110F)', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}
+                      >
+                        Remove
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleApplyPromo}
+                        disabled={promoLoading || !promoInput.trim()}
+                        className="primary-btn"
+                        style={{ height: '42px', padding: '0 16px', borderRadius: '12px', border: 'none', fontWeight: 700, fontSize: '0.8rem', cursor: promoLoading || !promoInput.trim() ? 'not-allowed' : 'pointer', opacity: promoLoading || !promoInput.trim() ? 0.6 : 1 }}
+                      >
+                        {promoLoading ? '...' : 'Apply'}
+                      </button>
+                    )}
+                  </div>
+                  {promoError && <div style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600 }}>{promoError}</div>}
+                  {appliedPromo && (
+                    <div style={{ color: '#16a34a', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600 }}>
+                      Code {appliedPromo.code} applied ({appliedPromo.title})
+                    </div>
+                  )}
+                </div>
+
                 <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
                     <span>{d.subtotal || 'Subtotal'}</span>
                     <span>{formatPrice(subtotal)}</span>
                   </div>
+                  {discountAmount > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#16a34a', fontWeight: 600, marginBottom: '8px' }}>
+                      <span>Discount ({appliedPromo?.code})</span>
+                      <span>-{formatPrice(discountAmount)}</span>
+                    </div>
+                  )}
                   {mode === 'delivery' && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
                       <span>{d.deliveryFee || 'Delivery Fee'}</span>
-                      <span>{formatPrice(deliveryFee)}</span>
+                      <span>{appliedPromo?.freeDelivery ? 'Free' : formatPrice(deliveryFee)}</span>
                     </div>
                   )}
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-heading)', fontSize: '1.25rem', fontWeight: '800', borderTop: '1px dashed var(--border-light)', marginTop: '12px', paddingTop: '12px' }}>

@@ -854,7 +854,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                         top: '100%',
                         right: 0,
                         marginTop: '8px',
-                        backgroundColor: '#ffffff',
+                        backgroundColor: 'var(--dl-surface, #ffffff)',
                         border: '1px solid var(--line-2)',
                         borderRadius: '12px',
                         boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
@@ -1046,7 +1046,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                 height: '38px',
                 borderRadius: '50%',
                 border: '1px solid var(--line-2)',
-                backgroundColor: '#ffffff',
+                backgroundColor: 'var(--dl-surface, #ffffff)',
                 cursor: 'pointer',
                 flexShrink: 0,
                 color: 'var(--text-main)',
@@ -1091,7 +1091,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                         position: 'absolute',
                         bottom: '8px',
                         right: '8px',
-                        backgroundColor: '#ffffff',
+                        backgroundColor: 'var(--dl-surface, #ffffff)',
                         borderRadius: '50%',
                         width: '28px',
                         height: '28px',
@@ -1640,7 +1640,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
               </div>
 
               {/* Fixed Footer Bar */}
-              <div className="modal-footer-bar" style={{ padding: '16px 24px 24px', margin: 0, borderTop: '1px solid var(--border-light)', backgroundColor: '#ffffff', borderBottomLeftRadius: '28px', borderBottomRightRadius: '28px', display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
+              <div className="modal-footer-bar" style={{ padding: '16px 24px 24px', margin: 0, borderTop: '1px solid var(--border-light)', backgroundColor: 'var(--dl-surface, #ffffff)', borderBottomLeftRadius: '28px', borderBottomRightRadius: '28px', display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
                 <div className="modal-qty-selector">
                   <span
                     className="modal-qty-btn"
@@ -1692,7 +1692,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
           left: 0,
           bottom: 0,
           width: '320px',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--dl-surface, #ffffff)',
           boxShadow: '4px 0 25px rgba(0,0,0,0.1)',
           transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform 0.25s ease',
@@ -1988,7 +1988,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
               top: '50%',
               left: '50%',
               transform: 'translate(-50%, -50%)',
-              backgroundColor: '#ffffff',
+              backgroundColor: 'var(--dl-surface, #ffffff)',
               borderRadius: '24px',
               padding: '24px',
               width: '90%',

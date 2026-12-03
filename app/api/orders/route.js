@@ -25,7 +25,7 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { tenantSlug, type, customer, items, subtotal, deliveryFee, total, language, notes, order_hp } = body;
+    const { tenantSlug, type, customer, items, subtotal, deliveryFee, total, language, notes, order_hp, promoCode, discount } = body;
 
     // SECURITY: Honeypot check for automated order bots
     if (order_hp) {
@@ -76,6 +76,8 @@ export async function POST(request) {
       items,
       subtotal: parseFloat(subtotal),
       deliveryFee: parseFloat(deliveryFee || 0),
+      discount: parseFloat(discount || 0),
+      promoCode: promoCode || '',
       total: parseFloat(total),
       language: language || 'en',
       notes: notes || '',
@@ -83,6 +85,12 @@ export async function POST(request) {
     };
 
     await db.collection('orders').insertOne(newOrder);
+    if (promoCode) {
+      db.collection('promotions').updateOne(
+        { tenantId: tenant._id.toString(), code: { $regex: `^${String(promoCode).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' } },
+        { $inc: { used: 1 } }
+      ).catch(() => {});
+    }
 
     // Broadcast in real-time to mobile app and web manager stream
     emitNewOrder(tenant._id.toString(), newOrder);

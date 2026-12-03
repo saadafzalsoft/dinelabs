@@ -723,7 +723,7 @@ export default function OrderConfirmationPage() {
         
         {/* Tracker Live Status Panel */}
         <div style={{ 
-          backgroundColor: '#ffffff', 
+          backgroundColor: 'var(--dl-surface, #ffffff)', 
           borderRadius: '24px', 
           padding: '24px', 
           boxShadow: '0 8px 30px rgba(0,0,0,0.04)',
@@ -892,7 +892,7 @@ export default function OrderConfirmationPage() {
         {/* Premium Scannable Table Ticket for Dine-In sessions */}
         {order.type === 'dine-in' && (
           <div style={{ 
-            backgroundColor: '#ffffff', 
+            backgroundColor: 'var(--dl-surface, #ffffff)', 
             borderRadius: '24px', 
             border: '2px solid var(--pos)', 
             padding: '24px', 
@@ -961,7 +961,7 @@ export default function OrderConfirmationPage() {
         </div>
 
         {/* Card: Summary of customer fulfillment */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '20px', padding: '24px', textAlign: 'left', marginBottom: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
+        <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '20px', padding: '24px', textAlign: 'left', marginBottom: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
           <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.05rem', fontWeight: '700', marginBottom: '16px', borderBottom: '1px solid var(--border-light)', paddingBottom: '12px' }}>
             {dict[lang].fulfillmentDetails}
           </h3>
@@ -1000,7 +1000,7 @@ export default function OrderConfirmationPage() {
         </div>
 
         {/* Card: Order Details Summary */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '20px', padding: '24px', textAlign: 'left', marginBottom: '32px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
+        <div style={{ backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '20px', padding: '24px', textAlign: 'left', marginBottom: '32px', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
           <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.05rem', fontWeight: '700', marginBottom: '16px', borderBottom: '1px solid var(--border-light)', paddingBottom: '12px' }}>
             {dict[lang].orderSummary}
           </h3>
