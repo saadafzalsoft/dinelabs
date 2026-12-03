@@ -258,7 +258,7 @@ const KEYS = ["mode", "preset", "logoIdx", "custom", "layout", "font", "corners"
 const DEF = { mode: "preset", preset: 1, logoIdx: 0, custom: { bg: "#FFF7F3", ink: "#2B1410", accent: "#C2300B" }, layout: "list", font: 0, corners: "soft", cover: true };
 const PICK = s => KEYS.reduce((o, k) => (o[k] = s[k], o), {});
 const fit = (c, bg, min) => { const t = lum(bg) > 0.35 ? "#14110F" : "#FFFFFF"; for (let i = 0; i < 14 && ratio(c, bg) < min; i++) c = mix(t, c, 0.12); return c; };
-const LOGO_THEMES = ([a, b]) => { const lb = mix(a, "#FFFFFF", 0.05), db = mix(a, "#14110F", 0.14); return [["Logo · Light", lb, mix(a, "#14110F", 0.12), fit(a, lb, 3)], ["Logo · Bold", "#FFFFFF", mix(b, "#14110F", 0.12), fit(b, "#FFFFFF", 3)], ["Logo · Dark", db, mix(a, "#F4F4F3", 0.06), fit(mix(b, "#FFFFFF", 0.8), db, 3)]]; };
+const LOGO_THEMES = (cols) => { const [a = "#C2300B", b = "#E3A21A"] = Array.isArray(cols) ? cols : []; const lb = mix(a, "#FFFFFF", 0.05), db = mix(a, "#14110F", 0.14); return [["Logo · Light", lb, mix(a, "#14110F", 0.12), fit(a, lb, 3)], ["Logo · Bold", "#FFFFFF", mix(b, "#14110F", 0.12), fit(b, "#FFFFFF", 3)], ["Logo · Dark", db, mix(a, "#F4F4F3", 0.06), fit(mix(b, "#FFFFFF", 0.8), db, 3)]]; };
 const RES = s => {
   if (s.mode === "custom") return [s.custom?.bg || "#FFF7F3", s.custom?.ink || "#2B1410", s.custom?.accent || "#C2300B"];
   if (s.mode === "logo") { const lt = LOGO_THEMES(s.logoCols); return (lt[s.logoIdx] || lt[0]).slice(1); }
@@ -269,7 +269,7 @@ const hex2hsv = hex => { const [r, g, b] = hx(hex).map(x => x / 255), mx = Math.
 const CL = x => Math.max(0, Math.min(1, x));
 const ROLES = [["bg", "Background"], ["ink", "Text"], ["accent", "Accent"]];
 const ROLE_SW = { bg: ["#FFFFFF", "#FAFAF7", "#FFF7F3", "#FFFAEE", "#F7F7EF", "#F6F9FC", "#FFF6F7", "#F4F1FF", "#14110F", "#1E1412", "#0F1A15", "#0F1626"], ink: ["#14110F", "#2B1410", "#2A1E05", "#1E2414", "#0F2233", "#2E0F16", "#3A3A38", "#FFFFFF", "#F4F4F3", "#FFF7E6", "#EEF3EF", "#E8EEF8"], accent: ["#C2300B", "#E3A21A", "#56702F", "#1E5FA8", "#B8325A", "#6B3FD1", "#0E8A7E", "#14110F", "#FF6A3D", "#FFC52E", "#7FD1A0", "#8FB8FF"] };
-const SNAP = s => JSON.stringify([RES({ ...s, logoCols: s.logoCols }), s.layout, s.font, s.corners, s.cover]);
+const SNAP = s => JSON.stringify([RES({ ...s, logoCols: Array.isArray(s.logoCols) ? s.logoCols : ["#C2300B", "#E3A21A", "#56702F"] }), s.layout, s.font, s.corners, s.cover]);
 const ITEMS = { en: [["Pepperoni Party", "Double pepperoni, mozzarella, basil", "$10.00"], ["Philly Steak", "Shaved beef, peppers, provolone", "$12.00"], ["Tomato & Cheese", "San Marzano tomato, fior di latte", "$14.00"], ["Nutella Crêpe", "Hazelnut spread, banana, sugar dust", "$7.00"], ["Lotus Crêpe", "Biscoff spread, crushed biscuits", "$8.00"]],
   ar: [["بيبروني بارتي", "بيبروني مضاعف، موزاريلا، ريحان", "$10.00"], ["فيلي ستيك", "لحم بقري، فلفل، بروفولون", "$12.00"], ["طماطم وجبنة", "طماطم سان مارزانو، جبنة طازجة", "$14.00"], ["كريب نوتيلا", "شوكولا بالبندق، موز، سكر ناعم", "$7.00"], ["كريب لوتس", "كريمة لوتس، بسكويت مطحون", "$8.00"]] };
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
