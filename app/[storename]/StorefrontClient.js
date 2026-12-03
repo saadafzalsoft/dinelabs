@@ -962,7 +962,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                         )}
                         {tenant.status === 'active' && !isClosed && (
                           <div className="plus-overlay-btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Plus className="ic" style={{ width: '16px', height: '16px', color: '#000000' }} />
+                            <Plus className="ic" style={{ width: '16px', height: '16px', color: 'var(--dl-on-accent, #ffffff)' }} />
                           </div>
                         )}
                       </div>
@@ -1101,7 +1101,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                         boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
                         zIndex: 2
                       }}>
-                        <Plus className="ic" style={{ width: '16px', height: '16px', color: '#000000' }} />
+                        <Plus className="ic" style={{ width: '16px', height: '16px', color: 'var(--dl-on-accent, #ffffff)' }} />
                       </div>
                     )}
                   </div>

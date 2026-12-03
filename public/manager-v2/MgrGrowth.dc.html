@@ -281,14 +281,14 @@ const CUST = [["Lina Saad","+961 3 412 908",14,312.5,"Today",  "12 Mar"],["Rami 
 const money = (v) => (window.__dlCurrency || "€") + Number(v || 0).toFixed(2);
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
-  state = { promos: [], custs: [], pTab: "all", pMenu: null, tip1: true, promo: null, cq: "", sort: "spent", sdir: "desc", vSort: "views", vDir: "desc", cust: null };
+  state = { promos: [], custs: [], liveProds: [], pTab: "all", pMenu: null, tip1: true, promo: null, cq: "", sort: "spent", sdir: "desc", vSort: "views", vDir: "desc", cust: null };
   t(m) { this.props.toast && this.props.toast(m); }
   componentDidMount() {
     const prods = window.__dlPendingPromo;
     if (prods && this.props.screen === "promotions") { window.__dlPendingPromo = null; this.setState({ promo: { ...this.blankPromo("Percent off", 2), prods, dir: "fwd" } }); }
     fetch('/api/manager/promotions').then(r => r.ok ? r.json() : []).then(data => {
       if (Array.isArray(data)) {
-        this.setState({ promos: data.map(p => ({ id: p._id || p.id, name: p.title, kind: p.code ? 'Promo code' : 'Percent off', icon: p.code ? 'tag' : 'percent', value: p.sub || 'Active', conds: [['calendar', p.sub || 'Always on']], on: p.on !== false, used: p.used || 0, sales: 0, code: p.code || '' })) });
+        this.setState({ promos: data.map(p => ({ id: p._id || p.id, name: p.title, kind: p.code ? 'Promo code' : 'Percent off', icon: p.code ? 'tag' : 'percent', value: p.value ? (String(p.value).includes('%') ? p.value + ' off' : p.value + '% off') : (p.sub || 'Active'), conds: [['calendar', p.sub || 'Always on']], on: p.on !== false, used: p.used || 0, sales: 0, code: p.code || '' })) });
       }
     }).catch(() => {});
     fetch('/api/manager/customers').then(r => r.ok ? r.json() : []).then(data => {
@@ -298,6 +298,25 @@ class Component extends DCLogic {
     }).catch(() => {});
     fetch('/api/manager/stats').then(r => r.ok ? r.json() : null).then(d => {
       if (d) this.setState({ liveStats: d });
+    }).catch(() => {});
+    Promise.all([
+      fetch('/api/categories').then(r => r.ok ? r.json() : []),
+      fetch('/api/products').then(r => r.ok ? r.json() : []),
+    ]).then(([rawCats, rawProds]) => {
+      const catMap = {};
+      if (Array.isArray(rawCats)) {
+        rawCats.forEach(c => {
+          catMap[String(c._id || c.id)] = typeof c.name === 'object' ? (c.name.en || c.name.de || Object.values(c.name)[0] || 'Menu') : (c.name || 'Menu');
+        });
+      }
+      if (Array.isArray(rawProds)) {
+        const mapped = rawProds.map(p => [
+          typeof p.name === 'object' ? (p.name.en || p.name.de || Object.values(p.name)[0] || 'Product') : (p.name || 'Product'),
+          catMap[String(p.categoryId || p.category)] || 'Menu',
+          Number(p.price) || 0,
+        ]);
+        this.setState({ liveProds: mapped });
+      }
     }).catch(() => {});
   }
   analysisVals(st, go) {
@@ -373,22 +392,24 @@ class Component extends DCLogic {
       quality: [],
     };
   }
-  blankPromo(idea, step) { const kind = idea === "% off everything" || idea === "% off products" ? "Percent off" : idea; const scoped = ["Percent off", "Promo code", "Buy one get one free"].includes(kind);
-    return { kind, step: step != null ? step : scoped ? 1 : 2, more: false, pq: "", prods: idea === "% off everything" ? MPRODS.map(x => x[0]) : idea === "% off products" ? MPRODS.filter(x => x[1] === "Pizzas").map(x => x[0]) : [], value: kind === "Amount off the order" ? "5" : kind === "Free delivery" || kind === "Buy one get one free" ? "" : kind === "Promo code" ? "15" : "10", when: 0, from: "", to: "", types: ["Delivery", "Pickup", "Dine-in"], min: kind === "Free delivery" ? "30" : "", code: kind === "Promo code" ? this.genCode() : "", name: "" }; }
+  blankPromo(idea, step) { const kind = idea === "% off everything" || idea === "% off products" ? "Percent off" : idea; const scoped = ["Percent off", "Promo code", "Buy one get one free"].includes(kind); const prodsList = this.state.liveProds || [];
+    return { kind, step: step != null ? step : scoped ? 1 : 2, more: false, pq: "", prods: idea === "% off everything" ? prodsList.map(x => x[0]) : [], value: kind === "Amount off the order" ? "5" : kind === "Free delivery" || kind === "Buy one get one free" ? "" : kind === "Promo code" ? "15" : "10", when: 0, from: "", to: "", types: ["Delivery", "Pickup", "Dine-in"], min: kind === "Free delivery" ? "30" : "", code: kind === "Promo code" ? this.genCode() : "", name: "" }; }
   genCode() { const w = ["SAVE", "DEAL", "HELLO", "TREAT", "YUM", "ORDER"][Math.floor(Math.random() * 6)]; return w + (10 + Math.floor(Math.random() * 15)); }
   promoVals(p, setP) {
     const K = p.kind, step = p.step || 0, isPct = ["Percent off", "Promo code"].includes(K), isAmount = K === "Amount off the order", hasValue = isPct || isAmount;
     const scoped = ["Percent off", "Promo code", "Buy one get one free"].includes(K), steps = scoped ? [0, 1, 2] : [0, 2], si = steps.indexOf(step);
     const v = parseFloat(p.value) || 0, min = parseFloat(p.min) || 0, icon = (MK.find(k => k[1] === K) || ["percent"])[0];
     const WH = ["Always on", "Today", "This weekend", "Next 7 days", "Pick dates"];
-    const all = p.prods.length === MPRODS.length, nSel = p.prods.length;
-    const cats = [...new Set(MPRODS.map(x => x[1]))], fullCats = cats.filter(c => MPRODS.filter(x => x[1] === c).every(x => p.prods.includes(x[0])));
-    const scope = !scoped ? "" : all ? "everything" : fullCats.length && fullCats.length === cats.filter(c => MPRODS.some(x => x[1] === c && p.prods.includes(x[0]))).length ? fullCats.join(", ") : nSel === 1 ? p.prods[0] : nSel ? `${nSel} items` : "selected items";
-    const offer = K === "Free delivery" ? "Free delivery" : K === "Buy one get one free" ? "Buy 1, get 1 free" : isAmount ? `$${v || 0} off` : `${v || 0}% off`;
-    const headline = K === "Free delivery" ? (min ? `Free delivery over $${min}` : "Free delivery") : K === "Buy one get one free" ? `Buy 1, get 1 free on ${scope}` : isAmount ? `$${v || 0} off your order` : `${v || 0}% off ${scope}`;
+    const cur = window.__dlCurrency || "€";
+    const prodsList = this.state.liveProds || [];
+    const all = prodsList.length > 0 && p.prods.length === prodsList.length, nSel = p.prods.length;
+    const cats = [...new Set(prodsList.map(x => x[1]))], fullCats = cats.filter(c => prodsList.filter(x => x[1] === c).every(x => p.prods.includes(x[0])));
+    const scope = !scoped ? "" : all ? "everything" : fullCats.length && fullCats.length === cats.filter(c => prodsList.some(x => x[1] === c && p.prods.includes(x[0]))).length ? fullCats.join(", ") : nSel === 1 ? p.prods[0] : nSel ? `${nSel} items` : "selected items";
+    const offer = K === "Free delivery" ? "Free delivery" : K === "Buy one get one free" ? "Buy 1, get 1 free" : isAmount ? `${cur}${v || 0} off` : `${v || 0}% off`;
+    const headline = K === "Free delivery" ? (min ? `Free delivery over ${cur}${min}` : "Free delivery") : K === "Buy one get one free" ? `Buy 1, get 1 free on ${scope}` : isAmount ? `${cur}${v || 0} off your order` : `${v || 0}% off ${scope}`;
     const whenTxt = p.when === 4 ? (p.from && p.to ? `${p.from} → ${p.to}` : "Pick dates") : WH[p.when];
     const delOnly = K === "Free delivery", allTypes = !delOnly && p.types.length === 3, typesTxt = delOnly ? "Delivery only" : allTypes ? "All order types" : p.types.length ? p.types.join(" & ") + " only" : "No order types";
-    const fine = [isAmount && min ? `Orders over $${min}` : "", p.when ? whenTxt : "", allTypes ? "" : typesTxt, p.code ? "Use the code at checkout" : ""].filter(x => x && x !== "Delivery only").join(" · ") || "Applied automatically at checkout";
+    const fine = [isAmount && min ? `Orders over ${cur}${min}` : "", p.when ? whenTxt : "", allTypes ? "" : typesTxt, p.code ? "Use the code at checkout" : ""].filter(x => x && x !== "Delivery only").join(" · ") || "Applied automatically at checkout";
     const problem = step === 1 ? (!nSel ? "Pick at least one product" : "")
       : step === 2 ? (hasValue && !v ? "Pick how much off" : isPct && v > 90 ? "Keep it at 90% or less" : K === "Free delivery" && !min && false ? "" : K === "Promo code" && !p.code.trim() ? "Add a code" : !delOnly && !p.types.length ? "Choose at least one order type" : p.when === 4 && !(p.from && p.to) ? "Pick start and end dates" : "") : "";
     const autoName = headline;
@@ -408,8 +429,8 @@ class Component extends DCLogic {
         this.t(`${title} is running`);
       }).catch(() => this.t("Could not save promotion"));
     };
-    const q = (p.pq || "").toLowerCase(), vis = MPRODS.filter(x => !q || x[0].toLowerCase().includes(q));
-    const moreBits = [allTypes || delOnly ? "" : typesTxt, K !== "Free delivery" && min ? `Over $${min}` : ""].filter(Boolean);
+    const q = (p.pq || "").toLowerCase(), vis = prodsList.filter(x => !q || x[0].toLowerCase().includes(q));
+    const moreBits = [allTypes || delOnly ? "" : typesTxt, K !== "Free delivery" && min ? `Over ${cur}${min}` : ""].filter(Boolean);
     return {
       title: step === 0 ? "What kind of offer?" : step === 1 ? (K === "Buy one get one free" ? "Which products are buy 1, get 1?" : "Which products get the discount?") : "Set the details",
       stepKey: "step" + step, stepAnim: p.dir === "back" ? "stepBack .32s cubic-bezier(.16,1,.3,1) both" : p.dir === "fwd" ? "stepFwd .32s cubic-bezier(.16,1,.3,1) both" : "none",
@@ -418,18 +439,18 @@ class Component extends DCLogic {
       back: () => setP({ step: steps[si - 1], dir: "back" }),
       kinds: MK.map(([ic, label]) => { const on = K === label && step !== 0; return { icon: ic, label, eg: EG[label], border: on ? "#14110F" : "#EAEAE8", bg: "#fff", ring: on ? "inset 0 0 0 1px #14110F" : "none",
         pick: () => { const b = this.blankPromo(label); setP({ ...b, prods: p.prods.length ? p.prods : b.prods, step: ["Percent off", "Promo code", "Buy one get one free"].includes(label) ? 1 : 2, dir: "fwd" }); } }; }),
-      pq: p.pq, onPq: (e) => setP({ pq: e.target.value }), selCount: `${nSel} of ${MPRODS.length}`,
+      pq: p.pq, onPq: (e) => setP({ pq: e.target.value }), selCount: `${nSel} of ${prodsList.length}`,
       ...Object.fromEntries(Object.entries(cb(all ? "all" : nSel ? "some" : "none")).map(([k2, v2]) => ["all" + k2[0].toUpperCase() + k2.slice(1), v2])),
-      allPick: () => setP({ prods: all ? [] : MPRODS.map(x => x[0]) }),
-      groups: cats.map((c, gi) => { const items = vis.filter(x => x[1] === c); const inCat = MPRODS.filter(x => x[1] === c).map(x => x[0]); const n = inCat.filter(x => p.prods.includes(x)).length;
+      allPick: () => setP({ prods: all ? [] : prodsList.map(x => x[0]) }),
+      groups: cats.map((c, gi) => { const items = vis.filter(x => x[1] === c); const inCat = prodsList.filter(x => x[1] === c).map(x => x[0]); const n = inCat.filter(x => p.prods.includes(x)).length;
         return { name: c, count: n ? `${n} of ${inCat.length}` : `${inCat.length}`, borderTop: gi ? "1px solid #EAEAE8" : "0", ...cb(n === inCat.length ? "all" : n ? "some" : "none"), hide: !items.length,
           pick: () => setP({ prods: n === inCat.length ? p.prods.filter(x => !inCat.includes(x)) : [...new Set([...p.prods, ...inCat])] }),
-          items: items.map(([name, , pr]) => { const on = p.prods.includes(name); return { name, price: "$" + pr.toFixed(2), ...cb(on ? "all" : "none"), pick: () => setP({ prods: on ? p.prods.filter(x => x !== name) : [...p.prods, name] }) }; }) }; }).filter(g => !g.hide),
+          items: items.map(([name, , pr]) => { const on = p.prods.includes(name); return { name, price: cur + pr.toFixed(2), ...cb(on ? "all" : "none"), pick: () => setP({ prods: on ? p.prods.filter(x => x !== name) : [...p.prods, name] }) }; }) }; }).filter(g => !g.hide),
       noProds: !vis.length,
       icon, headline, fine, code: p.code, value: p.value, min: p.min, name: p.name, autoName, from: p.from, to: p.to,
       hasValue, isPct, isAmount, isDelivery: K === "Free delivery", isCode: K === "Promo code", showMin: K !== "Free delivery", showTypes: !delOnly,
       padL: isAmount ? "28px" : "16px", padR: isPct ? "30px" : "16px", valueLabel: isAmount ? "How much off the order?" : "How much off?",
-      quick: (isAmount ? ["3", "5", "10"] : ["10", "15", "20", "25"]).map(qq => ({ label: isAmount ? "$" + qq : qq + "%", pick: () => setP({ value: qq }), ...chip(p.value === qq) })),
+      quick: (isAmount ? ["3", "5", "10"] : ["10", "15", "20", "25"]).map(qq => ({ label: isAmount ? cur + qq : qq + "%", pick: () => setP({ value: qq }), ...chip(p.value === qq) })),
       whens: WH.map((label, k) => ({ label, pick: () => setP({ when: k }), ...chip(p.when === k) })), pickDates: p.when === 4,
       more: !!p.more, moreAria: p.more ? "true" : "false", moreIcon: p.more ? "chevron-up" : "chevron-down", toggleMore: () => setP({ more: !p.more }), moreSummary: p.more ? "" : moreBits.join(" · "),
       types: ["Delivery", "Pickup", "Dine-in"].map(o => ({ label: o, icon: CH[o][0], iconInk: CH[o][1], pick: () => setP({ types: p.types.includes(o) ? p.types.filter(x => x !== o) : [...p.types, o] }), ...chip(p.types.includes(o)) })),
