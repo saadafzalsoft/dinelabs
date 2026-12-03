@@ -77,7 +77,7 @@ Sent via Dinelabs Manager Portal
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            from: process.env.RESEND_FROM || process.env.SMTP_USER || 'teams@dinelabs.co',
+            from: process.env.RESEND_FROM || process.env.SMTP_USER || 'team@dinelabs.co',
             to: supportRecipient,
             subject,
             text: textContent,
