@@ -18,6 +18,13 @@ export async function generateMetadata({ params }) {
   return {
     title: `${tenant.name} - Dynamic Digital Menu | DineLabs`,
     description: `Browse the digital menu for ${tenant.name}. Frictionless ordering and fresh ingredients.`,
+    ...(tenant.logoUrl ? {
+      icons: {
+        icon: tenant.logoUrl,
+        shortcut: tenant.logoUrl,
+        apple: tenant.logoUrl,
+      },
+    } : {}),
   };
 }
 

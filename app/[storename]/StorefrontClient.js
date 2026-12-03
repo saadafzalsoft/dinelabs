@@ -28,6 +28,11 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
 
   // State
   const [lang, setLang] = useState(tenant.defaultLanguage || 'en');
+
+  useEffect(() => {
+    if (!tenant?.logoUrl || typeof document === 'undefined') return;
+    document.querySelectorAll('link[rel*="icon"]').forEach(el => el.setAttribute('href', tenant.logoUrl));
+  }, [tenant?.logoUrl]);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
