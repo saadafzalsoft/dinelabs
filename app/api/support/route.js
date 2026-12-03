@@ -39,7 +39,7 @@ Sent via Dinelabs Manager Portal
     `;
 
     // Try sending via SMTP or Resend
-    const smtpHost = process.env.SMTP_HOST || 'smtp.titan.email';
+    const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
     const resendApiKey = process.env.RESEND_API_KEY;
@@ -77,7 +77,7 @@ Sent via Dinelabs Manager Portal
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            from: process.env.RESEND_FROM || 'onboarding@resend.dev',
+            from: process.env.RESEND_FROM || process.env.SMTP_USER || 'teams@dinelabs.co',
             to: supportRecipient,
             subject,
             text: textContent,

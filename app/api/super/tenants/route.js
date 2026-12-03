@@ -155,9 +155,17 @@ export async function GET(request) {
     return NextResponse.json({
       tenants: enriched,
       currentAdmin: session ? { email: session.email, name: session.name || session.email?.split('@')[0] || 'Admin', role: 'Admin' } : null,
-      members: superadmins.map(a => ({ n: a.name || a.email?.split('@')[0] || 'Admin', e: a.email, role: 'Admin', status: 'Active', last: 'Active', brands: enriched.length, you: session && a.email === session.email })),
-      currentAdmin: session ? { email: session.email, name: session.name || session.email?.split('@')[0] || 'Admin' } : null,
-      admins: adminUsers.map(a => ({ id: a._id.toString(), name: a.name || a.email?.split('@')[0] || 'Admin', email: a.email, role: 'Admin', status: 'Active' })),
+      members: adminUsers.map(a => ({
+        id: a._id.toString(),
+        n: a.name || a.email?.split('@')[0] || 'Admin',
+        e: a.email,
+        role: 'Admin',
+        status: a.status === 'deactivated' ? 'Deactivated' : (a.status === 'invited' ? 'Invited' : 'Active'),
+        last: a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleDateString() : 'Active',
+        brands: enriched.length,
+        you: session && a.email === session.email
+      })),
+      admins: adminUsers.map(a => ({ id: a._id.toString(), name: a.name || a.email?.split('@')[0] || 'Admin', email: a.email, role: 'Admin', status: a.status === 'deactivated' ? 'Deactivated' : 'Active' })),
       stats: {
         totalOrders: totalOrdersCount,
         platformRevenue: platformRevenueSum,

@@ -52,6 +52,20 @@ export async function POST(request) {
       );
     }
 
+    if (user.status === 'deactivated') {
+      return NextResponse.json(
+        { error: 'This account has been deactivated. Contact an administrator.' },
+        { status: 403, headers: rlHeaders }
+      );
+    }
+
+    if (user.role === 'superadmin') {
+      await db.collection('users').updateOne(
+        { _id: user._id },
+        { $set: { lastLoginAt: new Date(), ...(user.status === 'invited' ? { status: 'active' } : {}) } }
+      );
+    }
+
     // Role boundary enforcement:
     if (portal === 'manager' && user.role === 'superadmin') {
       return NextResponse.json(
