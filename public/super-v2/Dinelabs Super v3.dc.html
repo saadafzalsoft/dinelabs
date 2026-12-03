@@ -1097,7 +1097,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
 class Component extends DCLogic {
   state = {
     ready: false, authed: !(this.props && this.props.startOnLogin),
-    screen: 'home', storeId: 'blockparty', brandId: 'Block Party', storeTab: 'Overview', brandTab: 'Overview',
+    screen: 'home', storeId: '', brandId: '', storeTab: 'Overview', brandTab: 'Overview',
     sorts: { stores: { k: 'created', dir: 'desc' } }, period: 'Week', reqTab: 'Waiting', storesTab: 'All', storesQ: '', planFilter: 'All', statusF: [], planF: [], attnF: false, newF: false, menu: null, actPerson: 'Everyone',
     billView: 'Subscriptions', billTab: 'All', billQ: '', teamTab: 'Members', settings: 'General', showArchived: false,
     expanded: {}, modal: null, toast: '', sideQ: '', vw: typeof window !== 'undefined' ? window.innerWidth : 1280, drawer: false, searchOpen: false,
@@ -1125,26 +1125,48 @@ class Component extends DCLogic {
           const data = await res.json();
           const tenants = Array.isArray(data) ? data : (Array.isArray(data?.tenants) ? data.tenants : []);
           if (tenants.length > 0 || (data && Array.isArray(data.tenants))) {
-            const stores = tenants.map(t => ({
-              id: t.slug || t._id,
-              rawId: t._id,
-              name: t.name || t.restaurantName || t.slug,
-              brand: t.name || t.restaurantName || t.slug,
-              country: t.country || 'DE',
-              area: t.address || '',
-              plan: t.tier || 'Free',
-              status: t.status === 'active' ? 'live' : 'suspended',
-              health: t.status === 'active' ? 'good' : 'at-risk',
-              bill: { st: t.status === 'active' ? 'paid' : 'suspended', dueNote: '' },
-              created: t.createdAt ? t.createdAt.slice(0, 10) : '2026-01-01',
-              last: t.lastOrderTime ? new Date(t.lastOrderTime).toLocaleDateString() : 'Today',
-              orders30: t.totalOrders ?? t.ordersCount ?? 0,
-              sales30: t.totalRevenue ?? t.revenue ?? 0,
-              ownerName: t.managerEmail || t.ownerEmail || '',
-              ownerEmail: t.managerEmail || t.ownerEmail || '',
-              open: t.status === 'active' ? 'Open' : 'Paused',
-              cycle: 'monthly',
-            }));
+            const stores = tenants.map(t => {
+              const tierStr = String(t.tier ?? '0').toLowerCase();
+              const isFree = tierStr === '0' || tierStr === 't0' || tierStr === 'free';
+              const isActive = t.status === 'active';
+              const modes = Object.entries(t.enabledModes || {}).filter(([, v]) => v).map(([k]) => k === 'dineIn' ? 'Dine-in' : k === 'pickup' ? 'Pickup' : 'Delivery');
+              const langsArr = Array.isArray(t.languages) && t.languages.length ? t.languages : ['en'];
+              const ownerStr = t.managerEmail || t.ownerEmail || '—';
+              return {
+                id: t.slug || t._id,
+                rawId: t._id,
+                slug: t.slug || t._id,
+                name: t.name || t.restaurantName || t.slug,
+                brand: t.name || t.restaurantName || t.slug,
+                country: t.country || 'DE',
+                area: t.address || '—',
+                type: t.businessType || 'Restaurant',
+                plan: isFree ? 'Free' : 'Premium',
+                status: isActive ? 'live' : t.status === 'archived' ? 'archived' : 'suspended',
+                health: isActive ? 'good' : 'at-risk',
+                bill: isFree ? null : { st: isActive ? 'paid' : 'suspended', due: t.billing?.renewal || '—', dueNote: '' },
+                created: t.createdAt ? String(t.createdAt).slice(0, 10) : '2026-01-01',
+                last: t.lastOrderTime && t.lastOrderTime !== 'No orders yet' ? new Date(t.lastOrderTime).toLocaleDateString() : 'Never',
+                orders30: Number(t.totalOrders ?? t.ordersCount ?? 0),
+                gmv30: Number(t.totalRevenue ?? t.revenue ?? 0),
+                sales30: Number(t.totalRevenue ?? t.revenue ?? 0),
+                products: Number(t.productsCount ?? 0),
+                cats: Number(t.categoriesCount ?? 0),
+                langs: langsArr.length,
+                langList: langsArr.join(', '),
+                types: modes,
+                hours: Array.isArray(t.openingHours) && t.openingHours.length ? 'Configured' : 'Not set',
+                ownerName: ownerStr,
+                ownerEmail: ownerStr,
+                email: ownerStr,
+                phone: t.whatsappNumber || t.phone || '—',
+                storePhone: t.whatsappNumber || t.phone || '—',
+                acct: 'Super Admin',
+                heard: 'Direct signup',
+                open: isActive ? 'Open' : 'Paused',
+                cycle: t.billing?.cycle || 'monthly',
+              };
+            });
             this.setState({ ready: true, authed: true, stores });
             return;
           }
@@ -1165,7 +1187,7 @@ class Component extends DCLogic {
   openBrand(name) { this.nav('brand', { brandId: name, brandTab: 'Overview', noteDraft: '' }); }
   toast(t) { clearTimeout(this._tt); this.setState({ toast: t }); this._tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
   now() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  log(verb, obj, change = '', sub = '', ttype = 'Store') { this.setState(s => ({ activity: [{ day: 'Today', time: this.now(), who: 'Mariam Kapanadze', verb, obj, change, sub, ttype }, ...s.activity] })); }
+  log(verb, obj, change = '', sub = '', ttype = 'Store') { this.setState(s => ({ activity: [{ day: 'Today', time: this.now(), who: 'Super Admin', verb, obj, change, sub, ttype }, ...s.activity] })); }
   slugify(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   updStore(id, fn) { this.setState(s => ({ stores: s.stores.map(x => x.id === id ? { ...x, ...fn(x) } : x) })); }
   openNew(brand, mode) {
@@ -1213,7 +1235,7 @@ class Component extends DCLogic {
     const cur = byId(s.storeId) || stores[0];
     const icons = { home: 'icon-layout-dashboard', brands: 'icon-building-2', brand: 'icon-building-2', stores: 'icon-store', store: 'icon-store', billing: 'icon-receipt-text', plans: 'icon-layers', team: 'icon-users', activity: 'icon-history', settings: 'icon-settings' };
     const names = { home: 'Home', brands: 'Brands', stores: 'Stores', billing: 'Billing', plans: 'Plans', team: 'Team', activity: 'Activity log', settings: 'Settings' };
-    const crumb = s.screen === 'store' ? { icon: icons.store, hasParent: true, parent: 'Stores', onParent: go('stores'), current: cur.name } : s.screen === 'brand' ? { icon: icons.brand, hasParent: true, parent: 'Brands', onParent: go('brands'), current: s.brandId } : { icon: icons[s.screen], hasParent: false, current: names[s.screen] };
+    const crumb = s.screen === 'store' ? { icon: icons.store, hasParent: true, parent: 'Stores', onParent: go('stores'), current: (cur && cur.name) || '' } : s.screen === 'brand' ? { icon: icons.brand, hasParent: true, parent: 'Brands', onParent: go('brands'), current: s.brandId } : { icon: icons[s.screen], hasParent: false, current: names[s.screen] };
     crumb.noParent = !crumb.hasParent;
     const tabDef = [['home', 'Home', 'icon-layout-dashboard'], ['stores', 'Stores', 'icon-store'], ['brands', 'Brands', 'icon-building-2'], ['billing', 'Billing', 'icon-receipt-text']];
     const tabs = tabDef.map(([k, label, icon]) => { const on = k === activeKey; const c = k === 'home' ? 0 : counts[k]; return { label, icon, onClick: go(k), fg: on ? '#14110F' : '#5A5A57', fw: on ? 600 : 500, hasCount: !!c, count: c }; });
@@ -1300,7 +1322,7 @@ class Component extends DCLogic {
     const recent = s.activity.slice(0, 6).map(a => ({ ...a, ini: V.ini(a.who), when: a.day + ' · ' + a.time }));
     const hr = new Date().getHours();
     return {
-      greeting: (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ', Mariam',
+      greeting: (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ', Admin',
       todoSub: todoCount ? todoCount + ' things need you today' : 'Nothing needs you today',
       todoCount, todo, todoActive: todo.filter(t => t.hasAction), todoIdle: todo.filter(t => t.idle), hasIdle: todo.some(t => t.idle), showIdle: !!s.showIdle, toggleIdle: () => this.setState({ showIdle: !this.state.showIdle }), idleIcon: s.showIdle ? 'icon-chevron-up' : 'icon-chevron-down', idleLabel: todo.filter(t => t.idle).length + ' other checks with nothing to do', ...(() => { const T0 = Date.parse('16 Nov 2026'), dAgo = x => Math.round((T0 - Date.parse(x.created)) / 864e5); const su = stores.filter(x => x.status !== 'demo' && dAgo(x) >= 0 && dAgo(x) <= 30).sort((a, b) => dAgo(a) - dAgo(b)); return { suEmpty: !su.length, suCount: su.length + ' in the last 30 days', signups: su.slice(0, 5).map(x => { const d = dAgo(x); return { name: x.name, ini: V.ini(x.name), when: d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago', sub: x.type + ' · ' + x.ownerName + ' · ' + x.created, status: V.statusB(x), setup: x.products ? x.products + ' products' : 'No menu yet', setupIcon: x.products ? 'icon-utensils' : 'icon-circle-dashed', setupBg: x.products ? '#F4F4F3' : '#FFF0C2', setupC: x.products ? '#14110F' : '#7A5300', onClick: () => this.openStore(x.id) }; }) }; })(), viewSignups: () => this.nav('stores', { newF: true, statusF: [], planF: [], attnF: false, storesQ: '' }),
       kLive: String(live.length), kLiveSub: stores.filter(x => x.status === 'onboarding').length + ' setting up · ' + trials.length + ' on Premium trial',
@@ -1394,11 +1416,11 @@ class Component extends DCLogic {
         t: it, tabs: V.utab(tabs, s.storeTab, 'storeTab', {})
       },
       noteDraft: s.noteDraft, onNoteDraft: e => this.setState({ noteDraft: e.target.value }),
-      addNote: () => { const t = s.noteDraft.trim(); if (!t) return; this.setState(st => ({ noteDraft: '', notes: { ...st.notes, [x.id]: [{ t, by: 'Mariam K.', when: 'Just now' }, ...(st.notes[x.id] || [])] } })); this.log('added a note to', x.name, '', t.slice(0, 60)); this.toast('Note added · shared with ' + x.brand); },
+      addNote: () => { const t = s.noteDraft.trim(); if (!t) return; this.setState(st => ({ noteDraft: '', notes: { ...st.notes, [x.id]: [{ t, by: 'Admin', when: 'Just now' }, ...(st.notes[x.id] || [])] } })); this.log('added a note to', x.name, '', t.slice(0, 60)); this.toast('Note added · shared with ' + x.brand); },
       openBrandOfStore: () => this.openBrand(x.brand),
       copyLink: () => { try { navigator.clipboard.writeText('https://dinelabs.co/' + x.slug); } catch (e) { } this.toast('Store link copied'); },
       copyPhone: () => { try { navigator.clipboard.writeText(x.phone); } catch (e) { } this.toast('Phone number copied'); },
-      viewStorefront: () => this.toast('Opening dinelabs.co/' + x.slug),
+      viewStorefront: () => { if (x.slug) window.open('https://dinelabs.co/' + x.slug, '_blank'); },
       loginAs: () => this.setState({ modal: { type: 'loginAs', storeId: x.id } }),
       changePlan: () => this.setState({ modal: { type: 'plan', storeId: x.id, plan: x.plan } }),
       recordForStore: () => this.setState({ modal: { type: 'record', storeId: x.id, method: 'Cash' } }),
@@ -1611,11 +1633,26 @@ class Component extends DCLogic {
         return;
       }
       const src = !isBrand && a.copy ? s.stores.find(q => q.id === a.copyFrom) : null;
-      const ns = { id: slug, slug, name: storeName, brand, status: 'onboarding', plan, health: 'good', orders30: 0, gmv30: 0, last: 'Never', area: isBrand ? '—' : area, products: src ? src.products : 0, cats: src ? src.cats : 0, langs: 2, langList: 'English, Arabic', created: '15 Nov 2026', ownerName: person.name, phone: person.phone || '—', email: person.email || 'Not set yet', acct: 'Mariam K.', bill: plan === 'Premium' ? { st: 'new', due: '15 Dec', dueNote: 'in 30 days', last: 'None yet', m: '' } : null, trialLeft: firstStore ? 30 : trialSrc ? trialSrc.trialLeft : undefined, heard: 'Added by the team', type: (meta[brand] && meta[brand].type) || (br[0] && br[0].type) || 'Restaurant', country: a.country || 'LB', types: [], hours: 'Not set', open: 'Open', lang: 'English', storePhone: person.phone || '—', cycle: 'monthly' };
-      this.setState(st => ({ stores: [...st.stores, ns], add: null }));
-      this.openStore(ns.id);
-      this.log('created store', storeName, 'on ' + plan, 'New store of ' + brand, 'Store');
-      this.toast(storeName + ' added' + (a.ownerMode === 'new' ? ' · send the login to ' + person.name.split(' ')[0] + ' on WhatsApp' : ''));
+      fetch('/api/super/tenants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug,
+          name: storeName,
+          managerEmail: person.email,
+          managerPassword: a.oPw || 'Dinelabs123!',
+          tier: plan.startsWith('Premium') ? 2 : 0,
+          country: a.country || 'Germany',
+        })
+      }).then(async r => {
+        const resData = await r.json().catch(() => ({}));
+        if (!r.ok) return this.toast(resData.error || 'Could not create store');
+        if (this._reloadSuper) await this._reloadSuper();
+        this.setState({ add: null });
+        this.openStore(slug);
+        this.log('created store', storeName, 'on ' + plan, 'New store of ' + brand, 'Store');
+        this.toast(storeName + ' created');
+      }).catch(() => this.toast('Could not create store'));
     };
     const pickBrand = n => { const o = live.find(q => q.brand === n); if (o) set({ country: o.country || 'LB' }); const own = o ? o.ownerName : meta[n] ? meta[n].ownerName : ''; set({ brand: n, country: (o && o.country) || a.country, ownerMode: own ? 'existing' : a.ownerMode, ownerKey: own || a.ownerKey, copy: !!o, copyFrom: o ? o.id : '', slugEdited: false }); };
     const mob = V.mobile, split = s.vw >= 760;
@@ -1680,11 +1717,11 @@ class Component extends DCLogic {
       const st = s.stores.find(q => q.id === m.storeId);
       const curK = st ? (st.plan === 'Premium' ? 'Premium ' + V.cyc(st) : st.plan === 'Free' ? 'Free' : 'Premium trial') : '', pick = m.plan === 'Premium' && st ? curK : (m.plan || curK);
       x = { title: 'Change plan', body: st ? st.name + ' is on ' + V.planLabel(st) + '. The change applies right away.' : '', planOpts: [['Free', 'Free', 'Pickup only, ' + s.plans.Free.products + ' products'], ['Premium monthly', 'Premium · monthly', V.money2(V.price) + ' a month per branch'], ['Premium yearly', 'Premium · yearly', V.money2(V.yearP) + ' a year per branch']].map(([k, p, d]) => { const on = pick === k; return { p, d, bd: on ? '#14110F' : '#EAEAE8', dot: on ? '#14110F' : 'transparent', onClick: () => setM({ plan: k }) }; }),
-        onConfirm: () => { if (!st || pick === curK) return this.setState({ modal: null }); const prem = pick.startsWith('Premium '), cy = pick === 'Premium yearly' ? 'yearly' : 'monthly'; this.updStore(st.id, () => ({ plan: prem ? 'Premium' : pick, cycle: prem ? cy : st.cycle, status: (st.status === 'trial' ? 'live' : st.status), trialLeft: undefined, bill: prem ? (st.bill || { st: 'new', due: '16 Dec', dueNote: 'in 30 days', last: 'None yet', m: '' }) : null })); this.setState({ modal: null }); const nl = prem ? 'Premium · ' + cy : pick; this.log('changed the plan of', st.name, 'from ' + V.planLabel(st) + ' to ' + nl, '', 'Store'); this.toast(st.name + ' is now on ' + nl); } };
+        onConfirm: () => { if (!st || pick === curK) return this.setState({ modal: null }); const prem = pick.startsWith('Premium '), cy = pick === 'Premium yearly' ? 'yearly' : 'monthly'; fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, tier: prem ? 2 : 0 }) }).catch(() => {}); this.updStore(st.id, () => ({ plan: prem ? 'Premium' : pick, cycle: prem ? cy : st.cycle, status: (st.status === 'trial' ? 'live' : st.status), trialLeft: undefined, bill: prem ? (st.bill || { st: 'new', due: '16 Dec', dueNote: 'in 30 days', last: 'None yet', m: '' }) : null })); this.setState({ modal: null }); const nl = prem ? 'Premium · ' + cy : pick; this.log('changed the plan of', st.name, 'from ' + V.planLabel(st) + ' to ' + nl, '', 'Store'); this.toast(st.name + ' is now on ' + nl); } };
     }
     if (m.type === 'loginAs') {
       const st = s.stores.find(q => q.id === m.storeId) || {};
-      x = { title: 'Log in as ' + st.name + '?', body: 'You will see Manager exactly as the owner does. Anything you change is saved to their store.', note: 'This session is recorded in the Activity log with its length.', cta: 'Log in as store', ink: true, onConfirm: () => { this.setState({ modal: null }); this.log('logged in as store', st.name, '', 'Session started from Super', 'Store'); this.toast('Manager opened as ' + st.name + ' · session logged'); } };
+      x = { title: 'Log in as ' + st.name + '?', body: 'You will see Manager exactly as the owner does. Anything you change is saved to their store.', note: 'This session is recorded in the Activity log with its length.', cta: 'Log in as store', ink: true, onConfirm: async () => { this.setState({ modal: null }); try { const r = await fetch('/api/super/masquerade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenantSlug: st.slug }) }); if (r.ok) { window.open('/manager', '_blank'); this.log('logged in as store', st.name, '', 'Session started from Super', 'Store'); this.toast('Manager opened as ' + st.name); } else { this.toast('Could not log in as store'); } } catch (e) { this.toast('Could not log in as store'); } } };
     }
     if (m.type === 'invite') {
       x = { title: 'Invite member', email: m.email, onEmail: e => setM({ email: e.target.value, err: '' }), err: m.err, hasErr: !!m.err,
@@ -1715,16 +1752,16 @@ class Component extends DCLogic {
       const arch = st.status === 'archived', typed = (m.typed || '').trim() === st.name;
       x = { title: st.name, notArchived: !arch, isArchived: arch, canAskDel: arch && !m.del, confirmDel: arch && !!m.del,
         setPw: () => this.setState({ modal: { type: 'setPw', storeId: st.id, pw: '', show: false } }),
-        archive: () => { this.updStore(st.id, () => ({ status: 'archived' })); this.setState({ modal: null }); this.log('archived', st.name, 'from ' + st.status + ' to Archived', '', 'Store'); this.toast(st.name + ' archived · storefront offline'); },
-        restore: () => { const back = st.orders30 || st.last !== 'Never' ? 'live' : 'onboarding'; this.updStore(st.id, () => ({ status: back })); this.setState({ modal: null }); this.log('restored', st.name, 'from Archived to ' + (back === 'live' ? 'Live' : 'Setting up'), '', 'Store'); this.toast(st.name + ' restored'); },
+        archive: () => { fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, status: 'archived' }) }).catch(() => {}); this.updStore(st.id, () => ({ status: 'archived' })); this.setState({ modal: null }); this.log('archived', st.name, 'from ' + st.status + ' to Archived', '', 'Store'); this.toast(st.name + ' archived · storefront offline'); },
+        restore: () => { fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, status: 'active' }) }).catch(() => {}); const back = 'live'; this.updStore(st.id, () => ({ status: back })); this.setState({ modal: null }); this.log('restored', st.name, 'from Archived to Live', '', 'Store'); this.toast(st.name + ' restored'); },
         askDel: () => setM({ del: true, typed: '' }), cancelDel: () => setM({ del: false, typed: '' }), delTyped: m.typed || '', onDelTyped: e => setM({ typed: e.target.value }), delBg: typed ? '#C2300B' : '#DADAD7',
-        doDel: () => { if (!typed) return; this.setState(ss => ({ modal: null, stores: ss.stores.filter(q => q.id !== st.id) })); this.log('deleted', st.name, 'permanently', '', 'Store'); this.nav('stores'); this.toast(st.name + ' deleted'); } };
+        doDel: () => { if (!typed) return; fetch(`/api/super/tenants/${encodeURIComponent(st.rawId)}`, { method: 'DELETE' }).catch(() => {}); this.setState(ss => ({ modal: null, stores: ss.stores.filter(q => q.id !== st.id) })); this.log('deleted', st.name, 'permanently', '', 'Store'); this.nav('stores'); this.toast(st.name + ' deleted'); } };
     }
     if (m.type === 'setPw') {
       const st = s.stores.find(q => q.id === m.storeId) || {}, ok = (m.pw || '').length >= 8;
       x = { title: 'Set new password', owner: st.ownerName + ' · ' + st.name, pw: m.pw || '', onPw: e => setM({ pw: e.target.value }), pwType: m.show ? 'text' : 'password', pwToggle: m.show ? 'Hide' : 'Show', togglePw: () => setM({ show: !m.show }),
         genPw: () => setM({ pw: this.genPw(), show: true }), pwHintC: m.pw && !ok ? '#C2300B' : '#5A5A57', pwBg: ok ? '#C2300B' : '#DADAD7',
-        onConfirm: () => { if (!ok) return; this.setState({ modal: null }); this.log('set a new password for', st.name, '', 'Send it to the owner on WhatsApp', 'Store'); this.toast('Password saved and copied · send it to ' + (st.ownerName || 'the owner').split(' ')[0] + ' on WhatsApp'); } };
+        onConfirm: () => { if (!ok) return; fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, managerPassword: m.pw }) }).catch(() => {}); try { navigator.clipboard.writeText(m.pw); } catch (e) {} this.setState({ modal: null }); this.log('set a new password for', st.name, '', 'Password updated', 'Store'); this.toast('Password saved and copied to clipboard'); } };
     }
     if (m.type === 'importMenu') {
       const st = s.stores.find(q => q.id === m.storeId) || {};
