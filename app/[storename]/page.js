@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 import { getTenantBySlug, getTenantProducts, getTenantCategories, getTenantModifierGroups } from '@/lib/tenant';
+import { getThemeCss } from '@/lib/theme';
 import StorefrontClient from './StorefrontClient';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/lib/db';
@@ -51,11 +52,14 @@ export default async function StorefrontPage({ params }) {
   const serializedTenant = JSON.parse(JSON.stringify(tenant));
 
   return (
-    <StorefrontClient
-      tenant={serializedTenant}
-      initialProducts={products}
-      initialCategories={categories}
-      initialModifierGroups={modifierGroups}
-    />
+    <>
+      <style id="dl-dynamic-theme" dangerouslySetInnerHTML={{ __html: getThemeCss(serializedTenant) }} />
+      <StorefrontClient
+        tenant={serializedTenant}
+        initialProducts={products}
+        initialCategories={categories}
+        initialModifierGroups={modifierGroups}
+      />
+    </>
   );
 }

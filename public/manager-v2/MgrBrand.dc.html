@@ -244,7 +244,7 @@ const B = [
   { name: "Jounieh", area: "Old Souk, Jounieh", status: "Open", statusLong: "Open · closes 23:00", orders: 20, sales: "$336.00", plan: "Premium" },
 ];
 const THEMES = [["Paper", "#FFFFFF", "#14110F", "#14110F"], ["Tomato", "#FFF7F3", "#2B1410", "#C2300B"], ["Ocean", "#F6F9FC", "#0F2233", "#1E5FA8"], ["Night", "#14110F", "#F4F4F3", "#FFC52E"]];
-const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hx = h => { const s = (typeof h === "string" && /^#[0-9a-f]{6}$/i.test(h)) ? h : "#14110F"; return [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); };
 const toHex = a => "#" + a.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
 const mix = (a, b, t) => { const x = hx(a), y = hx(b); return toHex(x.map((v, i) => v * t + y[i] * (1 - t))); };
 const lum = h => { const c = hx(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -259,7 +259,11 @@ const DEF = { mode: "preset", preset: 1, logoIdx: 0, custom: { bg: "#FFF7F3", in
 const PICK = s => KEYS.reduce((o, k) => (o[k] = s[k], o), {});
 const fit = (c, bg, min) => { const t = lum(bg) > 0.35 ? "#14110F" : "#FFFFFF"; for (let i = 0; i < 14 && ratio(c, bg) < min; i++) c = mix(t, c, 0.12); return c; };
 const LOGO_THEMES = ([a, b]) => { const lb = mix(a, "#FFFFFF", 0.05), db = mix(a, "#14110F", 0.14); return [["Logo · Light", lb, mix(a, "#14110F", 0.12), fit(a, lb, 3)], ["Logo · Bold", "#FFFFFF", mix(b, "#14110F", 0.12), fit(b, "#FFFFFF", 3)], ["Logo · Dark", db, mix(a, "#F4F4F3", 0.06), fit(mix(b, "#FFFFFF", 0.8), db, 3)]]; };
-const RES = s => s.mode === "custom" ? [s.custom.bg, s.custom.ink, s.custom.accent] : s.mode === "logo" ? LOGO_THEMES(s.logoCols).map(x => x.slice(1))[s.logoIdx] : THEMES[s.preset].slice(1);
+const RES = s => {
+  if (s.mode === "custom") return [s.custom?.bg || "#FFF7F3", s.custom?.ink || "#2B1410", s.custom?.accent || "#C2300B"];
+  if (s.mode === "logo") { const lt = LOGO_THEMES(s.logoCols); return (lt[s.logoIdx] || lt[0]).slice(1); }
+  return (THEMES[s.preset] || THEMES[1] || THEMES[0]).slice(1);
+};
 const hsv2hex = ({ h, s, v }) => { const f = n => { const k = (n + h / 60) % 6; return (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255; }; return toHex([f(5), f(3), f(1)]); };
 const hex2hsv = hex => { const [r, g, b] = hx(hex).map(x => x / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); let h = 0; if (d) h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); return { h: h < 0 ? h + 360 : h, s: mx ? d / mx : 0, v: mx }; };
 const CL = x => Math.max(0, Math.min(1, x));
@@ -350,9 +354,9 @@ class Component extends DCLogic {
   renderVals() {
     const st = this.state, scr = this.props.screen, phone = !!this.props.mobile, mob = phone || !!st.narrow;
     const ar = st.ar, c = st.custom;
-    const th = DERIVE(...RES(st)); const role = st.role, hv = this.curHsv(), roleHex = c[role];
+    const th = DERIVE(...RES(st)); const role = st.role, hv = this.curHsv(), roleHex = c[role] || "#C2300B";
     const dirty = SNAP(st) !== SNAP(st.pub);
-    const r = CORNERS.find(x => x[0] === st.corners)[2];
+    const r = (CORNERS.find(x => x[0] === st.corners) || CORNERS[1])[2];
     const tr = ratio(th.ink, th.bg), acr = ratio(th.accent, th.bg);
     const pvOpen = mob && st.pvOpen;
     return {
@@ -491,7 +495,7 @@ class Component extends DCLogic {
       },
       fonts: FONTS.map(([name, family, w], i) => ({ name, family, w, on: st.font === i, border: st.font === i ? "#14110F" : "#EAEAE8", hover: st.font === i ? "#14110F" : "#C9C9C5", pick: () => this.setState({ font: i }) })),
       corners: CORNERS.map(([k, label, , rr]) => ({ label, r: rr, on: st.corners === k, bg: st.corners === k ? "#fff" : "transparent", sh: st.corners === k ? "0 1px 2px rgba(20,17,15,.12)" : "none", pick: () => this.setState({ corners: k }) })),
-      font: FONTS[st.font][1], fw: FONTS[st.font][2], th, r, logoMt: st.cover ? "-44px" : "0",
+      font: (FONTS[st.font] || FONTS[0])[1], fw: (FONTS[st.font] || FONTS[0])[2], th, r, logoMt: st.cover ? "-44px" : "0",
       pw: !mob ? { pos: "sticky", inset: "auto", top: "80px", z: "1", disp: "flex", bg: "#fff", border: "1px solid #EAEAE8", radius: "14px", ov: "hidden", anim: "none" }
         : { pos: "fixed", inset: "0", top: "0", z: "80", disp: pvOpen ? "flex" : "none", bg: "#F4F4F3", border: "0", radius: "0", ov: "auto", anim: "fadein .2s both" },
       pvPad: mob ? "20px 16px 100px" : "24px", ...(() => { const vh = typeof window !== "undefined" ? window.innerHeight : 900, vw = typeof window !== "undefined" ? window.innerWidth : 400; const k = mob ? Math.max(0.55, Math.min(1, (vh - 180) / 651, (vw - 32) / 300)) : 1; return { phoneK: k, phoneBoxW: Math.round(300 * k) + "px", phoneBoxH: Math.round(651 * k) + "px" }; })(),

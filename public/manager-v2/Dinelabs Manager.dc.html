@@ -75,6 +75,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
 <div key="{{ lang }}" style="display:contents">
 
 <sc-if value="{{ archived }}"><div data-screen-label="Store closed" style="position:fixed;inset:0;z-index:300;background:#fff;display:grid;place-items:center;padding:24px"><div style="max-width:400px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center"><span style="width:56px;height:56px;border-radius:16px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-store" style="font-size:24px"></i></span><h1 style="margin:0;font-size:26px;font-weight:600;letter-spacing:-0.02em">This store is closed</h1><p style="margin:0;font-size:15px;color:#5A5A57;line-height:1.5;text-wrap:pretty">Talk to us on WhatsApp to reopen it.</p><a href="https://wa.me/96171407202" target="_blank" rel="noopener" style="height:48px;padding:0 22px;border-radius:999px;background:#14110F;color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap"><i class="icon-message-circle" style="font-size:18px"></i>Talk to us</a></div></div></sc-if>
+<sc-if value="{{ authChecking }}"><div style="position:fixed;inset:0;z-index:290;background:#FAFAFA;display:grid;place-items:center"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><span style="width:36px;height:36px;border-radius:99px;border:3px solid #EAEAE8;border-top-color:#14110F;animation:dlSpin .8s linear infinite"></span><span style="font-size:13px;font-weight:500;color:#5A5A57">Loading Dinelabs Manager…</span></div></div></sc-if>
 <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
   <div data-screen-label="{{ authLabel }}" style="display:grid;grid-template-columns:{{ authCols }};min-height:100vh;min-height:100dvh;background:#fff">
     <div style="display:flex;align-items:{{ authAlign }};justify-content:center;padding:{{ authPad }}">
@@ -514,10 +515,48 @@ const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0",
 const TABS = [["home", "Home", "layout-dashboard"], ["orders", "Orders", "receipt-text"], ["products", "Menu", "utensils-crossed"], ["history", "History", "history"], ["more", "More", "menu"]];
 
 class Component extends DCLogic {
-  state = { auth: "signin", su: 0, suDir: "fwd", f: { ...SU_DEF }, build: 0, resent: false, screen: "home", signedOut: true, loginEmail: "", loginPass: "", loginErr: "", tenant: null, modal: null, toastMsg: "", newCount: 0, paused: null, pw: 0, pf: 1, unread: true, storeIdx: 0, signingIn: false, mobile: typeof window !== "undefined" && window.innerWidth < BP, navOpen: false, lang: (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}").lang === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })() };
+  state = { authChecking: true, auth: "signin", su: 0, suDir: "fwd", f: { ...SU_DEF }, build: 0, resent: false, screen: "home", signedOut: true, loginEmail: "", loginPass: "", loginErr: "", tenant: null, modal: null, toastMsg: "", newCount: 0, paused: null, pw: 0, pf: 1, unread: true, storeIdx: 0, signingIn: false, mobile: typeof window !== "undefined" && window.innerWidth < BP, navOpen: false, lang: (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}").lang === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })() };
   applyLang() { if (window.DLI18N) window.DLI18N.set(this.state.lang); else setTimeout(() => this.applyLang(), 50); }
   componentDidUpdate() { if (this._lang !== this.state.lang) { this._lang = this.state.lang; this.applyLang(); } }
   setLang = (l) => { this.setState({ lang: l }); this.save({ lang: l }); if (window.DLI18N) window.DLI18N.set(l); };
+  playOrderChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.18, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14); osc.stop(now + idx * 0.14 + 0.36);
+      });
+    } catch (e) {}
+  }
+  async pollOrders(notify = true) {
+    try {
+      const r = await fetch('/api/orders');
+      if (!r.ok) return;
+      const orders = await r.json();
+      if (!Array.isArray(orders)) return;
+      const pending = orders.filter(o => o.status === 'pending' || o.status === 'new');
+      if (!this._knownOrderIds) {
+        this._knownOrderIds = new Set(orders.map(o => String(o._id || o.id)));
+      } else {
+        const fresh = pending.filter(o => !this._knownOrderIds.has(String(o._id || o.id)));
+        orders.forEach(o => this._knownOrderIds.add(String(o._id || o.id)));
+        if (notify && fresh.length > 0) {
+          this.playOrderChime();
+          const num = fresh[0].orderNumber || String(fresh[0]._id || '').slice(-4);
+          this.toast(fresh.length === 1 ? `New order #${num} received!` : `${fresh.length} new orders received!`);
+        }
+      }
+      this.setState({ newCount: pending.length });
+    } catch (e) {}
+  }
   async loadLiveSession() {
     try {
       const res = await fetch('/api/tenant/settings');
@@ -527,16 +566,13 @@ class Component extends DCLogic {
         const sym = curr === 'USD' ? '$' : curr === 'GBP' ? '£' : curr === 'EUR' ? '€' : (curr + ' ');
         window.__dlTenant = tenant;
         window.__dlCurrency = sym;
-        this.setState({ tenant, signedOut: false });
-        fetch('/api/orders').then(r => r.ok ? r.json() : []).then(orders => {
-          if (Array.isArray(orders)) {
-            this.setState({ newCount: orders.filter(o => o.status === 'pending' || o.status === 'new').length });
-          }
-        }).catch(() => {});
+        this.setState({ tenant, signedOut: false, authChecking: false });
+        await this.pollOrders(false);
+        if (!this._orderIv) this._orderIv = setInterval(() => { if (!this.state.signedOut) this.pollOrders(true); }, 10000);
         return true;
       }
     } catch (e) {}
-    this.setState({ signedOut: true });
+    this.setState({ signedOut: true, authChecking: false });
     return false;
   }
   componentDidMount() {
@@ -549,7 +585,7 @@ class Component extends DCLogic {
     setTimeout(() => ["MgrHome","MgrOrders","MgrHistory","MgrProducts","MgrMenu","MgrGrowth","MgrService","MgrStore","MgrBrand","MgrAccount","Dropdown"].forEach(n => fetch(`./${n}.dc.html`).catch(() => {})), 800);
     this.iv = setInterval(() => this.setState(s => ({ storeIdx: (s.storeIdx + 1) % 8 })), 3600);
   }
-  componentWillUnmount() { window.removeEventListener("resize", this.onResize); clearInterval(this.iv); clearTimeout(this.tt); (this.bt || []).forEach(clearTimeout); }
+  componentWillUnmount() { window.removeEventListener("resize", this.onResize); clearInterval(this.iv); clearInterval(this._orderIv); clearTimeout(this.tt); (this.bt || []).forEach(clearTimeout); }
   suGo(n) { this.setState(s => ({ su: n, suDir: n > s.su ? "fwd" : "back" })); }
   startBuild() { this.suGo(6); this.setState({ build: 0 }); this.bt = [650, 1300, 1950].map((t, i) => setTimeout(() => this.setState({ build: i + 1 }), t));
     this.bt.push(setTimeout(() => { this.setState({ signedOut: false, auth: "signin", su: 0, screen: "home", modal: "gift", fresh: true }); this.save({ signedOut: false, screen: "home" }); }, 2600)); }
@@ -670,7 +706,7 @@ class Component extends DCLogic {
       tabs: TABS.map(([k, label, icon]) => { const on = k === "more" ? (st.navOpen || !menuScreens.includes(scr)) : scr === k;
         return { label, icon, color: on ? "#14110F" : "#5A5A57", weight: on ? 600 : 500, badge: k === "orders" && st.newCount > 0 ? st.newCount : 0,
           go: () => k === "more" ? this.setState({ navOpen: true }) : this.go(k) }; }),
-      signedOut: st.signedOut, signedIn: !st.signedOut,
+      authChecking: !!st.authChecking, signedOut: !st.authChecking && st.signedOut, signedIn: !st.authChecking && !st.signedOut,
       loginEmail: st.loginEmail, loginPass: st.loginPass, loginErr: st.loginErr,
       setLoginEmail: (e) => this.setState({ loginEmail: e.target.value, loginErr: "" }),
       setLoginPass: (e) => this.setState({ loginPass: e.target.value, loginErr: "" }),

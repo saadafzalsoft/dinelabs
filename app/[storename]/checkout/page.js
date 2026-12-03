@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import SearchSelect from '../../components/SearchSelect';
 import { checkIfStoreOpen } from '../../../lib/timezone';
+import { getThemeCss } from '../../../lib/theme';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -91,6 +92,15 @@ export default function CheckoutPage() {
         document.getElementsByTagName('head')[0].appendChild(link);
       }
       link.href = tenant.logoUrl;
+    }
+    if (typeof window !== 'undefined' && tenant) {
+      let styleEl = document.getElementById('dl-dynamic-theme');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dl-dynamic-theme';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = getThemeCss(tenant);
     }
   }, [tenant]);
 
