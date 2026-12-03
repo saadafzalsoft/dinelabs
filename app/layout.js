@@ -7,9 +7,8 @@ export const metadata = {
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico' },
     ],
-    apple: '/apple-touch-icon.png',
+    apple: '/favicon.svg',
   },
 };
 
