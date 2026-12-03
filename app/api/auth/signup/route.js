@@ -11,7 +11,7 @@ export async function POST(request) {
     const clientIp = getClientIp(request);
 
     // SECURITY: Limit account creations to 3 per hour per IP (Stops mass bot account creation)
-    const MAX_SIGNUPS_PER_HOUR = 3;
+    const MAX_SIGNUPS_PER_HOUR = 50;
     const rl = rateLimit('signup_ip', clientIp, MAX_SIGNUPS_PER_HOUR, 3600);
     const rlHeaders = getRateLimitHeaders(rl, MAX_SIGNUPS_PER_HOUR);
 

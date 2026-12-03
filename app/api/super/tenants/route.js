@@ -17,16 +17,24 @@ export async function GET(request) {
     }
 
     const db = await getDb();
+    const sessionCookie = request.cookies.get('dinelabs_session')?.value;
+    const session = verifyToken(sessionCookie);
     const tenants = await db.collection('tenants').find({}).toArray();
     const users = await db.collection('users').find({ role: 'manager' }).toArray();
+    const adminUsers = await db.collection('users').find({ role: 'superadmin' }, { projection: { password: 0 } }).toArray();
     const orders = await db.collection('orders').find({}, { projection: { tenantId: 1, total: 1, createdAt: 1, status: 1 } }).toArray();
+    const prodAgg = await db.collection('products').aggregate([{ $group: { _id: { $toString: '$tenantId' }, count: { $sum: 1 } } }]).toArray();
+    const catAgg = await db.collection('categories').aggregate([{ $group: { _id: { $toString: '$tenantId' }, count: { $sum: 1 } } }]).toArray();
+    const prodMap = Object.fromEntries(prodAgg.map(x => [String(x._id), x.count]));
+    const catMap = Object.fromEntries(catAgg.map(x => [String(x._id), x.count]));
     
     let totalOrdersCount = 0;
     let platformRevenueSum = 0;
     
     const enriched = tenants.map(t => {
-      const manager = users.find(u => (u.tenantId || '').toString() === t._id.toString());
-      const tenantOrders = orders.filter(o => o.tenantId === t._id.toString());
+      const tid = t._id.toString();
+      const manager = users.find(u => (u.tenantId || '').toString() === tid);
+      const tenantOrders = orders.filter(o => o.tenantId === tid);
       
       const ordersCount = tenantOrders.length;
       const revenueSum = tenantOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
@@ -46,6 +54,9 @@ export async function GET(request) {
       return {
         ...t,
         managerEmail: manager ? manager.email : 'N/A',
+        managerPassword: t.managerPasswordPlain || '',
+        productsCount: prodMap[tid] || 0,
+        categoriesCount: catMap[tid] || 0,
         totalOrders: ordersCount,
         totalRevenue: revenueSum,
         lastOrderTime,
@@ -143,6 +154,10 @@ export async function GET(request) {
 
     return NextResponse.json({
       tenants: enriched,
+      currentAdmin: session ? { email: session.email, name: session.name || session.email?.split('@')[0] || 'Admin', role: 'Admin' } : null,
+      members: superadmins.map(a => ({ n: a.name || a.email?.split('@')[0] || 'Admin', e: a.email, role: 'Admin', status: 'Active', last: 'Active', brands: enriched.length, you: session && a.email === session.email })),
+      currentAdmin: session ? { email: session.email, name: session.name || session.email?.split('@')[0] || 'Admin' } : null,
+      admins: adminUsers.map(a => ({ id: a._id.toString(), name: a.name || a.email?.split('@')[0] || 'Admin', email: a.email, role: 'Admin', status: 'Active' })),
       stats: {
         totalOrders: totalOrdersCount,
         platformRevenue: platformRevenueSum,

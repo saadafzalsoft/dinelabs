@@ -85,8 +85,8 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
       </sc-for>
     </nav>
     <button type="button" onClick="{{ signOut }}" title="Sign out" style="display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:10px;background:transparent;cursor:pointer;text-align:left" style-hover="background:#F4F4F3">
-      <span style="display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#F4F4F3;font-size:12px;font-weight:600;color:#14110F">MK</span>
-      <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:500;color:#14110F">Mariam Kapanadze</span><span style="display:block;font-size:12px;color:#5A5A57">Admin</span></span>
+      <span style="display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#F4F4F3;font-size:12px;font-weight:600;color:#14110F">{{ adminIni }}</span>
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:500;color:#14110F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ adminName }}</span><span style="display:block;font-size:12px;color:#5A5A57">{{ adminRole }}</span></span>
       <i class="icon-log-out" style="font-size:16px;color:#5A5A57"></i>
     </button>
   </aside>
@@ -265,10 +265,6 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
               <sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4">
                 <button type="button" role="menuitemcheckbox" aria-checked="{{ o.on }}" onClick="{{ o.onClick }}" style="display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:14px;color:#14110F;cursor:pointer;text-align:left" style-hover="background:#F4F4F3"><span style="display:grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1.5px solid {{ o.bd }};background:{{ o.bg }};color:#fff;flex-shrink:0"><sc-if value="{{ o.on }}"><i class="icon-check" style="font-size:12px"></i></sc-if></span><span style="flex:1">{{ o.label }}</span><span style="font-size:12px;color:#5A5A57">{{ o.count }}</span></button>
               </sc-for>
-              <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding:8px 4px 2px;border-top:1px solid #EAEAE8">
-                <button type="button" onClick="{{ f.clear }}" style="height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:#5A5A57;cursor:pointer" style-hover="background:#F4F4F3">Clear</button>
-                <button type="button" onClick="{{ f.close }}" style="height:36px;padding:0 14px;border:0;border-radius:10px;background:#14110F;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Done</button>
-              </div>
             </div>
           </sc-if>
         </div>
@@ -298,7 +294,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     <sc-for list="{{ storeRows }}" as="r" hint-placeholder-count="10">
       <div role="button" tabIndex="0" onClick="{{ r.onClick }}" style="display:grid;grid-template-columns:20px minmax(0,2fr) 104px 128px 100px minmax(0,1.3fr) 108px 96px 116px;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 16px;border:0;border-top:1px solid #EAEAE8;background:{{ r.rowBg }};text-align:left;cursor:pointer;font-size:14px;color:#14110F" style-hover="background:#FAFAFA">
         <span role="checkbox" aria-checked="{{ r.sel.on }}" aria-label="Select" onClick="{{ r.sel.toggle }}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid {{ r.sel.bd }};background:{{ r.sel.bg }};color:#fff;cursor:pointer;flex-shrink:0"><sc-if value="{{ r.sel.on }}"><i class="{{ r.sel.icon }}" style="font-size:13px"></i></sc-if></span>
-        <span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:500"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }}</span></span></span>
+        <span style="display:flex;align-items:center;gap:10px;min-width:0"><sc-if value="{{ r.hasLogo }}"><img src="{{ r.logoUrl }}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:500"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }}</span></span></span>
         <span style="color:#5A5A57;white-space:nowrap">{{ r.created }}</span>
         <span style="min-width:0"><div data-dd="1" onClick="{{ r.sdd.stop }}" style="position:relative;display:inline-flex;min-width:0"><button type="button" onClick="{{ r.sdd.toggle }}" aria-haspopup="listbox" aria-expanded="{{ r.sdd.open }}" title="Change status" style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 6px 0 8px;border:1px solid {{ r.sdd.pbd }};border-radius:999px;font-size:12px;font-weight:600;background:{{ r.sdd.b.bg }};color:{{ r.sdd.b.fg }};cursor:pointer;white-space:nowrap" style-hover="border-color:#DADAD7"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.sdd.b.dot }}"></span>{{ r.sdd.b.label }}<i class="{{ r.sdd.chev }}" style="font-size:12px;opacity:.7"></i></button><sc-if value="{{ r.sdd.open }}"><div role="listbox" style="position:fixed;top:{{ r.sdd.pos.top }};bottom:{{ r.sdd.pos.bottom }};left:{{ r.sdd.pos.left }};z-index:200;min-width:220px;width:max-content;max-width:300px;max-height:{{ r.sdd.pos.maxH }};overflow-y:auto;padding:6px;background:#fff;border:1px solid #EAEAE8;border-radius:12px;box-shadow:0 1px 2px rgba(20,17,15,.06), 0 8px 24px rgba(20,17,15,.10)"><sc-for list="{{ r.sdd.opts }}" as="o" hint-placeholder-count="5"><button type="button" role="option" aria-selected="{{ o.on }}" onClick="{{ o.onClick }}" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:{{ o.bg }};text-align:left;cursor:pointer;color:#14110F" style-hover="background:#F4F4F3"><sc-if value="{{ o.dot }}"><span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;align-self:flex-start;margin-top:6px;background:{{ o.dot }}"></span></sc-if><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:{{ o.fw }}">{{ o.l }}</span><sc-if value="{{ o.d }}"><span style="display:block;margin-top:1px;font-size:12px;color:#5A5A57;text-wrap:pretty">{{ o.d }}</span></sc-if></span><sc-if value="{{ o.on }}"><i class="icon-check" style="font-size:16px;flex-shrink:0"></i></sc-if></button></sc-for></div></sc-if></div></span>
         <span><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:{{ r.health.pad }};border-radius:999px;font-size:12px;font-weight:600;background:{{ r.health.bg }};color:{{ r.health.fg }}"><span style="width:{{ r.health.dw }};height:6px;border-radius:50%;background:{{ r.health.dot }}"></span>{{ r.health.label }}</span></span>
@@ -314,7 +310,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
       <div role="button" tabIndex="0" onClick="{{ r.onClick }}" style="display:flex;flex-direction:column;gap:10px;width:100%;padding:14px 16px;border:0;border-top:1px solid #EAEAE8;background:#fff;text-align:left;cursor:pointer;color:#14110F" style-active="background:#F4F4F3">
         <span style="display:flex;align-items:center;gap:10px;width:100%">
           <span role="checkbox" aria-checked="{{ r.sel.on }}" aria-label="Select" onClick="{{ r.sel.toggle }}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid {{ r.sel.bd }};background:{{ r.sel.bg }};color:#fff;cursor:pointer;flex-shrink:0"><sc-if value="{{ r.sel.on }}"><i class="{{ r.sel.icon }}" style="font-size:13px"></i></sc-if></span>
-          <span style="display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#F4F4F3;font-size:11px;font-weight:600;flex-shrink:0">{{ r.ini }}</span>
+          <sc-if value="{{ r.hasLogo }}"><img src="{{ r.logoUrl }}" alt="" style="width:36px;height:36px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#F4F4F3;font-size:11px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if>
           <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;font-weight:500;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }} · Created {{ r.created }}</span></span>
           <i class="icon-chevron-right" style="font-size:18px;color:#5A5A57"></i>
         </span>
@@ -340,7 +336,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
 <sc-if value="{{ is.store }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px">
   <div style="display:flex;gap:14px;min-width:0;flex:1 1 320px">
-    <span style="display:grid;place-items:center;width:56px;height:56px;border-radius:12px;background:#F4F4F3;font-size:18px;font-weight:600;flex-shrink:0">{{ sd.ini }}</span>
+    <sc-if value="{{ sd.hasLogo }}"><img src="{{ sd.logoUrl }}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ sd.noLogo }}"><span style="display:grid;place-items:center;width:56px;height:56px;border-radius:12px;background:#F4F4F3;font-size:18px;font-weight:600;flex-shrink:0">{{ sd.ini }}</span></sc-if>
     <div style="min-width:0">
       <h1 style="margin:0;font-size:clamp(22px,6vw,28px);font-weight:600;letter-spacing:-.02em;text-wrap:pretty">{{ sd.name }}</h1>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;font-size:13px;color:#5A5A57">
@@ -418,6 +414,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
       <p style="margin:0 0 12px;font-size:12px;font-weight:600;color:#5A5A57">Owner</p>
       <div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#F4F4F3;color:#14110F;font-size:12px;font-weight:600">{{ sd.ownerIni }}</span><div><p style="margin:0;font-size:14px;font-weight:600">{{ sd.owner }}</p><p style="margin:2px 0 0;font-size:12px;color:#5A5A57">{{ sd.ownerSub }}</p></div></div>
       <button type="button" onClick="{{ copyPhone }}" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:8px;border:0;background:none;padding:0;font-size:15px;color:#14110F;cursor:pointer">{{ sd.phone }}<i class="icon-copy" style="font-size:14px;color:#5A5A57"></i></button>
+      <sc-if value="{{ sd.hasPass }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:#F4F4F3;font-size:13px"><span style="color:#5A5A57">Password: <b style="color:#14110F;font-family:monospace">{{ sd.managerPassword }}</b></span><button type="button" onClick="{{ copyPass }}" style="border:0;background:none;color:#14110F;font-size:12px;font-weight:600;cursor:pointer">Copy</button></div></sc-if>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px">
         <button type="button" onClick="{{ callOwner }}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border:1px solid #DADAD7;border-radius:12px;background:#fff;font-size:13px;font-weight:600;color:#14110F;cursor:pointer"><i class="icon-phone" style="font-size:15px"></i>Call</button>
         <button type="button" onClick="{{ waOwner }}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border:1px solid #DADAD7;border-radius:12px;background:#fff;font-size:13px;font-weight:600;color:#14110F;cursor:pointer"><i class="icon-message-circle" style="font-size:15px"></i>WhatsApp</button>
@@ -531,7 +528,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     <div style="border-top:1px solid #EAEAE8">
       <sc-if value="{{ brandsWide }}">
         <div onClick="{{ r.onClick }}" style="display:grid;grid-template-columns:minmax(0,1.8fr) 124px 96px 80px minmax(0,1.2fr) 120px 140px 116px;gap:12px;align-items:center;min-height:56px;padding:8px 16px;cursor:pointer;font-size:14px" style-hover="background:#FAFAFA">
-          <span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.multi }}"><button type="button" onClick="{{ r.toggle }}" aria-label="Show branches" style="display:grid;place-items:center;width:28px;height:28px;margin-left:-4px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:#5A5A57;flex-shrink:0" style-hover="background:#F4F4F3"><i class="{{ r.chev }}" style="font-size:16px"></i></button></sc-if></span>
+          <span style="display:flex;align-items:center;gap:10px;min-width:0"><sc-if value="{{ r.hasLogo }}"><img src="{{ r.logoUrl }}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.multi }}"><button type="button" onClick="{{ r.toggle }}" aria-label="Show branches" style="display:grid;place-items:center;width:28px;height:28px;margin-left:-4px;border:0;border-radius:6px;background:transparent;cursor:pointer;color:#5A5A57;flex-shrink:0" style-hover="background:#F4F4F3"><i class="{{ r.chev }}" style="font-size:16px"></i></button></sc-if></span>
           <span style="color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.type }}</span>
           <span>{{ r.count }}</span><span>{{ r.countries }}</span>
           <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.contact }}</span>
@@ -543,7 +540,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
       <sc-if value="{{ brandsNarrow }}">
         <div style="display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px">
           <button type="button" onClick="{{ r.onClick }}" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;color:#14110F">
-            <span style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#F4F4F3;font-size:11px;font-weight:600;flex-shrink:0">{{ r.ini }}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><span style="display:block;font-size:12px;line-height:1.4;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.type }} · {{ r.countL }} · {{ r.contact }}</span></span></span>
+            <span style="display:flex;align-items:center;gap:10px"><sc-if value="{{ r.hasLogo }}"><img src="{{ r.logoUrl }}" alt="" style="width:36px;height:36px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#F4F4F3;font-size:11px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if><span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><span style="display:block;font-size:12px;line-height:1.4;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.type }} · {{ r.countL }} · {{ r.contact }}</span></span></span>
             <span style="display:flex;flex-wrap:wrap;gap:6px 12px;padding-left:46px;align-items:center;font-size:12px;color:#5A5A57"><span>{{ r.mrr }} / mo</span><span>{{ r.last }}</span><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:{{ r.billing.pad }};border-radius:999px;font-size:12px;font-weight:600;background:{{ r.billing.bg }};color:{{ r.billing.fg }}"><span style="width:{{ r.billing.dw }};height:6px;border-radius:50%;background:{{ r.billing.dot }}"></span>{{ r.billing.label }}</span></span>
           </button>
           <sc-if value="{{ r.multi }}"><button type="button" onClick="{{ r.toggle }}" aria-label="Show branches" style="display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:999px;background:transparent;cursor:pointer;color:#5A5A57"><i class="{{ r.chev }}" style="font-size:18px"></i></button></sc-if>
@@ -721,10 +718,6 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
               <sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4">
                 <button type="button" role="menuitemcheckbox" aria-checked="{{ o.on }}" onClick="{{ o.onClick }}" style="display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:14px;color:#14110F;cursor:pointer;text-align:left" style-hover="background:#F4F4F3"><span style="display:grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1.5px solid {{ o.bd }};background:{{ o.bg }};color:#fff;flex-shrink:0"><sc-if value="{{ o.on }}"><i class="icon-check" style="font-size:12px"></i></sc-if></span><span style="flex:1">{{ o.label }}</span><span style="font-size:12px;color:#5A5A57">{{ o.count }}</span></button>
               </sc-for>
-              <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding:8px 4px 2px;border-top:1px solid #EAEAE8">
-                <button type="button" onClick="{{ f.clear }}" style="height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:#5A5A57;cursor:pointer" style-hover="background:#F4F4F3">Clear</button>
-                <button type="button" onClick="{{ f.close }}" style="height:36px;padding:0 14px;border:0;border-radius:10px;background:#14110F;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Done</button>
-              </div>
             </div>
           </sc-if>
         </div>
@@ -737,7 +730,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     <div style="display:grid;grid-template-columns:minmax(0,1.6fr) 120px 96px 120px minmax(0,1fr) minmax(0,1fr) 96px;gap:12px;align-items:center;height:40px;padding:0 16px;background:#F4F4F3;font-size:12px;font-weight:600;color:#5A5A57"><sc-for list="{{ billHeads }}" as="h" hint-placeholder-count="4"><button type="button" onClick="{{ h.onClick }}" aria-sort="{{ h.aria }}" style="display:flex;align-items:center;gap:4px;justify-content:{{ h.jc }};min-width:0;height:40px;border:0;background:none;padding:0;font-size:12px;font-weight:600;color:{{ h.fg }};cursor:{{ h.cur }};white-space:nowrap" style-hover="color:#14110F"><span style="overflow:hidden;text-overflow:ellipsis">{{ h.label }}</span><sc-if value="{{ h.sortable }}"><i class="{{ h.icon }}" style="font-size:13px;opacity:{{ h.op }}"></i></sc-if></button></sc-for></div>
     <sc-for list="{{ billRows }}" as="r" hint-placeholder-count="10">
       <div role="button" tabIndex="0" onClick="{{ r.onClick }}" style="display:grid;grid-template-columns:minmax(0,1.6fr) 120px 96px 120px minmax(0,1fr) minmax(0,1fr) 96px;gap:12px;align-items:center;min-height:56px;padding:8px 16px;border-top:1px solid #EAEAE8;font-size:14px;cursor:pointer;color:#14110F" style-hover="background:#FAFAFA">
-        <span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span><span style="min-width:0"><span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }}</span></span></span>
+        <span style="display:flex;align-items:center;gap:10px;min-width:0"><sc-if value="{{ r.hasLogo }}"><img src="{{ r.logoUrl }}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if><span style="min-width:0"><span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }}</span></span></span>
         <span><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:{{ r.badge.pad }};border-radius:999px;font-size:12px;font-weight:600;background:{{ r.badge.bg }};color:{{ r.badge.fg }}"><span style="width:{{ r.badge.dw }};height:6px;border-radius:50%;background:{{ r.badge.dot }}"></span>{{ r.badge.label }}</span></span>
         <span style="color:#1F7A4D;white-space:nowrap">{{ r.amtV }}<span style="color:#5A5A57;font-size:12px"> {{ r.amtU }}</span></span>
         <span style="min-width:0"><span style="display:block;white-space:nowrap">{{ r.due }}</span><span style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ r.dueC }}">{{ r.dueNote }}</span></span>
@@ -1136,6 +1129,7 @@ class Component extends DCLogic {
                 id: t.slug || t._id,
                 rawId: t._id,
                 slug: t.slug || t._id,
+                logoUrl: t.logoUrl || '',
                 name: t.name || t.restaurantName || t.slug,
                 brand: t.name || t.restaurantName || t.slug,
                 country: t.country || 'DE',
@@ -1159,6 +1153,7 @@ class Component extends DCLogic {
                 ownerName: ownerStr,
                 ownerEmail: ownerStr,
                 email: ownerStr,
+                managerPassword: t.managerPassword || t.managerPasswordPlain || '',
                 phone: t.whatsappNumber || t.phone || '—',
                 storePhone: t.whatsappNumber || t.phone || '—',
                 acct: 'Super Admin',
@@ -1167,7 +1162,13 @@ class Component extends DCLogic {
                 cycle: t.billing?.cycle || 'monthly',
               };
             });
-            this.setState({ ready: true, authed: true, stores });
+            this.setState({
+              ready: true,
+              authed: true,
+              stores,
+              ...(data.currentAdmin ? { currentAdmin: data.currentAdmin } : {}),
+              ...(Array.isArray(data.members) ? { members: data.members } : {}),
+            });
             return;
           }
         }
@@ -1186,6 +1187,18 @@ class Component extends DCLogic {
   openStore(id) { this.nav('store', { storeId: id, storeTab: 'Overview', noteDraft: '' }); }
   openBrand(name) { this.nav('brand', { brandId: name, brandTab: 'Overview', noteDraft: '' }); }
   toast(t) { clearTimeout(this._tt); this.setState({ toast: t }); this._tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  downloadCsv(list) {
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const hdr = ['Name', 'Slug', 'Status', 'Health', 'Plan', 'Orders 30d', 'GMV 30d', 'Last Order', 'Country', 'Owner Email', 'Phone'];
+    const rows = (list || []).map(x => [x.name, 'dinelabs.co/' + x.slug, x.status, x.health, x.plan, x.orders30, x.gmv30, x.last, x.country, x.email, x.phone].map(esc).join(','));
+    const csv = [hdr.join(','), ...rows].join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'dinelabs-stores.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    this.toast('Exported ' + (list || []).length + ' stores to CSV');
+  }
   now() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   log(verb, obj, change = '', sub = '', ttype = 'Store') { this.setState(s => ({ activity: [{ day: 'Today', time: this.now(), who: 'Super Admin', verb, obj, change, sub, ttype }, ...s.activity] })); }
   slugify(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -1203,7 +1216,7 @@ class Component extends DCLogic {
     const T = { bad: ['#FFE6DE', '#C2300B', '#FF4A1C'], warn: ['#FFF0C2', '#7A5300', '#FFC52E'], good: ['#D5EEDD', '#1F7A4D', '#1F7A4D'], money: ['#D5EEDD', '#1F7A4D', '#1F7A4D'], gold: ['#FFF0C2', '#7A5300', '#FFC52E'], neutral: ['#F4F4F3', '#14110F', '#14110F'], plain: ['#F4F4F3', '#5A5A57', 'transparent'] };
     const B = (label, tone, fg, dot) => { const t = T[tone]; return { label, bg: t[0], fg: fg || t[1], dot: dot || t[2], pad: tone === 'plain' ? '0 10px' : '0 10px 0 8px', dw: tone === 'plain' ? '0' : '6px' }; };
     const money2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const moneyK = n => n >= 10000 ? '$' + (Math.round(n / 100) / 10) + 'k' : '$' + Math.round(n).toLocaleString('en-US');
+    const moneyK = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1000 ? '$' + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : '$' + Math.round(n).toLocaleString('en-US');
     const ini = n => { const w = (n || '').replace(/[^A-Za-zÀ-ÿ\s·]/g, '').split(/[\s·]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '??').slice(0, 2)).toUpperCase(); };
     const stores = s.stores;
     const byId = id => stores.find(x => x.id === id);
@@ -1248,6 +1261,9 @@ class Component extends DCLogic {
     const is = {}; ['home', 'stores', 'store', 'brands', 'brand', 'billing', 'plans', 'team', 'activity', 'settings'].forEach(k => is[k] = s.screen === k);
     return {
       ...out, showShell: true, nav, tabs, crumb, is, screenKey: s.screen + s.storeId + s.brandId,
+      adminName: (s.currentAdmin && s.currentAdmin.name) || 'Super Admin',
+      adminRole: (s.currentAdmin && s.currentAdmin.role) || 'Admin',
+      adminIni: V.ini((s.currentAdmin && s.currentAdmin.name) || 'SA'),
       showAside: true, asideStyle, drawerOpen: mobile && s.drawer, closeDrawer: () => this.setState({ drawer: false }), openDrawer: () => this.setState({ drawer: true }),
       searchOpen: s.searchOpen, openSearch: () => this.setState({ searchOpen: !s.searchOpen, sideQ: '' }),
       goHome: go('home'), signOut: () => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); this.setState({ authed: false, signing: false, pw: '' }); },
@@ -1322,7 +1338,7 @@ class Component extends DCLogic {
     const recent = s.activity.slice(0, 6).map(a => ({ ...a, ini: V.ini(a.who), when: a.day + ' · ' + a.time }));
     const hr = new Date().getHours();
     return {
-      greeting: (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ', Admin',
+      greeting: (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ', ' + ((s.currentAdmin && s.currentAdmin.name) || 'Admin'),
       todoSub: todoCount ? todoCount + ' things need you today' : 'Nothing needs you today',
       todoCount, todo, todoActive: todo.filter(t => t.hasAction), todoIdle: todo.filter(t => t.idle), hasIdle: todo.some(t => t.idle), showIdle: !!s.showIdle, toggleIdle: () => this.setState({ showIdle: !this.state.showIdle }), idleIcon: s.showIdle ? 'icon-chevron-up' : 'icon-chevron-down', idleLabel: todo.filter(t => t.idle).length + ' other checks with nothing to do', ...(() => { const T0 = Date.parse('16 Nov 2026'), dAgo = x => Math.round((T0 - Date.parse(x.created)) / 864e5); const su = stores.filter(x => x.status !== 'demo' && dAgo(x) >= 0 && dAgo(x) <= 30).sort((a, b) => dAgo(a) - dAgo(b)); return { suEmpty: !su.length, suCount: su.length + ' in the last 30 days', signups: su.slice(0, 5).map(x => { const d = dAgo(x); return { name: x.name, ini: V.ini(x.name), when: d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago', sub: x.type + ' · ' + x.ownerName + ' · ' + x.created, status: V.statusB(x), setup: x.products ? x.products + ' products' : 'No menu yet', setupIcon: x.products ? 'icon-utensils' : 'icon-circle-dashed', setupBg: x.products ? '#F4F4F3' : '#FFF0C2', setupC: x.products ? '#14110F' : '#7A5300', onClick: () => this.openStore(x.id) }; }) }; })(), viewSignups: () => this.nav('stores', { newF: true, statusF: [], planF: [], attnF: false, storesQ: '' }),
       kLive: String(live.length), kLiveSub: stores.filter(x => x.status === 'onboarding').length + ' setting up · ' + trials.length + ' on Premium trial',
@@ -1347,7 +1363,7 @@ class Component extends DCLogic {
     const sel = s.sel || {};
     const ck = (on, toggle, part) => ({ on: on || !!part, toggle, icon: part ? 'icon-minus' : 'icon-check', bd: on || part ? '#14110F' : '#B5B5B1', bg: on || part ? '#14110F' : '#fff' });
     const stOrd = { live: 0, trial: 1, onboarding: 2, suspended: 3, demo: 4, archived: 5 }, hOrd = { 'at-risk': 0, quiet: 1, stuck: 2, good: 3 };
-    const rows = V.sortBy(list, 'stores', { name: x => x.name, status: x => stOrd[x.status] ?? 9, health: x => hOrd[x.health] ?? 9, plan: x => V.planLabel(x), orders: x => x.orders30, gmv: x => x.gmv30, last: x => V.ago(x.last), created: x => -dAgo(x) }).map(x => ({ id: x.id, name: x.name, slug: 'dinelabs.co/' + x.slug, ini: V.ini(x.name), demo: x.status === 'demo', multi: branches(x.brand) > 1 && x.status !== 'demo', brandLine: x.brand + ' · ' + branches(x.brand) + ' branches',
+    const rows = V.sortBy(list, 'stores', { name: x => x.name, status: x => stOrd[x.status] ?? 9, health: x => hOrd[x.health] ?? 9, plan: x => V.planLabel(x), orders: x => x.orders30, gmv: x => x.gmv30, last: x => V.ago(x.last), created: x => -dAgo(x) }).map(x => ({ id: x.id, name: x.name, slug: 'dinelabs.co/' + x.slug, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', demo: x.status === 'demo', multi: branches(x.brand) > 1 && x.status !== 'demo', brandLine: x.brand + ' · ' + branches(x.brand) + ' branches',
       status: V.statusB(x), sdd: this.statusDD(V, x), sel: ck(!!sel[x.id], e => { e.stopPropagation(); this.setState(st => ({ sel: { ...st.sel, [x.id]: !(st.sel || {})[x.id] }, bulkDel: false })); }), rowBg: sel[x.id] ? '#FAFAF7' : '#fff', health: V.healthB(x), plan: V.planLabel(x), pdot: V.planDot(x),
       orders: x.orders30 ? x.orders30.toLocaleString('en-US') : (['live', 'trial'].includes(x.status) ? '0' : '—'), gmv: x.gmv30 ? V.moneyK(x.gmv30) : '—', gmvC: x.gmv30 ? '#1F7A4D' : '#5A5A57', last: x.last, created: x.created, onClick: () => this.openStore(x.id) }));
     const tabs = Object.keys(fn);
@@ -1357,8 +1373,8 @@ class Component extends DCLogic {
     const bst = this.dd('bulk-st', null, Object.keys(L).map(k => ({ v: k, l: L[k][0], d: L[k][1] })), v => { const ids = Object.keys(this.state.sel || {}).filter(k => this.state.sel[k]); this.setState(st => ({ stores: st.stores.map(q => ids.includes(q.id) ? { ...q, status: v } : q), sel: {} })); this.log('changed status of', ids.length + ' stores', '→ ' + L[v][0]); this.toast(ids.length + (ids.length === 1 ? ' store' : ' stores') + ' set to ' + L[v][0]); });
     return {
       selAll: ck(allOn, () => this.setState({ sel: allOn ? {} : Object.fromEntries(rows.map(r => [r.id, true])), bulkDel: false }), selN > 0 && !allOn),
-      bulk: { on: selN > 0, normal: !s.bulkDel, confirm: !!s.bulkDel, label: selN + ' selected', st: { ...bst, opts: bst.opts.map((o, i) => ({ ...o, dot: (k => ({ demo: '#8A8A86', archived: '#B5B5B1' })[k] || V.statusB({ status: k }).dot)(Object.keys(L)[i]) })), toggle: e => { this.setState({ bulkDel: false }); bst.toggle(e); } }, exportSel: () => this.toast('Export started · ' + selN + ' stores as CSV'), askDelete: () => this.setState({ bulkDel: true, dd: null }), cancelDelete: () => this.setState({ bulkDel: false }), confirmTitle: 'Archive ' + selN + (selN === 1 ? ' store?' : ' stores?'), confirmBtn: 'Archive ' + selN, clear: () => this.setState({ sel: {}, bulkDel: false, dd: null }),
-        doDelete: () => { const ids = selIds; this.setState(st => ({ stores: st.stores.map(q => ids.includes(q.id) ? { ...q, status: 'archived' } : q), sel: {}, bulkDel: false })); this.log('archived', ids.length + ' stores'); this.toast(ids.length + (ids.length === 1 ? ' store deleted' : ' stores deleted')); } },
+      bulk: { on: selN > 0, normal: !s.bulkDel, confirm: !!s.bulkDel, label: selN + ' selected', st: { ...bst, opts: bst.opts.map((o, i) => ({ ...o, dot: (k => ({ demo: '#8A8A86', archived: '#B5B5B1' })[k] || V.statusB({ status: k }).dot)(Object.keys(L)[i]) })), toggle: e => { this.setState({ bulkDel: false }); bst.toggle(e); } }, exportSel: () => { const target = stores.filter(q => selIds.includes(q.id)); this.downloadCsv(target); }, askDelete: () => this.setState({ bulkDel: true, dd: null }), cancelDelete: () => this.setState({ bulkDel: false }), confirmTitle: 'Delete ' + selN + (selN === 1 ? ' store?' : ' stores?'), confirmBtn: 'Delete ' + selN, clear: () => this.setState({ sel: {}, bulkDel: false, dd: null }),
+        doDelete: async () => { const ids = selIds; const targets = stores.filter(q => ids.includes(q.id)); for (const t of targets) { if (t.rawId) await fetch(`/api/super/tenants/${encodeURIComponent(t.rawId)}`, { method: 'DELETE' }).catch(() => {}); } this.setState(st => ({ stores: st.stores.filter(q => !ids.includes(q.id)), sel: {}, bulkDel: false })); this.log('deleted', ids.length + ' stores'); this.toast(ids.length + (ids.length === 1 ? ' store deleted' : ' stores deleted')); } },
       storeHeads: V.heads('stores', [['name', 'Store', 'l'], ['created', 'Created', 'l', 1], ['status', 'Status', 'l'], ['health', 'Health', 'l'], ['plan', 'Plan', 'l'], ['orders', 'Orders 30d', 'r', 1], ['gmv', 'GMV 30d', 'r', 1], ['last', 'Last order', 'l']]), lastLabel: 'Last order', storeRows: rows, storesEmpty: rows.length === 0, storesTotal: String(stores.length), storesShown: rows.length + ' of ' + stores.length + ' stores',
       storeFilters: [['status', 'Status', 'statusF', Object.keys(stKey), k => stores.filter(x => x.status === stKey[k]).length], ['plan', 'Plan', 'planF', ['Free', 'Premium', 'Premium trial'], k => stores.filter(x => x.plan === k && x.status !== 'archived').length]].map(([id, label, key, opts, cnt]) => {
         const sel = s[key] || [], on = sel.length > 0, open = s.menu === id;
@@ -1378,7 +1394,7 @@ class Component extends DCLogic {
       planChipBg: s.planFilter !== 'All' ? '#14110F' : '#fff', planChipFg: s.planFilter !== 'All' ? '#fff' : '#14110F', planChipBd: s.planFilter !== 'All' ? '#14110F' : '#DADAD7',
       togglePlanMenu: () => this.setState({ menu: s.menu === 'plan' ? null : 'plan' }), planMenuOpen: s.menu === 'plan',
       planOpts: ['All', 'Free', 'Premium', 'Premium trial'].map(o => ({ label: o === 'All' ? 'All plans' : o, on: o === s.planFilter, onClick: () => this.setState({ planFilter: o, menu: null }) })),
-      exportCsv: () => this.toast('Export started · ' + rows.length + ' stores as CSV')
+      exportCsv: () => { const target = stores.filter(x => rows.some(r => r.id === x.id)); this.downloadCsv(target); }
     };
   }
   storeVals(V, x) {
@@ -1399,11 +1415,11 @@ class Component extends DCLogic {
     const cats = (x.type === 'Pizza' ? ['Pizzas', 'Sides', 'Dips', 'Drinks', 'Desserts'] : x.type === 'Coffee shop' ? ['Coffee', 'Iced', 'Matcha', 'Bakery'] : ['Mains', 'Sides', 'Salads', 'Drinks']).slice(0, Math.max(0, Math.min(5, x.cats)));
     return {
       sd: {
-        name: x.name, ini: V.ini(x.name), brand: x.brand, status: V.statusB(x), sdd: this.statusDD(V, x), showOpen: x.status === 'live', openL: x.open || 'Open', openBg: (x.open || 'Open') === 'Open' ? '#D5EEDD' : '#FFF0C2', openFg: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#7A5300', openDot: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#FFC52E',
+        name: x.name, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', hasPass: !!x.managerPassword, managerPassword: x.managerPassword || '', brand: x.brand, status: V.statusB(x), sdd: this.statusDD(V, x), showOpen: x.status === 'live', openL: x.open || 'Open', openBg: (x.open || 'Open') === 'Open' ? '#D5EEDD' : '#FFF0C2', openFg: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#7A5300', openDot: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#FFC52E',
         hasSu: !!(x.signupMenu && !x.signupMenu.done), suNeeds: !!(x.signupMenu && x.signupMenu.status === 'needs_help'), suSub: x.signupMenu && x.signupMenu.status === 'needs_help' ? "The AI couldn't read what the owner uploaded at sign-up. Help them add their menu, then mark it fixed." : 'The AI built ' + ((x.signupMenu && x.signupMenu.count) || 0) + ' products from what the owner uploaded at sign-up. The owner checked them before going live.', deleting: x.deleting || '', isDeleting: !!x.deleting, suLink: x.signupMenu && x.signupMenu.link || '', suHasLink: !!(x.signupMenu && x.signupMenu.link), suFiles: (x.signupMenu && x.signupMenu.files || []).map(fn => ({ fn, onDl: () => this.toast('Downloading ' + fn) })), suOpen: () => this.toast('Opening ' + (x.signupMenu && x.signupMenu.link)), suDone: () => { this.updStore(x.id, q => ({ signupMenu: { ...q.signupMenu, done: true } })); this.log('marked the menu import as fixed for', x.name, '', '', 'Store'); this.toast('Marked as fixed'); }, plan: V.planLabel(x), link: 'dinelabs.co/' + x.slug, pdot: V.planDot(x),
         orders: x.orders30.toLocaleString('en-US'), ordersSub: Math.round(x.orders30 / 30) + ' a day · estimate',
         gmv: V.moneyK(x.gmv30), gmvSub: !x.gmv30 ? 'No sales yet' : (x.country || 'LB') === 'LB' ? '≈ LBP ' + Math.round(x.gmv30 * (+String(s.rates.LBP).replace(/\D/g, '') || 89500) / 1e6) + 'M · estimate' : 'Converted to USD at today’s rate',
-        avg: x.orders30 ? V.money2(x.gmv30 / x.orders30) : '—', last: x.last,
+        avg: x.orders30 ? V.moneyK(x.gmv30 / x.orders30) : '—', last: x.last,
         checks, healthB: V.healthB(x), planName: free ? 'Free' : 'Premium',
         products: x.products + ' / ' + (lim || 'Unlimited'), hasLimit: !!lim, pW: pct + '%', pC: pct >= 90 ? '#7A5300' : '#14110F', pWarn: pct >= 90, pWarnText: lim && x.products > lim ? 'Over the Free limit · the first ' + lim + ' in menu order are visible until the owner picks which ' + lim + ' to keep' : Math.round(pct) + '% of the limit used · adding a product past ' + lim + ' shows an upgrade prompt',
         langs: x.langs + ' / ' + (langLim || 'Unlimited'), lW: lpct + '%', lC: lpct >= 100 ? '#C2300B' : '#14110F', lWarn: lpct >= 100, modes: types.length ? types.join(', ') : 'None yet', modesSub: types.length + ' of ' + (free ? '1 on Free' : '3 on Premium') + ' · set in Manager',
@@ -1412,7 +1428,7 @@ class Component extends DCLogic {
         notes, noNotes: notes.length === 0, acts, noActs: acts.length === 0, recentActs: acts.slice(0, 4),
         pays, noPays: pays.length === 0, billPlan: V.planLabel(x), billAmount: x.plan === 'Premium' && x.status !== 'demo' ? V.amtL(x) : '$0', billDue: bill ? bill.due + ' · ' + bill.dueNote : '—', billBadge: bill ? V.billB(x) : V.B(free ? 'Free' : x.status === 'demo' ? 'Complimentary' : 'Trial', 'neutral'), canRecord: !!bill && bill.st !== 'paid',
         cats: cats.map((c, i) => ({ c, n: Math.max(1, Math.round(x.products / Math.max(1, x.cats)) + (i % 3) - 1) })), noMenu: x.products === 0, catsCount: x.cats + ' categories', prodCount: x.products + ' products',
-        setup: [['Add your logo', x.products > 0], ['Add your menu', x.products > 0], ['Set your address', true], ['Set your opening hours', x.products > 0], ['Choose your order types', x.products > 0], ['Place a test order', x.status !== 'onboarding'], ['Share your link', x.status !== 'onboarding'], ['Get the mobile app', x.orders30 > 500]].map(([k, ok]) => ({ k, ok, no: !ok, st: ok ? 'Done' : 'Not yet' })),
+        setup: [['Add your logo', !!x.logoUrl], ['Add your menu', x.products > 0], ['Set your address', !!x.area && x.area !== '—'], ['Set your opening hours', x.hours === 'Configured'], ['Choose your order types', (x.types || []).length > 0], ['Place a test order', x.orders30 > 0], ['Share your link', x.status !== 'onboarding'], ['Get the mobile app', x.orders30 > 0]].map(([k, ok]) => ({ k, ok, no: !ok, st: ok ? 'Done' : 'Not yet' })),
         t: it, tabs: V.utab(tabs, s.storeTab, 'storeTab', {})
       },
       noteDraft: s.noteDraft, onNoteDraft: e => this.setState({ noteDraft: e.target.value }),
@@ -1426,7 +1442,10 @@ class Component extends DCLogic {
       recordForStore: () => this.setState({ modal: { type: 'record', storeId: x.id, method: 'Cash' } }),
       customLimit: () => this.toast('Only an owner can set a custom limit'),
       sendReset: () => { this.log('sent a reset link to', x.name, '', 'Reset link sent to ' + x.email); this.toast('Reset link sent to ' + x.email); },
-      callOwner: () => this.toast('Calling ' + x.phone), waOwner: () => this.toast('WhatsApp opened for ' + x.ownerName), mailOwner: () => this.toast('Email draft to ' + x.email),
+      copyPass: () => { try { navigator.clipboard.writeText(x.managerPassword || ''); } catch (e) {} this.toast('Password copied'); },
+      callOwner: () => { if (!x.phone || x.phone === '—') return this.toast('No phone number'); window.open('tel:' + x.phone.replace(/\s+/g, ''), '_self'); },
+      waOwner: () => { if (!x.phone || x.phone === '—') return this.toast('No WhatsApp number'); window.open('https://wa.me/' + x.phone.replace(/\D/g, ''), '_blank'); },
+      mailOwner: () => { if (!x.email || x.email === '—') return this.toast('No email'); window.open('mailto:' + x.email, '_self'); },
       storeMore: () => this.setState({ modal: { type: 'storeMore', storeId: x.id } }),
       seeAllStoreActs: () => this.setState({ storeTab: 'Activity' }),
       importSources: [['Photos', 'icon-image', 'JPG or PNG, one per page'], ['PDF', 'icon-file-text', 'A menu file'], ['Website link', 'icon-link', 'Their online menu page']].map(([t, icon, d]) => ({ t, icon, d, onClick: () => this.openImport(x.id, t) }))
@@ -1446,7 +1465,7 @@ class Component extends DCLogic {
       const billing = worst ? V.billB(worst) : !br.length ? V.B('No stores yet', 'neutral') : V.B(f.status === 'demo' ? 'Complimentary' : br.some(x => x.plan === 'Premium trial') ? 'Trial' : 'Free', 'neutral');
       const short = billing.label.split(' · ')[0];
       const mrrN = br.filter(V.isPaying).reduce((a, x) => a + V.mrrOf(x), 0), lastS = br.map(x => x.last).sort((a, b) => V.ago(a) - V.ago(b))[0] || '—';
-      return { name: n, ini: V.ini(n), count: br.length, countries: br.length ? [...new Set(br.map(x => x.country || 'LB'))].join(', ') : '—', type: (meta[n] && meta[n].type) || f.type || 'Restaurant', countL: br.length + (br.length === 1 ? ' branch' : ' branches'), contact: f.ownerName, plans, billing: { ...billing, label: short }, acct: f.acct, urg: worst ? sev[worst.bill.st] : 9, mrrN, mrr: mrrN ? V.money2(mrrN) : '$0', mrrC: mrrN ? '#14110F' : '#5A5A57', last: lastS, lastN: V.ago(lastS), multi: br.length > 1, onClick: () => this.openBrand(n),
+      return { name: n, ini: V.ini(n), hasLogo: !!(f && f.logoUrl), noLogo: !(f && f.logoUrl), logoUrl: (f && f.logoUrl) || '', count: br.length, countries: br.length ? [...new Set(br.map(x => x.country || 'LB'))].join(', ') : '—', type: (meta[n] && meta[n].type) || f.type || 'Restaurant', countL: br.length + (br.length === 1 ? ' branch' : ' branches'), contact: f.ownerName, plans, billing: { ...billing, label: short }, acct: f.acct, urg: worst ? sev[worst.bill.st] : 9, mrrN, mrr: mrrN ? V.money2(mrrN) : '$0', mrrC: mrrN ? '#14110F' : '#5A5A57', last: lastS, lastN: V.ago(lastS), multi: br.length > 1, onClick: () => this.openBrand(n),
         open: !!s.expanded[n], chev: s.expanded[n] ? 'icon-chevron-up' : 'icon-chevron-down', toggle: e => { e.stopPropagation(); this.setState(st => ({ expanded: { ...st.expanded, [n]: !st.expanded[n] } })); },
         branches: br.map(x => { const pay = V.isPaying(x); return { name: x.name, short: x.name.includes(' · ') ? x.name.split(' · ').slice(1).join(' · ') : x.name, type: x.type || 'Restaurant', slug: 'dinelabs.co/' + x.slug, slugS: '/' + x.slug, area: x.area, owner: x.ownerName, last: x.last, mrr: pay ? V.money2(V.price) : '$0', mrrC: pay ? '#14110F' : '#5A5A57', status: V.statusB(x), orders: x.orders30.toLocaleString('en-US'), onClick: () => this.openStore(x.id) }; }) };
     });
