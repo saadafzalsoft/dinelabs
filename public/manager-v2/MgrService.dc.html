@@ -89,7 +89,8 @@
     </div>
   </sc-if>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;display:grid;grid-template-columns:{{ delCols }};filter:{{ offFilter }};opacity:{{ offOp }};pointer-events:{{ offPe }};user-select:{{ offPe }};transition:filter .3s,opacity .3s" aria-hidden="{{ delOff }}">
-    <div style="position:{{ mapPos }};top:{{ mapTop }};align-self:start;height:{{ mapMinH }};background:url(assets/beirut-map.jpg) center/cover;border-bottom:{{ mapBorderB }};border-radius:{{ mapRadius }};overflow:hidden">
+    <div style="position:{{ mapPos }};top:{{ mapTop }};align-self:start;height:{{ mapMinH }};background:#F4F4F3 url(assets/beirut-map.jpg) center/cover;border-bottom:{{ mapBorderB }};border-radius:{{ mapRadius }};overflow:hidden">
+      <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></sc-if>
       <sc-if value="{{ noZones }}"><div style="position:absolute;inset:0;z-index:1;background:rgba(244,244,243,.55);backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1);pointer-events:none;animation:fadein .25s both"></div></sc-if>
       <div style="position:absolute;z-index:2;left:50%;top:50%;width:{{ ringBox }};aspect-ratio:1;transform:translate(-50%,-50%)">
         <sc-if value="{{ noZones }}"><span style="position:absolute;left:50%;top:50%;width:50%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed rgba(20,17,15,.35);background:rgba(255,255,255,.35)"></span></sc-if>
@@ -134,9 +135,9 @@
             <div style="padding-block:0 18px;padding-inline:66px 20px;display:flex;flex-direction:column;gap:12px;animation:fadein .15s both">
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
                 <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Reaches up to<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><input data-bare="" value="{{ z.km }}" onChange="{{ z.onKm }}" inputmode="decimal" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"><span style="color:#5A5A57;font-size:14px">km</span></span></label>
-                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Delivery fee<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">$</span><input data-bare="" value="{{ z.fee }}" onChange="{{ z.onFee }}" inputmode="decimal" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Delivery fee<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">{{ curSym }}</span><input data-bare="" value="{{ z.fee }}" onChange="{{ z.onFee }}" inputmode="decimal" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
                 <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Delivery time<dc-import name="Dropdown" options="{{ zTimeOpts }}" value="{{ z.time }}" on-change="{{ z.onTime }}" height="{{ 40 }}" weight="{{ 400 }}" font-size="14px" block="{{ true }}" hint-size="100%,40px"></dc-import></div>
-                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Minimum order<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">$</span><input data-bare="" value="{{ z.min }}" onChange="{{ z.onMin }}" inputmode="decimal" placeholder="None" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Minimum order<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">{{ curSym }}</span><input data-bare="" value="{{ z.min }}" onChange="{{ z.onMin }}" inputmode="decimal" placeholder="None" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
               </div>
               <sc-if value="{{ z.canDel }}"><button onClick="{{ z.del }}" style="align-self:flex-start;height:32px;padding:0 10px;margin-inline-start:-10px;border-radius:8px;border:0;background:none;color:#C2300B;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px" style-hover="background:#FFE6DE"><i class="icon-trash-2" style="font-size:14px"></i>Remove zone</button></sc-if>
             </div>
@@ -172,7 +173,8 @@
     </div>
   </sc-if>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;display:grid;grid-template-columns:{{ pickCols }};filter:{{ pickG.filter }};opacity:{{ pickG.op }};pointer-events:{{ pickG.pe }};user-select:{{ pickG.pe }};transition:filter .3s,opacity .3s" aria-hidden="{{ pickOff }}">
-    <div style="position:relative;height:{{ pickMapH }};background:url(assets/beirut-map.jpg) center/cover;border-radius:{{ pickMapR }};border-bottom:{{ pickBorderT }};overflow:hidden">
+    <div style="position:relative;height:{{ pickMapH }};background:#F4F4F3 url(assets/beirut-map.jpg) center/cover;border-radius:{{ pickMapR }};border-bottom:{{ pickBorderT }};overflow:hidden">
+      <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></sc-if>
       <span style="position:absolute;left:50%;top:50%;z-index:2;box-sizing:border-box;width:32px;height:32px;margin-block:-38.6px 0;margin-inline:-16px 0;border-radius:99px 99px 99px 0;transform:rotate(-45deg);background:#FF4A1C;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25);display:grid;place-items:center"><span style="width:10px;height:10px;border-radius:99px;background:#fff"></span></span>
       <div style="position:absolute;inset-inline-start:12px;inset-inline-end:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:10px;padding-block:8px 8px;padding-inline:12px 8px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(20,17,15,.15)">
         <i class="icon-map-pin" style="font-size:16px;color:#FF4A1C;flex-shrink:0"></i>
@@ -282,14 +284,25 @@ const STARTER = [{ km: "3", fee: "2.00", min: "", time: "20–30 min" }, { km: "
 const SEATS = [2, 4, 4, 6, 2, 4, 8, 2];
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
+  saveZones(zones, immediate = false) {
+    clearTimeout(this._zt);
+    const run = () => fetch('/api/tenant/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deliveryZones: zones, deliveryMode: 'custom' })
+    }).then(r => { if (r.ok && immediate) this.t("Delivery zones saved"); }).catch(() => {});
+    if (immediate) run(); else this._zt = setTimeout(run, 450);
+  }
   delVals() {
     const st = this.state, zs = st.zones;
     const COL = ["#FF4A1C", "#FF7A52", "#FFA585", "#FFC4B0", "#FFDCCF"];
-    const upd = (i, k, v) => this.setState(s => ({ zones: s.zones.map((z, j) => j === i ? { ...z, [k]: v } : z) }));
+    const upd = (i, k, v) => this.setState(s => { const zones = s.zones.map((z, j) => j === i ? { ...z, [k]: v } : z); this.saveZones(zones, false); return { zones }; });
     const maxKm = Math.max(...zs.map(z => +z.km || 0), 1);
     const sw = on => ({ on, bg: on ? "#14110F" : "#DADAD7", j: on ? "flex-end" : "flex-start" });
-    const f2 = v => "$" + (+v || 0).toFixed(2);
+    const cur = window.__dlCurrency || "€";
+    const f2 = v => cur + (+v || 0).toFixed(2);
     return {
+      curSym: cur,
       zTimeOpts: TIMES.map(t => ({ value: t, label: t })),
       rings: zs.map((z, i) => { const size = ((+z.km || 0) / maxKm) * 96; return { size, km: z.km, dot: COL[i], labelTop: 50 - size / 2, stroke: st.zOpen === i ? "#14110F" : COL[i], fill: COL[i] + "26", z: 9 - i }; }),
       delCols: this.props.mobile ? "minmax(0,1fr)" : "minmax(0,1fr) minmax(340px,1fr)", mapMinH: this.props.mobile ? "340px" : "480px", mapPos: this.props.mobile ? "relative" : "sticky", mapTop: this.props.mobile ? "0" : "72px", mapRadius: this.props.mobile ? "13px 13px 0 0" : "13px 0 0 13px", ringBox: this.props.mobile ? "min(78%,220px)" : "min(80%,340px)",
@@ -300,19 +313,19 @@ class Component extends DCLogic {
           summary: [f2(z.fee) + " fee", z.time, +z.min ? "min " + f2(z.min) : ""].filter(Boolean).join(" · "), canDel: true,
           toggle: () => this.setState({ zOpen: open ? null : i }), onKm: e => upd(i, "km", e.target.value.replace(/[^\d.]/g, "")), onFee: e => upd(i, "fee", e.target.value.replace(/[^\d.]/g, "")),
           onMin: e => upd(i, "min", e.target.value.replace(/[^\d.]/g, "")), onTime: e => upd(i, "time", e.target.value),
-          del: () => { this.setState(s => ({ zones: s.zones.filter((_, j) => j !== i), zOpen: null })); this.t("Zone removed"); } }; }),
+          del: () => { this.setState(s => { const zones = s.zones.filter((_, j) => j !== i); this.saveZones(zones, true); return { zones, zOpen: null }; }); this.t("Zone removed"); } }; }),
       zIssue: (() => { for (let i = 0; i < zs.length; i++) { const k = +zs[i].km || 0; if (!k) return `Zone ${i + 1} needs a distance.`; if (i && k <= (+zs[i - 1].km || 0)) return `Zone ${i + 1} must reach further than zone ${i} (${zs[i - 1].km} km).`; } return ""; })(),
       noZones: zs.length === 0, hasZones: zs.length > 0,
-      useStarter: () => { this.setState({ zones: STARTER.map(z => ({ ...z })), zOpen: null, del: true }); this.t("3 zones added. Delivery is on."); },
+      useStarter: () => { const zones = STARTER.map(z => ({ ...z })); this.setState({ zones, zOpen: null, del: true }); this.saveZones(zones, true); this.saveModes({ delivery: true, pickup: st.pick, dineIn: st.dine }); },
       zFull: zs.length >= 5, zAddOp: zs.length >= 5 ? 0.4 : 1,
-      addZone: () => { if (zs.length >= 5) return; const last = zs[zs.length - 1]; this.setState(s => ({ zones: [...s.zones, last ? { km: String((+last.km || 0) + 3), fee: ((+last.fee || 0) + 1.5).toFixed(2), min: last.min, time: TIMES[Math.min(TIMES.length - 1, TIMES.indexOf(last.time) + 1)] } : { km: "3", fee: "2.00", min: "", time: "20–30 min" }], zOpen: s.zones.length })); },
+      addZone: () => { if (zs.length >= 5) return; const last = zs[zs.length - 1]; this.setState(s => { const zones = [...s.zones, last ? { km: String((+last.km || 0) + 3), fee: ((+last.fee || 0) + 1.5).toFixed(2), min: last.min, time: TIMES[Math.min(TIMES.length - 1, TIMES.indexOf(last.time) + 1)] } : { km: "3", fee: "2.00", min: "", time: "20–30 min" }]; this.saveZones(zones, true); return { zones, zOpen: s.zones.length }; }); },
       goPromos: () => this.props.go && this.props.go("promotions"), goProfile: () => this.props.go && this.props.go("profile"), zCount: zs.length ? `${zs.length} of 5` : "",
       beyond: `Beyond ${maxKm} km, customers can only order pickup.`,
     };
   }
   state = { hours: H0, specials: [], sp: null,
-    del: true, zones: [{ km: "3", fee: "2.00", min: "", time: "20–30 min" }, { km: "6", fee: "3.50", min: "15", time: "30–45 min" }, { km: "10", fee: "5.00", min: "25", time: "45–60 min" }], zOpen: null,
-    pick: true, pf: "15", pt: "20", dine: true, tables: [1, 2, 3, 4, 5, 6], tab: 0, qr: null };
+    del: true, zones: [], zOpen: null, lat: null, lng: null, waitTimes: { delivery: 30, pickup: 15 },
+    pick: true, pf: "15", pt: "20", dine: true, tables: [], tab: 0, qr: null };
   t(m) { this.props.toast && this.props.toast(m); }
   componentDidMount() {
     fetch('/api/tenant/settings').then(r => r.ok ? r.json() : null).then(raw => {
@@ -334,13 +347,17 @@ class Component extends DCLogic {
         del: raw.enabledModes?.delivery ?? true,
         pick: raw.enabledModes?.pickup ?? true,
         dine: raw.enabledModes?.dineIn ?? true,
-        zones: Array.isArray(raw.deliveryZones) && raw.deliveryZones.length > 0 ? raw.deliveryZones : this.state.zones,
+        lat: typeof raw.lat === 'number' ? raw.lat : null,
+        lng: typeof raw.lng === 'number' ? raw.lng : null,
+        waitTimes: raw.waitTimes || { delivery: 30, pickup: 15 },
+        pf: String(raw.waitTimes?.pickup || 15),
+        zones: Array.isArray(raw.deliveryZones) ? raw.deliveryZones : [],
         ...(loadedHours ? { hours: loadedHours } : {}),
       });
     }).catch(() => {});
     fetch('/api/tables').then(r => r.ok ? r.json() : []).then(tbls => {
-      if (Array.isArray(tbls) && tbls.length > 0) {
-        this.setState({ tables: tbls.map((t, i) => Number(t.tableNo || t.number || i + 1)) });
+      if (Array.isArray(tbls)) {
+        this.setState({ tables: tbls.map((t, i) => ({ id: t._id, n: t.name || String(i + 1), seats: t.chairs || 4 })) });
       }
     }).catch(() => {});
   }
@@ -366,12 +383,25 @@ class Component extends DCLogic {
       this.t(r.ok ? "Opening hours saved" : "Could not save opening hours");
     }).catch(() => this.t("Could not save opening hours"));
   }
-  saveModes(next) {
-    fetch('/api/tenant/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabledModes: next })
-    }).catch(() => {});
+  async saveModes(next, prev) {
+    try {
+      const r = await fetch('/api/tenant/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabledModes: next })
+      });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        if (prev) this.setState(prev);
+        this.t(d.error || "Could not update ordering mode");
+        return false;
+      }
+      return true;
+    } catch (e) {
+      if (prev) this.setState(prev);
+      this.t("Could not update ordering mode");
+      return false;
+    }
   }
   renderVals() {
     const st = this.state, scr = this.props.screen;
@@ -387,6 +417,8 @@ class Component extends DCLogic {
       ui: UI(this.props.mobile), mobile: !!this.props.mobile, desktop: !this.props.mobile, dayW: this.props.mobile ? "100%" : "150px",
       storeAddress: window.__dlTenant?.address || "Your store location",
       storeSlug: window.__dlTenant?.slug || "store",
+      hasMapCoords: typeof st.lat === 'number' && typeof st.lng === 'number',
+      mapEmbedUrl: typeof st.lat === 'number' && typeof st.lng === 'number' ? `https://www.openstreetmap.org/export/embed.html?bbox=${(st.lng - 0.008).toFixed(6)}%2C${(st.lat - 0.008).toFixed(6)}%2C${(st.lng + 0.008).toFixed(6)}%2C${(st.lat + 0.008).toFixed(6)}&layer=mapnik` : "",
       isHours: scr === "hours", isDelivery: scr === "delivery", isPickup: scr === "pickup", isDinein: scr === "dinein",
       copyMonday: () => { const m0 = st.hours[0]; this.setState(s => { const next = s.hours.map(() => ({ mode: m0.mode, shifts: m0.shifts.map(p => [...p]) })); this.saveHours(next); return { hours: next }; }); this.t("Monday's hours copied to every day"); },
       weekSummary: `${openDays} of 7 days · ${Math.round(total)} hrs a week`,
@@ -421,28 +453,51 @@ class Component extends DCLogic {
       offFilter: !st.del && st.zones.length > 0 ? "grayscale(1)" : "none", offOp: !st.del && st.zones.length > 0 ? 0.45 : 1, offPe: !st.del && st.zones.length > 0 ? "none" : "auto",
       delSub: this.props.hasLocation === false ? "Add your store location, then set your zones." : st.zones.length ? "Customers inside your zones can choose delivery at checkout." : "Set up at least one zone below to start taking delivery orders.",
       delLive: this.props.hasLocation === false ? "Needs location" : !st.zones.length ? "Needs a zone" : st.del ? "Live on storefront" : "Off", delDot: !st.zones.length ? "#C28A00" : st.del ? "#1F7A4D" : "#5A5A57", delSw: sw(st.del && st.zones.length > 0)[0], delJ: sw(st.del && st.zones.length > 0)[1],
-      toggleDel: () => { if (this.props.hasLocation === false) return this.t("Add your store location first"); if (!st.zones.length) return this.t("Add at least one zone to turn on delivery"); const next = !st.del; this.setState({ del: next }); this.saveModes({ delivery: next, pickup: st.pick, dineIn: st.dine }); this.t(next ? "Delivery is on" : "Delivery is off"); },
+      toggleDel: () => { if (!st.zones.length) return this.t("Add at least one zone to turn on delivery"); const next = !st.del; this.setState({ del: next }); this.saveModes({ delivery: next, pickup: st.pick, dineIn: st.dine }, { del: st.del }).then(ok => { if (ok) this.t(next ? "Delivery is on" : "Delivery is off"); }); },
       ...(() => { const grey = (off) => ({ filter: off ? "grayscale(1)" : "none", op: off ? 0.45 : 1, pe: off ? "none" : "auto" }); const mob = !!this.props.mobile;
         const pf = +st.pf || 0, pt = +st.pt || 0;
         return {
           pickOn: st.pick, pickOnBg: sw(st.pick)[0], pickOnJ: sw(st.pick)[1], pickDot: st.pick ? "#1F7A4D" : "#5A5A57", pickLive: st.pick ? "Live on storefront" : "Off", pickOff: !st.pick, pickG: grey(!st.pick),
-          togglePick: () => { this.setState({ pick: !st.pick }); this.t(st.pick ? "Pickup is off" : "Pickup is on"); },
+          togglePick: () => { const next = !st.pick; this.setState({ pick: next }); this.saveModes({ delivery: st.del, pickup: next, dineIn: st.dine }, { pick: st.pick }).then(ok => { if (ok) this.t(next ? "Pickup is on" : "Pickup is off"); }); },
           pickCols: mob ? "minmax(0,1fr)" : "minmax(0,1fr) minmax(340px,1fr)", pickMapH: mob ? "260px" : "100%", pickMapR: mob ? "13px 13px 0 0" : "13px 0 0 13px", pickBorderL: mob ? "0" : "1px solid #EAEAE8", pickBorderT: mob ? "1px solid #EAEAE8" : "0",
           pickSideR: mob ? "0 0 13px 13px" : "0 13px 13px 0", pickFootR: mob ? "0" : "0 0 0 13px",
-          pickFrom: st.pf, onPickFrom: (e) => this.setState({ pf: e.target.value.replace(/\D/g, "").slice(0, 3) }),
+          pickFrom: st.pf, onPickFrom: (e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 3); this.setState({ pf: v }); const num = +v; if (num > 0 && num <= 180) { clearTimeout(this._pft); this._pft = setTimeout(() => { fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ waitTimes: { ...(st.waitTimes || {}), pickup: num } }) }).catch(() => {}); }, 500); } },
           pickIssue: !pf ? "Add how many minutes an order takes." : pf > 180 ? "Keep it under 3 hours." : "", pickOk: pf > 0 && pf <= 180,
           dineOn: st.dine, dineOnBg: sw(st.dine)[0], dineOnJ: sw(st.dine)[1], dineDot: st.dine ? "#1F7A4D" : "#5A5A57", dineLive: st.dine ? "Live on storefront" : "Off", dineOff: !st.dine, dineG: grey(!st.dine),
-          toggleDine: () => { this.setState({ dine: !st.dine }); this.t(st.dine ? "Dine-in is off" : "Dine-in is on"); },
+          toggleDine: () => { const next = !st.dine; this.setState({ dine: next }); this.saveModes({ delivery: st.del, pickup: st.pick, dineIn: next }, { dine: st.dine }).then(ok => { if (ok) this.t(next ? "Dine-in is on" : "Dine-in is off"); }); },
           hasTables: st.tables.length > 0, noTables: st.tables.length === 0, tableCountTxt: st.tables.length ? st.tables.length + (st.tables.length === 1 ? " table" : " tables") : "",
-          addSix: () => { this.setState({ tables: [1, 2, 3, 4, 5, 6] }); this.t("6 tables added, each with its own QR code"); },
-          printAll: () => this.t(`Printing ${st.tables.length} QR codes`),
+          addSix: async () => {
+            const added = [];
+            for (let k = 1; k <= 6; k++) {
+              const r = await fetch('/api/tables', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(k), chairs: SEATS[(k - 1) % 8], location: 'Main Floor' }) });
+              const d = await r.json().catch(() => ({}));
+              if (!r.ok) { if (d.error) this.t(d.error); break; }
+              if (d.table) added.push({ id: d.table._id, n: d.table.name, seats: d.table.chairs || 4 });
+            }
+            if (added.length) { this.setState(s => ({ tables: [...s.tables, ...added] })); this.t(`${added.length} tables added, each with its own QR code`); }
+          },
+          printAll: () => { window.print && window.print(); },
         }; })(),
       tableCount: st.tables.length,
       dineTabs: ["Tables", "Floor plan"].map((label, i) => ({ label, pick: () => this.setState({ tab: i }), bg: st.tab === i ? "#fff" : "transparent", color: st.tab === i ? "#14110F" : "#14110F", shadow: st.tab === i ? "0 1px 3px rgba(0,0,0,.08)" : "none" })),
       showList: true,
-      tables: st.tables.map((n, i) => ({ n, short: `?table=${n}`, seats: SEATS[(n - 1) % 8], shape: SEATS[(n - 1) % 8] > 4 ? "16px" : "99px", link: `dinelabs.co/${window.__dlTenant?.slug || ""}?table=${n}`,
-        copy: () => this.t(`Table ${n} link copied`), qr: () => this.setState({ qr: n }), del: () => { this.setState(s => ({ tables: s.tables.filter(x => x !== n) })); this.t(`Table ${n} removed`); } })),
-      addTable: () => { const n = Math.max(0, ...st.tables) + 1; this.setState(s => ({ tables: [...s.tables, n] })); this.t(`Table ${n} added`); },
+      tables: st.tables.map((t, i) => ({ n: t.n, short: `?table=${t.n}`, seats: t.seats || SEATS[i % 8], shape: (t.seats || 4) > 4 ? "16px" : "99px", link: `dinelabs.co/${window.__dlTenant?.slug || ""}?table=${t.n}`,
+        copy: () => { try { navigator.clipboard.writeText(`https://dinelabs.co/${window.__dlTenant?.slug || ""}?table=${encodeURIComponent(t.n)}`); } catch (e) {} this.t(`Table ${t.n} link copied`); },
+        qr: () => this.setState({ qr: t.n }),
+        del: () => {
+          fetch('/api/tables', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id }) }).then(r => {
+            if (r.ok) { this.setState(s => ({ tables: s.tables.filter(x => x.id !== t.id) })); this.t(`Table ${t.n} removed`); }
+            else this.t("Could not remove table");
+          }).catch(() => this.t("Could not remove table"));
+        } })),
+      addTable: async () => {
+        const nums = st.tables.map(t => parseInt(String(t.n).replace(/\D/g, ''), 10)).filter(n => !isNaN(n));
+        const nextN = Math.max(0, ...nums) + 1;
+        const r = await fetch('/api/tables', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(nextN), chairs: SEATS[(nextN - 1) % 8], location: 'Main Floor' }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return this.t(d.error || "Could not add table");
+        if (d.table) { this.setState(s => ({ tables: [...s.tables, { id: d.table._id, n: d.table.name, seats: d.table.chairs || 4 }] })); this.t(`Table ${d.table.name} added`); }
+      },
       qr: st.qr, closeQr: () => this.setState({ qr: null }), printQr: () => { this.t(`Printing table ${st.qr} QR code`); this.setState({ qr: null }); }, dlQr: () => { this.t(`Table ${st.qr} QR code downloaded`); this.setState({ qr: null }); }, stop: (e) => e.stopPropagation(),
     };
   }
