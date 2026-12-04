@@ -130,7 +130,7 @@
 <sc-if value="{{ ed }}">
   <div onClick="{{ closeEd }}" style="position:fixed;inset:0;z-index:75;background:rgba(20,17,15,.25);animation:fadein .2s both">
     <aside onClick="{{ stop }}" style="position:absolute;top:0;inset-inline-end:0;bottom:0;width:min(520px,100%);background:#fff;border-inline-start:1px solid #EAEAE8;display:flex;flex-direction:column;animation:panel .4s cubic-bezier(.22,1,.36,1) both">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-utensils-crossed" style="font-size:18px"></i><b style="font-size:16px;font-weight:600;flex:1">{{ ed.title }}</b><button onClick="{{ closeEd }}" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-utensils-crossed" style="font-size:18px"></i><b style="font-size:16px;font-weight:600;flex:1">{{ ed.title }}</b><button type="button" onClick="{{ closeEd }}" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
       <div style="flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:20px">
         <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px;font-weight:600">Photo</b><div style="display:flex;gap:16px;align-items:center"><span style="width:88px;height:88px;border-radius:14px;background:{{ ed.photo }};display:grid;place-items:center;color:#5A5A57"><i class="icon-image-plus" style="font-size:22px;opacity:{{ ed.iconOp }}"></i></span><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><div style="display:flex;flex-wrap:wrap;gap:8px"><button onClick="{{ ed.upload }}" style="height:36px;padding:0 14px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px" style-hover="background:#F4F4F3"><i class="icon-image-up" style="font-size:15px"></i>{{ ed.uploadLabel }}</button><sc-if value="{{ ed.hasPhoto }}"><button onClick="{{ ed.removePhoto }}" style="height:36px;padding:0 12px;border-radius:12px;border:0;background:none;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;color:#C2300B" style-hover="background:#FFE6DE"><i class="icon-trash-2" style="font-size:15px"></i>Remove</button></sc-if></div><span style="font-size:13px;color:#5A5A57">PNG or JPG, square works best.</span></div></div></div>
         <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px;font-weight:600">Name</b>
@@ -222,7 +222,17 @@ class Component extends DCLogic {
       }
     } catch (e) {}
   }
-  componentDidMount() { this.loadProducts(); this.sync(); }
+  componentDidMount() {
+    this.loadProducts();
+    this.sync();
+    this._onKey = (ev) => {
+      if (ev.key === 'Escape' && (this.state.ed || this.state.delTarget || this.state.pick || this.state.imp || this.state.lim)) {
+        this.setState({ ed: null, delTarget: null, pick: null, imp: false, importing: false, lim: false });
+      }
+    };
+    window.addEventListener('keydown', this._onKey);
+  }
+  componentWillUnmount() { if (this._onKey) window.removeEventListener('keydown', this._onKey); }
   componentDidUpdate() { this.sync(); }
   sync() { const o = !!this.props.over50; if (o && !this.state.gen) this.setState(s => ({ gen: true, items: [...s.items, ...EXTRA], keep: null })); else if (!o && this.state.gen) this.setState(s => ({ gen: false, items: s.items.filter(p => !p.gen), keep: null, pick: null })); }
   upd(id, fn) {
@@ -403,9 +413,8 @@ class Component extends DCLogic {
         this.setState(s => ({ items: s.bulk === "delete" ? s.items.filter(p => !s.sel.includes(p.id)) : s.items.map(p => s.sel.includes(p.id) ? { ...p, on: s.bulk === "in" } : p), sel: [], bulk: "" }));
         this.t(`${n} product${n > 1 ? "s" : ""} updated`); },
       translateAll: async () => {
-        const targets = st.items.filter(p => !p.ar && !p.gen);
-        const list = targets.length ? targets : st.items.filter(p => !p.gen);
-        if (!list.length) return this.t("No products to translate");
+        const list = st.items.filter(p => !(p.ar || "").trim() && !p.gen);
+        if (!list.length) return this.t("All products already have Arabic names");
         this.t(`Translating ${list.length} product${list.length > 1 ? "s" : ""}…`);
         let done = 0;
         const updates = {};

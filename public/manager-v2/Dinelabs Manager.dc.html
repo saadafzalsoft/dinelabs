@@ -633,7 +633,10 @@ class Component extends DCLogic {
         const sym = curr === 'USD' ? '$' : curr === 'GBP' ? '£' : curr === 'EUR' ? '€' : (curr + ' ');
         window.__dlTenant = tenant;
         window.__dlCurrency = sym;
-        this.setState({ tenant, signedOut: false, authChecking: false });
+        const pUntil = tenant.pausedUntil ? new Date(tenant.pausedUntil) : null;
+        const isStillPaused = pUntil && !isNaN(pUntil.getTime()) && pUntil.getTime() > Date.now();
+        const pausedLabel = isStillPaused ? (pUntil.getFullYear() >= 9000 ? 'until resumed' : pUntil.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : null;
+        this.setState({ tenant, paused: pausedLabel, signedOut: false, authChecking: false });
         await this.pollOrders(false);
         if (!this._orderIv) this._orderIv = setInterval(() => { if (!this.state.signedOut) this.pollOrders(true); }, 10000);
         return true;
@@ -948,8 +951,31 @@ class Component extends DCLogic {
       pauseWhich: WHICH.map((label, i) => ({ label, pick: () => this.setState({ pw: i }), bg: st.pw === i ? "#F4F4F3" : "#fff", color: st.pw === i ? "#14110F" : "#14110F", border: st.pw === i ? "#14110F" : "#DADAD7" })),
       pauseFor: FOR.map((label, i) => ({ label, pick: () => this.setState({ pf: i }), bg: st.pf === i ? "#FAFAFA" : "#fff", ring: st.pf === i ? "6px solid #14110F" : "1.5px solid #DADAD7" })),
       isPaused: !!paused,
-      resume: () => { this.setState({ paused: null, modal: null }); this.toast("New orders are back on"); },
-      confirmPause: () => { const w = st.pw === 0 ? "" : WHICH[st.pw].toLowerCase() + " "; const f = FOR[st.pf]; this.setState({ paused: st.pf === 4 ? "until resumed" : f.toLowerCase(), modal: null }); this.toast(`New ${w}orders paused`); },
+      resume: async () => {
+        try {
+          const r = await fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pausedUntil: null }) });
+          if (!r.ok) { this.toast("Could not resume orders"); return; }
+        } catch (_) { this.toast("Could not resume orders"); return; }
+        this.setState({ paused: null, modal: null });
+        this.toast("New orders are back on");
+      },
+      confirmPause: async () => {
+        const w = st.pw === 0 ? "" : WHICH[st.pw].toLowerCase() + " ";
+        const f = FOR[st.pf];
+        const now = new Date();
+        let until;
+        if (st.pf === 0) until = new Date(now.getTime() + 30 * 60000);
+        else if (st.pf === 1) until = new Date(now.getTime() + 60 * 60000);
+        else if (st.pf === 2) until = new Date(now.getTime() + 120 * 60000);
+        else if (st.pf === 3) { until = new Date(now); until.setHours(23, 59, 59, 999); }
+        else until = new Date('9999-12-31T23:59:59.000Z');
+        try {
+          const r = await fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pausedUntil: until.toISOString() }) });
+          if (!r.ok) { this.toast("Could not pause orders"); return; }
+        } catch (_) { this.toast("Could not pause orders"); return; }
+        this.setState({ paused: st.pf === 4 ? "until resumed" : f.toLowerCase(), modal: null });
+        this.toast(`New ${w}orders paused`);
+      },
       copyLink: () => { try { navigator.clipboard.writeText("https://dinelabs.co/" + (st.tenant?.slug || "")); } catch (e) {} this.toast("Link copied"); },
       downloadQr: () => this.toast("QR code downloaded"),
       toastMsg: st.toastMsg,

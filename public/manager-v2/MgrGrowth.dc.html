@@ -315,6 +315,7 @@ class Component extends DCLogic {
           typeof p.name === 'object' ? (p.name.en || p.name.de || Object.values(p.name)[0] || 'Product') : (p.name || 'Product'),
           catMap[String(p.categoryId || p.category)] || 'Menu',
           Number(p.price) || 0,
+          String(p._id || p.id),
         ]);
         this.setState({ liveProds: mapped, rawProdsList: rawProds, catMap, liveOrders: Array.isArray(rawOrders) ? rawOrders : [] });
       }
@@ -449,12 +450,14 @@ class Component extends DCLogic {
     const save = () => {
       const title = p.name.trim() || autoName;
       const conds = [...(scoped && !all ? [["tag", scope]] : []), ...(min ? [["receipt", `Orders over ${window.__dlCurrency || "€"}${min}`]] : []), ["calendar", whenTxt === "Pick dates" ? "Custom dates" : whenTxt], ...(allTypes || delOnly ? [] : [["shopping-bag", typesTxt]])];
+      const selectedProductIds = scoped && !all ? prodsList.filter(x => p.prods.includes(x[0]) && x[3]).map(x => x[3]) : [];
       fetch('/api/manager/promotions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, sub: whenTxt === "Pick dates" ? "Custom dates" : whenTxt, kind: K === "Promo code" ? 5 : 0, value: p.value, code: p.code.trim(), on: true })
-      }).then(r => r.ok ? r.json() : null).then(created => {
-        this.setState(s => ({ promo: null, pTab: "all", promos: [{ id: created?._id || created?.id, name: title, kind: K, icon, value: offer, conds, code: p.code.trim(), used: 0, sales: 0, on: true }, ...s.promos] }));
+        body: JSON.stringify({ title, sub: whenTxt === "Pick dates" ? "Custom dates" : whenTxt, kind: K === "Promo code" ? 5 : 0, value: p.value, code: p.code.trim(), productIds: selectedProductIds, minOrder: min, types: p.types, from: p.from, to: p.to, on: true })
+      }).then(async r => { const d = await r.json().catch(() => null); return r.ok ? d : null; }).then(created => {
+        if (!created) return this.t("Could not save promotion");
+        this.setState(s => ({ promo: null, pTab: "all", promos: [{ id: created._id || created.id, name: title, kind: K, icon, value: offer, conds, code: p.code.trim(), used: 0, sales: 0, on: true }, ...s.promos] }));
         this.t(`${title} is running`);
       }).catch(() => this.t("Could not save promotion"));
     };
@@ -522,7 +525,7 @@ class Component extends DCLogic {
         copy: () => { try { navigator.clipboard.writeText(x.code); } catch (e) {} this.t(`${x.code} copied`); },
         menu: () => this.setState({ pMenu: st.pMenu === i ? null : i }), menuOpen: st.pMenu === i, dupLabel: x.ended ? "Run again" : "Duplicate",
         dup: () => { this.setState(s => ({ pMenu: null, promos: [...s.promos.slice(0, i + 1), { ...x, name: x.ended ? x.name : x.name + " (copy)", conds: x.ended ? [["calendar", "Always on"]] : x.conds, used: 0, sales: 0, on: !!x.ended, ended: false }, ...s.promos.slice(i + 1)] })); this.t(x.ended ? `${x.name} is running again` : "Promotion duplicated"); },
-        del: () => { this.setState(s => ({ pMenu: null, promos: s.promos.filter((_, j) => j !== i) })); this.t("Promotion deleted"); } })),
+        del: () => { if (x.id) fetch('/api/manager/promotions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id }) }).catch(() => {}); this.setState(s => ({ pMenu: null, promos: s.promos.filter((_, j) => j !== i) })); this.t("Promotion deleted"); } })),
       promo: p ? this.promoVals(p, setP) : null,
       closePromo: () => this.setState({ promo: null }), stop: (e) => e.stopPropagation(),
       cq: st.cq, onCq: (e) => this.setState({ cq: e.target.value }), custCols: SORTCOLS([["name", "Customer", "left", "asc"], ["phone", "Phone", "left", "asc"], ["orders", "Orders", "right"], ["spent", "Spent", "right"], ["last", "Last order", "left"]], st.sort, st.sdir || "desc", (sort, sdir) => this.setState({ sort, sdir }), "16px"),

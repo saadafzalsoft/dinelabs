@@ -23,6 +23,32 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    const session = getSessionFromRequest(request);
+    const isAuthorized = session && (session.role === 'superadmin' || String(session.tenantId) === String(order.tenantId));
+    if (!isAuthorized) {
+      const safeOrder = {
+        _id: order._id,
+        orderNo: order.orderNo,
+        tenantId: order.tenantId,
+        status: order.status,
+        type: order.type,
+        items: order.items,
+        subtotal: order.subtotal,
+        deliveryFee: order.deliveryFee,
+        discount: order.discount,
+        tip: order.tip,
+        total: order.total,
+        deliveryMinutes: order.deliveryMinutes,
+        cancellationReason: order.cancellationReason,
+        createdAt: order.createdAt,
+        customer: {
+          name: order.customer?.name ? String(order.customer.name).split(' ')[0] : 'Guest',
+          tableNo: order.customer?.tableNo || '',
+        },
+      };
+      return NextResponse.json(safeOrder);
+    }
+
     return NextResponse.json(order);
   } catch (error) {
     console.error('Order GET error:', error);

@@ -52,6 +52,11 @@ export async function POST(request) {
       kind: body.kind ?? 0,
       value: body.value || '10',
       code: body.code || '',
+      productIds: Array.isArray(body.productIds) ? body.productIds : [],
+      minOrder: Number(body.minOrder) || 0,
+      types: Array.isArray(body.types) ? body.types : [],
+      from: body.from || '',
+      to: body.to || '',
       on: body.on !== undefined ? Boolean(body.on) : true,
       used: 0,
       createdAt: new Date(),
@@ -88,6 +93,32 @@ export async function PUT(request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Promotions PUT error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const tenantId = await getTenantId(request);
+    if (!tenantId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const id = body.id || new URL(request.url).searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ error: 'Promotion ID required' }, { status: 400 });
+    }
+
+    const db = await getDb();
+    await db.collection('promotions').deleteOne({
+      _id: id.toString(),
+      tenantId: tenantId.toString(),
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Promotions DELETE error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

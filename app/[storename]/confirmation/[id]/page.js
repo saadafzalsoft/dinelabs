@@ -765,12 +765,14 @@ export default function OrderConfirmationPage() {
              order.status === 'shipped' ? dict[lang].outDeliveryTitle :
              dict[lang].trackingTitle}
           </h1>
+          {order.status !== 'declined' && order.status !== 'completed' && (
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '24px' }}>
             {dict[lang].orderActive.replace('{orderNo}', order.orderNo).replace('{tenantName}', tenant.name)}
           </p>
+          )}
 
           {/* Time display indicator */}
-          {estimatedMinutes > 0 && order.status !== 'declined' && order.status !== 'ready' && (
+          {estimatedMinutes > 0 && order.status !== 'declined' && order.status !== 'ready' && order.status !== 'completed' && (
             <div style={{ 
               backgroundColor: 'var(--bg-secondary)', 
               borderRadius: '16px', 

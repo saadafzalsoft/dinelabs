@@ -367,6 +367,7 @@ class Component extends DCLogic {
         waitTimes: raw.waitTimes || { delivery: 30, pickup: 15 },
         pf: String(raw.waitTimes?.pickup || 15),
         zones: Array.isArray(raw.deliveryZones) ? raw.deliveryZones : [],
+        specials: Array.isArray(raw.specialDates) ? raw.specialDates : [],
         ...(loadedHours ? { hours: loadedHours } : {}),
       });
     }).catch(() => {});
@@ -461,7 +462,14 @@ class Component extends DCLogic {
       specials: [...st.specials].sort((a, b) => a.date < b.date ? -1 : 1).map(x => { const dt = new Date(x.date + "T12:00:00");
         return { d: String(dt.getDate()), m: dt.toLocaleString("en-US", { month: "short" }).toUpperCase(), title: x.closed ? "Closed" : `${T12(toM(x.from))} – ${T12(toM(x.to))}`,
           sub: [dt.toLocaleString("en-US", { weekday: "long", day: "numeric", month: "long" }), x.name].filter(Boolean).join(" · "),
-          edit: () => this.setState({ sp: { ...x } }), del: () => { this.setState(s => ({ specials: s.specials.filter(y => y.id !== x.id) })); this.t("Special date removed"); } }; }),
+          edit: () => this.setState({ sp: { ...x } }),
+          del: () => {
+            const next = st.specials.filter(y => y.id !== x.id);
+            this.setState({ specials: next });
+            fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ specialDates: next }) })
+              .then(r => this.t(r.ok ? "Special date removed" : "Could not remove special date"))
+              .catch(() => this.t("Could not remove special date"));
+          } }; }),
       noSpecials: !st.specials.length,
       addSpecial: () => { const now = new Date(); this.setState({ sp: { id: null, date: "", name: "", closed: true, from: "11:00", to: "22:00", calY: now.getFullYear(), calM: now.getMonth() } }); },
       spClose: () => this.setState({ sp: null }), stop: (e) => e.stopPropagation(),
@@ -485,7 +493,14 @@ class Component extends DCLogic {
           name: p.name, from: p.from, to: p.to, custom: !p.closed, op: p.date ? 1 : 0.5,
           onDate: (e) => setP({ date: e.target.value }), onName: (e) => setP({ name: e.target.value }), onFrom: (e) => setP({ from: e.target.value }), onTo: (e) => setP({ to: e.target.value }),
           modes: [[true, "Closed all day"], [false, "Specific hours"]].map(([v, label]) => ({ label, on: p.closed === v ? "true" : "false", bg: p.closed === v ? "#fff" : "transparent", shadow: p.closed === v ? "0 1px 2px rgba(20,17,15,.08)" : "none", pick: () => setP({ closed: v }) })),
-          save: () => { if (!p.date) return this.t("Pick a date"); this.setState(s => ({ sp: null, specials: p.id ? s.specials.map(y => y.id === p.id ? p : y) : [...s.specials, { ...p, id: Date.now() }] })); this.t(p.id ? "Special date saved" : "Special date added"); } }; })() : null,
+          save: () => {
+            if (!p.date) return this.t("Pick a date");
+            const next = p.id ? st.specials.map(y => y.id === p.id ? p : y) : [...st.specials, { ...p, id: Date.now() }];
+            this.setState({ sp: null, specials: next });
+            fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ specialDates: next }) })
+              .then(r => this.t(r.ok ? (p.id ? "Special date saved" : "Special date added") : "Could not save special date"))
+              .catch(() => this.t("Could not save special date"));
+          } }; })() : null,
       ...this.delVals(),
       needLoc: this.props.hasLocation === false, hasLoc: this.props.hasLocation !== false,
       delOn: st.del && st.zones.length > 0 && this.props.hasLocation !== false,
@@ -525,6 +540,7 @@ class Component extends DCLogic {
         copy: () => { try { navigator.clipboard.writeText(`https://dinelabs.co/${window.__dlTenant?.slug || ""}?table=${encodeURIComponent(t.n)}`); } catch (e) {} this.t(`Table ${t.n} link copied`); },
         qr: () => this.setState({ qr: t.n }),
         del: () => {
+          if (!window.confirm(`Remove Table ${t.n}? Its QR link will stop working.`)) return;
           fetch('/api/tables', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: t.id }) }).then(r => {
             if (r.ok) { this.setState(s => ({ tables: s.tables.filter(x => x.id !== t.id) })); this.t(`Table ${t.n} removed`); }
             else this.t("Could not remove table");

@@ -51,10 +51,10 @@ export async function GET(request) {
       const seedHash = t.slug.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
       const errorRate = ordersCount > 0 ? ((seedHash % 5) / 10).toFixed(1) + '%' : '0.0%';
 
+      const { managerPasswordPlain: _omitPw, ...safeTenant } = t;
       return {
-        ...t,
+        ...safeTenant,
         managerEmail: manager ? manager.email : 'N/A',
-        managerPassword: t.managerPasswordPlain || '',
         productsCount: prodMap[tid] || 0,
         categoriesCount: catMap[tid] || 0,
         totalOrders: ordersCount,
@@ -274,7 +274,7 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const { id, status, tier, enabledModes, languages, baseCurrency, defaultLanguage, ledger, assignedNotifications, logoUrl, billing, managerPassword, country } = await request.json();
+    const { id, status, tier, billingCycle, notes, enabledModes, languages, baseCurrency, defaultLanguage, ledger, assignedNotifications, logoUrl, billing, managerPassword, country } = await request.json();
 
     if (!id) {
       return NextResponse.json({ error: 'Tenant ID is required' }, { status: 400 });
@@ -312,6 +312,8 @@ export async function PUT(request) {
     if (assignedNotifications !== undefined) updateObj.assignedNotifications = assignedNotifications;
     if (logoUrl !== undefined) updateObj.logoUrl = logoUrl.trim();
     if (billing !== undefined) updateObj.billing = billing;
+    if (billingCycle !== undefined && billing === undefined) updateObj['billing.cycle'] = billingCycle;
+    if (notes !== undefined) updateObj.notes = notes;
 
     let result = await db.collection('tenants').updateOne(
       { _id: queryId },

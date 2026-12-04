@@ -117,6 +117,11 @@ export default function CheckoutPage() {
         if (settingsRes.ok) {
           const t = await settingsRes.json();
           setTenant(t);
+          const ctry = String(t.country || '').trim();
+          const ctryMap = { Lebanon: '+961', 'United Arab Emirates': '+971', 'Saudi Arabia': '+966', Germany: '+49', France: '+33', 'United Kingdom': '+44', 'United States': '+1', Qatar: '+974', Kuwait: '+965', Jordan: '+962', Egypt: '+20', Cyprus: '+357' };
+          const isoMatch = PHONE_CODES.find(p => p.label.startsWith(ctry.toUpperCase() + ' '));
+          const defCode = ctryMap[ctry] || (isoMatch && isoMatch.value);
+          if (defCode) setCountryCode(defCode);
         }
       } catch (err) {
         console.error('Error fetching tenant settings', err);
@@ -278,7 +283,7 @@ export default function CheckoutPage() {
       const res = await fetch('/api/promotions/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenantSlug: storename, code: promoInput.trim(), subtotal })
+        body: JSON.stringify({ tenantSlug: storename, code: promoInput.trim(), subtotal, items: cart.map(i => ({ productId: i._id || i.id, totalPrice: i.totalPrice })) })
       });
       const data = await res.json();
       if (!res.ok || !data.valid) {
@@ -689,6 +694,7 @@ export default function CheckoutPage() {
                         </div>
                       </div>
 
+                      {(tenant.address || (tenant.lat && tenant.lng)) && (
                       <div style={{ width: '100%', height: '250px', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--border-light)', marginBottom: tenant.googleMapsLink ? '16px' : '0' }}>
                         <iframe 
                           width="100%" 
@@ -697,9 +703,10 @@ export default function CheckoutPage() {
                           loading="lazy" 
                           allowFullScreen 
                           referrerPolicy="no-referrer-when-downgrade"
-                          src={`https://maps.google.com/maps?q=${encodeURIComponent(tenant.address)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                          src={`https://maps.google.com/maps?q=${encodeURIComponent(tenant.address || `${tenant.lat},${tenant.lng}`)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
                         />
                       </div>
+                      )}
                       
                       {tenant.googleMapsLink && (
                         <a 
@@ -768,11 +775,7 @@ export default function CheckoutPage() {
                         <SearchSelect
                           value={countryCode}
                           onChange={setCountryCode}
-                          options={[
-                            { value: '+961', label: 'LB +961' },
-                            { value: '+1', label: 'US +1' },
-                            { value: '+971', label: 'AE +971' }
-                          ]}
+                          options={PHONE_CODES}
                           style={{ width: '110px', flexShrink: 0 }}
                         />
                         <input 

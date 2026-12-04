@@ -222,9 +222,19 @@ class Component extends DCLogic {
       fetch('/api/modifier-groups').then(r => r.ok ? r.json() : []),
     ]).then(([rawCats, rawProds, rawMods]) => {
       const counts = new Map();
+      const modCounts = new Map();
+      const modProds = new Map();
       if (Array.isArray(rawProds)) {
         rawProds.forEach(p => {
           (p.categories || []).forEach(cid => counts.set(String(cid), (counts.get(String(cid)) || 0) + 1));
+          const pName = typeof p.name === 'object' ? (p.name.en || p.name.de || Object.values(p.name)[0] || 'Product') : (p.name || 'Product');
+          (p.modifierGroups || p.modifiers || []).forEach(mid => {
+            const k = String(typeof mid === 'object' ? (mid._id || mid.id || mid.groupId || '') : mid);
+            if (!k) return;
+            modCounts.set(k, (modCounts.get(k) || 0) + 1);
+            if (!modProds.has(k)) modProds.set(k, []);
+            modProds.get(k).push(pName);
+          });
         });
       }
       if (Array.isArray(rawCats)) {
@@ -241,20 +251,26 @@ class Component extends DCLogic {
       }
       if (Array.isArray(rawMods)) {
         this.setState({
-          groups: rawMods.map(g => ({
-            id: String(g._id || g.id),
-            name: typeof g.name === 'object' ? (g.name.en || g.name.de || Object.values(g.name)[0] || 'Group') : (g.name || 'Group'),
-            ar: typeof g.name === 'object' ? (g.name.ar || '') : '',
-            min: Number(g.minSelections) || 0,
-            max: Number(g.maxSelections) || 1,
-            used: 0,
-            opts: (g.options || []).map(o => [
-              typeof o.name === 'object' ? (o.name.en || o.name.de || Object.values(o.name)[0] || 'Option') : (o.name || 'Option'),
-              typeof o.name === 'object' ? (o.name.ar || '') : '',
-              Number(o.price) || 0,
-              o.isAvailable !== false,
-            ])
-          }))
+          groups: rawMods.map(g => {
+            const gid = String(g._id || g.id);
+            return {
+              id: gid,
+              name: typeof g.name === 'object' ? (g.name.en || g.name.de || Object.values(g.name)[0] || 'Group') : (g.name || 'Group'),
+              ar: typeof g.name === 'object' ? (g.name.ar || '') : '',
+              type: g.type === 'multiple' ? 1 : 0,
+              req: Boolean(g.required || (Number(g.minSelections) || 0) > 0),
+              min: Number(g.minSelections) || 0,
+              max: Number(g.maxSelections) || 1,
+              used: modCounts.get(gid) || 0,
+              usedProds: modProds.get(gid) || [],
+              opts: (g.options || []).map(o => [
+                typeof o.name === 'object' ? (o.name.en || o.name.de || Object.values(o.name)[0] || 'Option') : (o.name || 'Option'),
+                typeof o.name === 'object' ? (o.name.ar || '') : '',
+                Number(o.price) || 0,
+                o.isAvailable !== false,
+              ])
+            };
+          })
         });
       }
     }).catch(() => {});
@@ -269,16 +285,31 @@ class Component extends DCLogic {
   nameRef = React.createRef();
   componentDidUpdate(_, ps) { if (this.state.editing != null && ps.editing !== this.state.editing && this.nameRef.current) { this.nameRef.current.focus(); this.nameRef.current.select(); } }
   setCats(fn) { this.setState(s => ({ cats: fn(s.cats) })); }
-  saveCat() { const { editing, draft } = this.state; if (editing == null) return; const name = (draft.name || "").trim();
+  async saveCat() { const { editing, draft } = this.state; if (editing == null) return; const name = (draft.name || "").trim();
     if (!name) { this.t("Give the category a name"); return; }
     const cur = this.state.cats.find(c => c.id === editing) || {}, isNew = cur.isNew, ar = (draft.ar || "").trim(), changed = name !== cur.name || ar !== (cur.ar || "");
+    const payloadName = ar ? { en: name, ar } : name;
     if (isNew) {
-      fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: { en: name, ar } }) }).catch(() => {});
+      this.setState(s => ({ cats: s.cats.map(c => c.id === editing ? { ...c, name, ar, isNew: false } : c), editing: null, draft: null }));
+      try {
+        const res = await fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: payloadName }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { this.t(d.error || "Could not add category"); return; }
+        const realId = String(d._id || d.id || (d.category && d.category._id) || editing);
+        this.setState(s => ({ cats: s.cats.map(c => c.id === editing ? { ...c, id: realId } : c) }));
+        this.t(`${name} added`);
+      } catch (_) { this.t("Could not add category"); }
     } else if (changed) {
-      fetch('/api/categories', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: editing, name: { en: name, ar } }) }).catch(() => {});
-    }
-    this.setState(s => ({ cats: s.cats.map(c => c.id === editing ? { ...c, name, ar, isNew: false } : c), editing: null, draft: null }));
-    if (isNew) this.t(`${name} added`); else if (changed) this.t("Category renamed"); }
+      this.setState(s => ({ cats: s.cats.map(c => c.id === editing ? { ...c, name, ar, isNew: false } : c), editing: null, draft: null }));
+      try {
+        const res = await fetch('/api/categories', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: editing, name: payloadName }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { this.t(d.error || "Could not rename category"); return; }
+        this.t("Category renamed");
+      } catch (_) { this.t("Could not rename category"); }
+    } else {
+      this.setState({ editing: null, draft: null });
+    } }
   cancelCat() { const id = this.state.editing; this.setState(s => ({ cats: s.cats.filter(c => !(c.id === id && c.isNew)), editing: null, draft: null })); }
   moveCat(id, dir) { this.setState(s => { const a = [...s.cats], i = a.findIndex(c => c.id === id), j = i + dir; if (j < 0 || j >= a.length) return { cmenu: null }; [a[i], a[j]] = [a[j], a[i]]; return { cats: a, cmenu: null }; }); }
   dropCat(dragId, targetId, pos) { this.setState(s => { const a = s.cats.filter(c => c.id !== dragId), d = s.cats.find(c => c.id === dragId); let i = a.findIndex(c => c.id === targetId); if (pos === "after") i++; a.splice(i, 0, d); return { cats: a, dragging: null, armed: null, over: null, overPos: null }; }); }
@@ -304,7 +335,7 @@ class Component extends DCLogic {
         blurSave: (e) => { const row = e.currentTarget.parentElement; setTimeout(() => { if (this.state.editing !== c.id || row.contains(document.activeElement)) return; (this.state.draft.name || "").trim() ? this.saveCat() : this.cancelCat(); }, 0); },
         menu: () => this.setState({ cmenu: st.cmenu === c.id ? null : c.id }), menuOpen: st.cmenu === c.id,
         up: () => this.moveCat(c.id, -1), down: () => this.moveCat(c.id, 1),
-        del: () => { fetch(`/api/categories?id=${encodeURIComponent(c.id)}`, { method: 'DELETE' }).catch(() => {}); this.setState(s => ({ cats: s.cats.filter(x => x.id !== c.id), cmenu: null })); this.t(`${c.name} deleted. Its products stay in your menu.`); },
+        del: async () => { this.setState({ cmenu: null }); try { const res = await fetch('/api/categories', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id }) }); const d = await res.json().catch(() => ({})); if (!res.ok) { this.t(d.error || "Could not delete category"); return; } this.setState(s => ({ cats: s.cats.filter(x => x.id !== c.id) })); this.t(`${c.name} deleted. Its products stay in your menu.`); } catch (_) { this.t("Could not delete category"); } },
         drag: st.armed === c.id || st.dragging === c.id ? "true" : "false", arm: () => this.setState({ armed: c.id }),
         dragStart: (e) => { e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", String(c.id)); } catch (_) {} this.setState({ dragging: c.id }); },
         dragOver: (e) => { if (st.dragging == null || st.dragging === c.id) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(), pos = e.clientY < r.top + r.height / 2 ? "before" : "after"; if (st.over !== c.id || st.overPos !== pos) this.setState({ over: c.id, overPos: pos }); },
@@ -317,7 +348,7 @@ class Component extends DCLogic {
       chips: st.cats.filter(c => !c.hidden).slice(0, 4).map((c, i) => ({ name: c.name, bg: i === 0 ? "#14110F" : "#F4F4F3", color: i === 0 ? "#fff" : "#14110F" })),
       addCategory: () => { if (st.editing != null) this.cancelCat(); const id = Date.now(); this.setState(s => ({ cats: [...s.cats.filter(c => !c.isNew), { id, name: "", ar: "", count: 0, feat: false, hidden: false, isNew: true }], editing: id, draft: { name: "", ar: "" } })); },
       usedLeave: () => st.usedHover != null && this.setState({ usedHover: null }),
-      addonGroups: st.groups.map((x, i) => ({ prods: (USED[i] || []).slice(0, x.used).map(j => PRODS[j]), usedOpen: st.usedHover === i && x.used > 0, usedEnter: () => this.setState({ usedHover: i }), name: x.name, ar: x.ar,
+      addonGroups: st.groups.map((x, i) => ({ prods: x.usedProds || [], usedOpen: st.usedHover === i && x.used > 0, usedEnter: () => this.setState({ usedHover: i }), name: x.name, ar: x.ar,
         icon: ["circle-dot", "list-plus", "circle-minus"][x.type], shape: x.type === 0 ? "99px" : "4px", ruleShort: RULES[x.type],
         reqLabel: x.req ? "Required" : "Optional", reqBg: x.req ? "#14110F" : "#F4F4F3", reqInk: x.req ? "#fff" : "#5A5A57",
         optList: x.opts.slice(0, 4).map(o => ({ name: o[0], price: +o[2] ? "+" + (window.__dlCurrency || "€") + (+o[2]).toFixed(2) : "Free", priceInk: +o[2] ? "#14110F" : "#5A5A57" })),
@@ -334,7 +365,7 @@ class Component extends DCLogic {
         previewName: g.name || "Add-on group name", previewRule: RULES[g.type], shape: g.type === 0 ? "99px" : "5px",
         reqTag: g.req ? "Required" : "Optional", reqTagBg: g.req ? "#14110F" : "#F4F4F3", reqTagInk: g.req ? "#fff" : "#14110F",
         preview: g.opts.filter(o => o[0]).map(o => ({ en: o[0], p: +o[2] ? `+${window.__dlCurrency || "€"}${(+o[2]).toFixed(2)}` : "" })),
-        save: () => { const clean = { ...g, opts: g.opts.filter(o => o[0]) }; fetch('/api/modifier-groups', { method: clean.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: clean.id, name: { en: clean.name, ar: clean.ar }, minSelections: clean.min, maxSelections: clean.max, options: clean.opts.map(o => ({ name: { en: o[0], ar: o[1] }, price: Number(o[2]) || 0, isAvailable: o[3] !== false })) }) }).catch(() => {}); this.setState(s => ({ grp: null, groups: g.idx < 0 ? [...s.groups, clean] : s.groups.map((x, i) => i === g.idx ? clean : x) })); this.t(`${g.name || "Group"} saved`); },
+        save: async () => { if (!(g.name || "").trim()) { this.t("Give the group a name"); return; } const clean = { ...g, name: g.name.trim(), ar: (g.ar || "").trim(), opts: g.opts.filter(o => (o[0] || "").trim()) }; if (!clean.opts.length) { this.t("Add at least one option"); return; } const payload = { id: clean.id, name: clean.ar ? { en: clean.name, ar: clean.ar } : clean.name, type: clean.type === 0 ? 'single' : 'multiple', required: !!clean.req, minSelections: clean.req ? Math.max(1, Number(clean.min) || 1) : 0, maxSelections: clean.type === 0 ? 1 : (Number(clean.max) || clean.opts.length || 1), options: clean.opts.map(o => ({ name: (o[1] || "").trim() ? { en: o[0].trim(), ar: o[1].trim() } : o[0].trim(), price: Number(o[2]) || 0, isAvailable: o[3] !== false })) }; try { const res = await fetch('/api/modifier-groups', { method: clean.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); const d = await res.json().catch(() => ({})); if (!res.ok) { this.t(d.error || "Could not save add-on group"); return; } const savedId = String(d._id || d.id || clean.id || Date.now()); const savedClean = { ...clean, id: savedId }; this.setState(s => ({ grp: null, groups: g.idx < 0 ? [...s.groups, savedClean] : s.groups.map((x, i) => i === g.idx ? savedClean : x) })); this.t(`${clean.name || "Group"} saved`); } catch (_) { this.t("Could not save add-on group"); } },
       } : null,
       closeGrp: () => this.setState({ grp: null }), stop: (e) => e.stopPropagation(),
       labels: st.custom.filter(l => !l.isNew).map((l, i) => ({ name: l.name, ar: l.ar || "Add Arabic name", arInk: l.ar ? "#5A5A57" : "#7A5300", icon: l.icon, bg: LCOL[l.color][1], ink: LCOL[l.color][2], borderTop: i ? "1px solid #EAEAE8" : "0",

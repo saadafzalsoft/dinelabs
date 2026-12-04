@@ -58,6 +58,15 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
     delete tenant.managerPasswordPlain;
+    if (tenantSlug) {
+      delete tenant.billing;
+      delete tenant.ledger;
+      delete tenant.notifications;
+      delete tenant.assignedNotifications;
+      delete tenant.ownerEmail;
+      delete tenant.heard;
+      delete tenant.notes;
+    }
 
     // Lookup tenant's tier configuration to provide mode/channel capabilities
     let tier = null;
@@ -132,6 +141,15 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
     delete tenant.managerPasswordPlain;
+    if (tenantSlug) {
+      delete tenant.billing;
+      delete tenant.ledger;
+      delete tenant.notifications;
+      delete tenant.assignedNotifications;
+      delete tenant.ownerEmail;
+      delete tenant.heard;
+      delete tenant.notes;
+    }
 
     // Lookup tier caps
     let tier = null;
@@ -186,6 +204,8 @@ export async function PUT(request) {
     if (defaultLanguage !== undefined) updateObj.defaultLanguage = defaultLanguage;
     if (address !== undefined) updateObj.address = address;
     if (body.googleMapsLink !== undefined) updateObj.googleMapsLink = body.googleMapsLink;
+    if (body.pausedUntil !== undefined) updateObj.pausedUntil = body.pausedUntil;
+    if (body.specialDates !== undefined) updateObj.specialDates = Array.isArray(body.specialDates) ? body.specialDates : [];
     if (body.minOrderValue !== undefined) updateObj.minOrderValue = parseFloat(body.minOrderValue);
     if (deliveryFee !== undefined) updateObj.deliveryFee = parseFloat(deliveryFee);
     if (body.deliveryMode !== undefined) updateObj.deliveryMode = body.deliveryMode;
