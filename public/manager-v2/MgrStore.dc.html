@@ -257,8 +257,8 @@ class Component extends DCLogic {
           addLang: (e) => { const v = e.target.value; if (v && !extra.includes(v)) { const nextExtra = [...extra, v]; this.setState({ extraLangs: nextExtra }); this.saveLanguages(main, nextExtra, mgr); this.t(v + " added and saved."); } },
           langNote: free && room === 0 ? "Free shows your menu in 2 languages. Talk to sales to add more." : "We translate your menu automatically. You can edit any translation in Products.",
           mgrLang: mgr, setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.saveLanguages(main, extra, v); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); if (v !== "Arabic" && v !== "English") this.t("Manager is now in " + v); } }; })(),
-      ...(() => { const ctry = st.country || "Lebanon", opts = ((window.DL_CURRENCY || {})[ctry] || [["USD", "US dollar"]]).map(([c, n]) => n + " (" + c + ")"), cur = opts.includes(st.currency) ? st.currency : opts[0];
-        return { country: ctry, setCountry: (e) => { const v = e && e.target ? e.target.value : e; this.setState({ country: v, currency: null }); },
+      ...(() => { const ctry = st.country || "Lebanon", opts = ((window.DL_CURRENCY || {})[ctry] || [["USD", "US dollar"]]).map(([c, n]) => n + " (" + c + ")"), cur = (st.currency && opts.includes(st.currency)) ? st.currency : (opts.find(o => o.includes("(" + (st.currencyCode || "") + ")")) || opts[0]);
+        return { country: ctry, setCountry: (e) => { const v = e && e.target ? e.target.value : e; this.setState({ country: v, currency: null, currencyCode: null }); },
           currencies: opts.map(o => ({ value: o, label: o })), currency: cur, setCurrency: (e) => this.setState({ currency: e && e.target ? e.target.value : e }),
           curNote: opts.length > 1 ? `Prices show in this currency. ${ctry} supports ${opts.length} options.` : `Set by your country, ${ctry}.` }; })(),
       mapLink: st.mapLink ?? "",

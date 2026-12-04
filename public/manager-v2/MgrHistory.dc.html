@@ -102,7 +102,7 @@ class Component extends DCLogic {
           p: Number(it.price) || 0,
         }));
         const d = o.createdAt ? new Date(o.createdAt) : new Date();
-        const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
         return {
           id: o.orderNo || parseInt(String(o._id).slice(-4), 16) || 1000,
           name: o.customer?.name || 'Customer',

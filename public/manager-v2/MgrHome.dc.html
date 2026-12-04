@@ -359,7 +359,8 @@ class Component extends DCLogic {
         const todayName = dayNames[new Date().getDay()];
         const th = oh.find(h => h.day === todayName);
         const is24 = th && (th.is24Hours || th.mode === '24h' || ((th.open === '00:00' || th.open === '00:01') && (th.close === '23:59' || th.close === '24:00' || th.close === '00:00')));
-        const hoursSub = !th ? "Open today" : !th.isOpen ? "Closed today" : is24 ? "Today · Open 24 hours" : `Today ${th.open || "09:00"} – ${th.close || "22:00"}`;
+        const fmt12 = (hhmm) => { const [h, m] = String(hhmm || "00:00").split(":").map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+        const hoursSub = !th ? "Open today" : !th.isOpen ? "Closed today" : is24 ? "Today · Open 24 hours" : `Today ${fmt12(th.open || "09:00")} – ${fmt12(th.close || "22:00")}`;
         const openNow = !paused && (!th || (th.isOpen && (is24 || true)));
         return {
           stTitle: paused ? "Paused" : (th && !th.isOpen ? "Closed" : "Open"),
@@ -404,7 +405,7 @@ class Component extends DCLogic {
             dot: (o.status || '').toLowerCase() === 'pending' ? '#FF4A1C' : '#14110F',
             sub: `${o.customerName || 'Guest'} · ${(o.items || []).length} items · ${o.orderType || 'Pickup'}`,
             total: money(o.total || 0),
-            ago: o.createdAt ? new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'now',
+            ago: o.createdAt ? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : 'now',
             icon: isDel ? 'bike' : isDine ? 'utensils' : 'shopping-bag',
             bg: isDel ? '#D5EEDD' : isDine ? '#F4F4F3' : '#FFF0C2',
             ink: isDel ? '#1F7A4D' : isDine ? '#14110F' : '#7A5300',
