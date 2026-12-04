@@ -15,7 +15,7 @@
     <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-0.03em">Products</h1><p style="margin:4px 0 0;font-size:14px;color:#5A5A57">Your menu, grouped by category.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;width:{{ actW }}">
       <button onClick="{{ translateAll }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap" style-hover="background:#F4F4F3"><i class="icon-languages" style="font-size:16px"></i>Translate all</button>
-      <button onClick="{{ openImport }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap" style-hover="background:#F4F4F3"><i class="icon-cloud-upload" style="font-size:16px"></i>Import menu</button>
+      <button disabled style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #EAEAE8;background:#F4F4F3;color:#5A5A57;font-size:14px;font-weight:500;cursor:default;display:flex;align-items:center;gap:8px;white-space:nowrap"><i class="icon-cloud-upload" style="font-size:16px"></i>Import menu <span style="font-size:12px;color:#8A8A86">· Coming soon</span></button>
       <button onClick="{{ addProduct }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px" style-hover="background:#14110F"><i class="icon-plus" style="font-size:16px"></i>Add product</button>
     </div>
   </div>
