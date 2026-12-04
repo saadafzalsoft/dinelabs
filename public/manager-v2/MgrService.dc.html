@@ -42,8 +42,23 @@
   <div onClick="{{ spClose }}" style="position:fixed;inset:0;z-index:75;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
     <div onClick="{{ stop }}" style="width:100%;max-width:440px;display:flex;flex-direction:column;background:#fff;border-radius:{{ ui.radius }};animation:{{ ui.anim }};max-height:92dvh;padding-bottom:{{ ui.safe }}">
       <div style="display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><b style="font-size:15px;font-weight:600;flex:1">{{ sp.title }}</b><button onClick="{{ spClose }}" aria-label="Close" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
-      <div style="padding:20px;display:flex;flex-direction:column;gap:18px">
-        <label style="display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600">Date<input type="date" value="{{ sp.date }}" onInput="{{ sp.onDate }}" style="height:44px;border:1px solid #DADAD7;border-radius:12px;padding:0 12px;font-size:{{ ui.fs }};font-weight:500"></label>
+      <div style="padding:20px;display:flex;flex-direction:column;gap:18px;overflow-y:auto">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;font-weight:600">Date</span><span style="font-size:13px;font-weight:500;color:#5A5A57">{{ sp.dateLabel }}</span></div>
+          <div style="border:1px solid #EAEAE8;border-radius:14px;padding:12px;background:#FAFAFA">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <button type="button" onClick="{{ sp.prevMonth }}" aria-label="Previous month" style="width:32px;height:32px;border-radius:9px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-chevron-left" style="font-size:15px"></i></button>
+              <b style="font-size:14px;font-weight:600">{{ sp.calTitle }}</b>
+              <button type="button" onClick="{{ sp.nextMonth }}" aria-label="Next month" style="width:32px;height:32px;border-radius:9px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-chevron-right" style="font-size:15px"></i></button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px;text-align:center;font-size:11px;font-weight:600;color:#5A5A57"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">
+              <sc-for list="{{ sp.calDays }}" as="d" hint-placeholder-count="35">
+                <button type="button" onClick="{{ d.pick }}" disabled="{{ d.empty }}" style="height:34px;border-radius:9px;border:{{ d.bd }};background:{{ d.bg }};color:{{ d.fg }};font-size:13px;font-weight:{{ d.fw }};cursor:{{ d.cur }};opacity:{{ d.op }}">{{ d.n }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
         <label style="display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600"><span>Note <span style="font-weight:400;color:#5A5A57">optional, only you see it</span></span><input value="{{ sp.name }}" onInput="{{ sp.onName }}" placeholder="e.g. Staff day off" style="height:44px;border:1px solid #DADAD7;border-radius:12px;padding:0 12px;font-size:{{ ui.fs }};font-weight:500"></label>
         <div role="radiogroup" style="display:flex;gap:2px;padding:3px;background:#F4F4F3;border-radius:12px">
           <sc-for list="{{ sp.modes }}" as="m" hint-placeholder-count="2"><button role="radio" aria-checked="{{ m.on }}" onClick="{{ m.pick }}" style="flex:1;height:38px;border-radius:10px;border:0;cursor:pointer;font-size:14px;font-weight:600;color:#14110F;background:{{ m.bg }};box-shadow:{{ m.shadow }}">{{ m.label }}</button></sc-for>
@@ -90,7 +105,7 @@
   </sc-if>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;display:grid;grid-template-columns:{{ delCols }};filter:{{ offFilter }};opacity:{{ offOp }};pointer-events:{{ offPe }};user-select:{{ offPe }};transition:filter .3s,opacity .3s" aria-hidden="{{ delOff }}">
     <div style="position:{{ mapPos }};top:{{ mapTop }};align-self:start;height:{{ mapMinH }};background:#F4F4F3 url(assets/beirut-map.jpg) center/cover;border-bottom:{{ mapBorderB }};border-radius:{{ mapRadius }};overflow:hidden">
-      <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></sc-if>
+      <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe><div style="position:absolute;top:12px;inset-inline-end:12px;z-index:15;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(20,17,15,.15);border:1px solid #EAEAE8"><button type="button" onClick="{{ delZoomIn }}" aria-label="Zoom in" style="width:34px;height:34px;border:0;border-bottom:1px solid #EAEAE8;background:#fff;font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center;color:#14110F" style-hover="background:#F4F4F3">+</button><button type="button" onClick="{{ delZoomOut }}" aria-label="Zoom out" style="width:34px;height:34px;border:0;background:#fff;font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center;color:#14110F" style-hover="background:#F4F4F3">−</button></div></sc-if>
       <sc-if value="{{ noZones }}"><div style="position:absolute;inset:0;z-index:1;background:rgba(244,244,243,.55);backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1);pointer-events:none;animation:fadein .25s both"></div></sc-if>
       <div style="position:absolute;z-index:2;left:50%;top:50%;width:{{ ringBox }};aspect-ratio:1;transform:translate(-50%,-50%)">
         <sc-if value="{{ noZones }}"><span style="position:absolute;left:50%;top:50%;width:50%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed rgba(20,17,15,.35);background:rgba(255,255,255,.35)"></span></sc-if>
@@ -137,7 +152,7 @@
                 <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Reaches up to<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><input data-bare="" value="{{ z.km }}" onChange="{{ z.onKm }}" inputmode="decimal" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"><span style="color:#5A5A57;font-size:14px">km</span></span></label>
                 <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Delivery fee<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">{{ curSym }}</span><input data-bare="" value="{{ z.fee }}" onChange="{{ z.onFee }}" inputmode="decimal" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
                 <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Delivery time<dc-import name="Dropdown" options="{{ zTimeOpts }}" value="{{ z.time }}" on-change="{{ z.onTime }}" height="{{ 40 }}" weight="{{ 400 }}" font-size="14px" block="{{ true }}" hint-size="100%,40px"></dc-import></div>
-                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Minimum order<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">{{ curSym }}</span><input data-bare="" value="{{ z.min }}" onChange="{{ z.onMin }}" inputmode="decimal" placeholder="None" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;min-width:0">Minimum order value<span style="display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid #DADAD7;border-radius:10px;background:#fff"><span style="color:#5A5A57;font-size:14px">{{ curSym }}</span><input data-bare="" value="{{ z.min }}" onChange="{{ z.onMin }}" inputmode="decimal" placeholder="None" style="flex:1;min-width:0;width:100%;height:100%;border:0;background:none;font-size:{{ ui.fs }};font-weight:400"></span></label>
               </div>
               <sc-if value="{{ z.canDel }}"><button onClick="{{ z.del }}" style="align-self:flex-start;height:32px;padding:0 10px;margin-inline-start:-10px;border-radius:8px;border:0;background:none;color:#C2300B;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px" style-hover="background:#FFE6DE"><i class="icon-trash-2" style="font-size:14px"></i>Remove zone</button></sc-if>
             </div>
@@ -174,7 +189,7 @@
   </sc-if>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;display:grid;grid-template-columns:{{ pickCols }};filter:{{ pickG.filter }};opacity:{{ pickG.op }};pointer-events:{{ pickG.pe }};user-select:{{ pickG.pe }};transition:filter .3s,opacity .3s" aria-hidden="{{ pickOff }}">
     <div style="position:relative;height:{{ pickMapH }};background:#F4F4F3 url(assets/beirut-map.jpg) center/cover;border-radius:{{ pickMapR }};border-bottom:{{ pickBorderT }};overflow:hidden">
-      <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></sc-if>
+      <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe><div style="position:absolute;top:12px;inset-inline-end:12px;z-index:15;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(20,17,15,.15);border:1px solid #EAEAE8"><button type="button" onClick="{{ delZoomIn }}" aria-label="Zoom in" style="width:34px;height:34px;border:0;border-bottom:1px solid #EAEAE8;background:#fff;font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center;color:#14110F" style-hover="background:#F4F4F3">+</button><button type="button" onClick="{{ delZoomOut }}" aria-label="Zoom out" style="width:34px;height:34px;border:0;background:#fff;font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center;color:#14110F" style-hover="background:#F4F4F3">−</button></div></sc-if>
       <span style="position:absolute;left:50%;top:50%;z-index:2;box-sizing:border-box;width:32px;height:32px;margin-block:-38.6px 0;margin-inline:-16px 0;border-radius:99px 99px 99px 0;transform:rotate(-45deg);background:#FF4A1C;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25);display:grid;place-items:center"><span style="width:10px;height:10px;border-radius:99px;background:#fff"></span></span>
       <div style="position:absolute;inset-inline-start:12px;inset-inline-end:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:10px;padding-block:8px 8px;padding-inline:12px 8px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(20,17,15,.15)">
         <i class="icon-map-pin" style="font-size:16px;color:#FF4A1C;flex-shrink:0"></i>
@@ -280,7 +295,7 @@ const OPEN_OPTS = "closed=Closed|24h=Open 24 hours|" + Array.from({ length: 40 }
 const toM = (x) => { const [h, m] = x.split(":").map(Number); return h * 60 + m; };
 const hrs = (a, b) => { const [h1, m1] = a.split(":").map(Number), [h2, m2] = b.split(":").map(Number); let d = (h2 * 60 + m2 - h1 * 60 - m1) / 60; if (d < 0) d += 24; return d; };
 const TIMES = ["15–25 min","20–30 min","25–40 min","30–45 min","35–50 min","45–60 min","60–90 min"];
-const STARTER = [{ km: "3", fee: "2.00", min: "", time: "20–30 min" }, { km: "6", fee: "3.50", min: "15", time: "30–45 min" }, { km: "10", fee: "5.00", min: "25", time: "45–60 min" }];
+const STARTER = [{ km: "1", fee: "2.00", min: "", time: "20–30 min" }, { km: "2", fee: "3.50", min: "15", time: "30–45 min" }, { km: "3", fee: "5.00", min: "25", time: "45–60 min" }];
 const SEATS = [2, 4, 4, 6, 2, 4, 8, 2];
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
@@ -324,7 +339,7 @@ class Component extends DCLogic {
     };
   }
   state = { hours: H0, specials: [], sp: null,
-    del: true, zones: [], zOpen: null, lat: null, lng: null, waitTimes: { delivery: 30, pickup: 15 },
+    del: true, zones: [], zOpen: null, lat: null, lng: null, delZoom: 0, waitTimes: { delivery: 30, pickup: 15 },
     pick: true, pf: "15", pt: "20", dine: true, tables: [], tab: 0, qr: null };
   t(m) { this.props.toast && this.props.toast(m); }
   componentDidMount() {
@@ -418,7 +433,16 @@ class Component extends DCLogic {
       storeAddress: window.__dlTenant?.address || "Your store location",
       storeSlug: window.__dlTenant?.slug || "store",
       hasMapCoords: typeof st.lat === 'number' && typeof st.lng === 'number',
-      mapEmbedUrl: typeof st.lat === 'number' && typeof st.lng === 'number' ? `https://www.openstreetmap.org/export/embed.html?bbox=${(st.lng - 0.008).toFixed(6)}%2C${(st.lat - 0.008).toFixed(6)}%2C${(st.lng + 0.008).toFixed(6)}%2C${(st.lat + 0.008).toFixed(6)}&layer=mapnik` : "",
+      delZoomIn: () => this.setState(s => ({ delZoom: Math.min(4, (s.delZoom || 0) + 1) })),
+      delZoomOut: () => this.setState(s => ({ delZoom: Math.max(-4, (s.delZoom || 0) - 1) })),
+      mapEmbedUrl: (() => {
+        if (typeof st.lat !== 'number' || typeof st.lng !== 'number') return "";
+        const maxKm = Math.max(...(st.zones || []).map(z => +z.km || 0), 3);
+        const zoomF = Math.pow(1.5, -(st.delZoom || 0));
+        const dLat = Math.max(0.004, ((maxKm * 1.35) / 111.32) * zoomF);
+        const dLng = dLat / Math.max(0.2, Math.cos((st.lat * Math.PI) / 180));
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${(st.lng - dLng).toFixed(6)}%2C${(st.lat - dLat).toFixed(6)}%2C${(st.lng + dLng).toFixed(6)}%2C${(st.lat + dLat).toFixed(6)}&layer=mapnik`;
+      })(),
       isHours: scr === "hours", isDelivery: scr === "delivery", isPickup: scr === "pickup", isDinein: scr === "dinein",
       copyMonday: () => { const m0 = st.hours[0]; this.setState(s => { const next = s.hours.map(() => ({ mode: m0.mode, shifts: m0.shifts.map(p => [...p]) })); this.saveHours(next); return { hours: next }; }); this.t("Monday's hours copied to every day"); },
       weekSummary: `${openDays} of 7 days · ${Math.round(total)} hrs a week`,
@@ -439,12 +463,28 @@ class Component extends DCLogic {
           sub: [dt.toLocaleString("en-US", { weekday: "long", day: "numeric", month: "long" }), x.name].filter(Boolean).join(" · "),
           edit: () => this.setState({ sp: { ...x } }), del: () => { this.setState(s => ({ specials: s.specials.filter(y => y.id !== x.id) })); this.t("Special date removed"); } }; }),
       noSpecials: !st.specials.length,
-      addSpecial: () => this.setState({ sp: { id: null, date: "", name: "", closed: true, from: "11:00", to: "22:00" } }),
+      addSpecial: () => { const now = new Date(); this.setState({ sp: { id: null, date: "", name: "", closed: true, from: "11:00", to: "22:00", calY: now.getFullYear(), calM: now.getMonth() } }); },
       spClose: () => this.setState({ sp: null }), stop: (e) => e.stopPropagation(),
       sp: st.sp ? (() => { const p = st.sp, setP = (x) => this.setState(s => ({ sp: { ...s.sp, ...x } }));
-        return { title: p.id ? "Edit special date" : "Add special date", date: p.date, name: p.name, from: p.from, to: p.to, custom: !p.closed, op: p.date ? 1 : 0.5,
+        const now = new Date(), cy = p.calY ?? now.getFullYear(), cm = p.calM ?? now.getMonth();
+        const firstDay = (new Date(cy, cm, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(cy, cm + 1, 0).getDate();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const calDays = [];
+        for (let i = 0; i < firstDay; i++) calDays.push({ n: "", empty: true, bg: "transparent", fg: "transparent", bd: "0", fw: 400, cur: "default", op: 0, pick: () => {} });
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ds = `${cy}-${String(cm + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const sel = p.date === ds, tod = todayStr === ds;
+          calDays.push({ n: String(d), empty: false, bg: sel ? "#14110F" : "#fff", fg: sel ? "#fff" : "#14110F", bd: tod && !sel ? "1.5px solid #FF4A1C" : "1px solid #EAEAE8", fw: sel || tod ? 600 : 400, cur: "pointer", op: 1, pick: () => setP({ date: ds }) });
+        }
+        const calTitle = new Date(cy, cm, 1).toLocaleString("en-US", { month: "long", year: "numeric" });
+        const dateLabel = p.date ? new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Pick a day";
+        return { title: p.id ? "Edit special date" : "Add special date", date: p.date, dateLabel, calTitle, calDays,
+          prevMonth: () => { const nm = cm === 0 ? 11 : cm - 1, ny = cm === 0 ? cy - 1 : cy; setP({ calM: nm, calY: ny }); },
+          nextMonth: () => { const nm = cm === 11 ? 0 : cm + 1, ny = cm === 11 ? cy + 1 : cy; setP({ calM: nm, calY: ny }); },
+          name: p.name, from: p.from, to: p.to, custom: !p.closed, op: p.date ? 1 : 0.5,
           onDate: (e) => setP({ date: e.target.value }), onName: (e) => setP({ name: e.target.value }), onFrom: (e) => setP({ from: e.target.value }), onTo: (e) => setP({ to: e.target.value }),
-          modes: [[true, "Closed all day"], [false, "Different hours"]].map(([v, label]) => ({ label, on: p.closed === v ? "true" : "false", bg: p.closed === v ? "#fff" : "transparent", shadow: p.closed === v ? "0 1px 2px rgba(20,17,15,.08)" : "none", pick: () => setP({ closed: v }) })),
+          modes: [[true, "Closed all day"], [false, "Specific hours"]].map(([v, label]) => ({ label, on: p.closed === v ? "true" : "false", bg: p.closed === v ? "#fff" : "transparent", shadow: p.closed === v ? "0 1px 2px rgba(20,17,15,.08)" : "none", pick: () => setP({ closed: v }) })),
           save: () => { if (!p.date) return this.t("Pick a date"); this.setState(s => ({ sp: null, specials: p.id ? s.specials.map(y => y.id === p.id ? p : y) : [...s.specials, { ...p, id: Date.now() }] })); this.t(p.id ? "Special date saved" : "Special date added"); } }; })() : null,
       ...this.delVals(),
       needLoc: this.props.hasLocation === false, hasLoc: this.props.hasLocation !== false,

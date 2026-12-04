@@ -10,6 +10,7 @@
 <helmet>
 <title>Dinelabs Manager</title>
 <link rel="icon" href="assets/dl/dinelabs-favicon.svg">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="./countries.js"></script>
 <script src="./languages.js"></script>
 <script src="./i18n-ar.js"></script>
@@ -85,11 +86,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
         <sc-if value="{{ isSignin }}" hint-placeholder-val="{{ true }}">
         <h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">Welcome back</h1>
         <p style="margin:0 0 12px;font-size:16px;color:#5A5A57">Sign in to manage your menu, orders and storefront.</p>
-        <button onClick="{{ signIn }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 384 512" aria-hidden="true" style="margin-top:-3px"><path fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>Continue with Apple</button>
-        <button onClick="{{ signIn }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
+        <button type="button" onClick="{{ appleSignIn }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 384 512" aria-hidden="true" style="margin-top:-3px"><path fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>Continue with Apple</button>
+        <button type="button" onClick="{{ googleSignIn }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
+        <div id="dl-google-btn-wrap" style="display:flex;justify-content:center"></div>
         <div style="display:flex;align-items:center;gap:12px;color:#5A5A57;font-size:13px;margin:6px 0"><span style="flex:1;height:1px;background:#EAEAE8"></span>or with email<span style="flex:1;height:1px;background:#EAEAE8"></span></div>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" placeholder="you@restaurant.com" value="{{ loginEmail }}" onChange="{{ setLoginEmail }}" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></label>
-        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500"><span style="display:flex;justify-content:space-between">Password<a href="#" style="font-weight:500;color:#14110F">Forgot password?</a></span><input type="password" value="{{ loginPass }}" onChange="{{ setLoginPass }}" placeholder="••••••••" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500"><span style="display:flex;justify-content:space-between">Password<a href="#" onClick="{{ openForgot }}" style="font-weight:500;color:#14110F">Forgot password?</a></span><input type="password" value="{{ loginPass }}" onChange="{{ setLoginPass }}" placeholder="••••••••" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px"></label>
         <sc-if value="{{ loginErr }}"><div style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500">{{ loginErr }}</div></sc-if>
         <button onClick="{{ signIn }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center">{{ signInLabel }}</button>
         <div style="border-top:1px solid #EAEAE8;padding-top:18px;margin-top:8px;font-size:14px;color:#5A5A57">New to Dinelabs? <a href="#" onClick="{{ signUp }}" style="color:#14110F;text-decoration:underline;font-weight:600">Create your storefront</a></div>
@@ -104,8 +106,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
             <sc-if value="{{ su.s0 }}">
               <h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">Create your storefront</h1>
               <p style="margin:0 0 12px;font-size:16px;color:#5A5A57;text-wrap:pretty">Online ordering for your restaurant, set up in minutes.</p>
-              <button onClick="{{ suSocial }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 384 512" aria-hidden="true" style="margin-top:-3px"><path fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>Continue with Apple</button>
-              <button onClick="{{ suSocial }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
+              <button type="button" onClick="{{ suApple }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 384 512" aria-hidden="true" style="margin-top:-3px"><path fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>Continue with Apple</button>
+              <button type="button" onClick="{{ suGoogle }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
+              <div id="dl-google-su-wrap" style="display:flex;justify-content:center"></div>
               <div style="display:flex;align-items:center;gap:12px;color:#5A5A57;font-size:13px;margin:6px 0"><span style="flex:1;height:1px;background:#EAEAE8"></span>or with email<span style="flex:1;height:1px;background:#EAEAE8"></span></div>
               
               <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" value="{{ f.email }}" onChange="{{ fx.email }}" autocomplete="email" placeholder="you@restaurant.com" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></label>
@@ -215,6 +218,31 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
   </div>
 </sc-if>
 
+<sc-if value="{{ fpOpen }}">
+  <div onClick="{{ closeForgot }}" style="position:fixed;inset:0;z-index:320;background:rgba(20,17,15,.45);display:grid;place-items:center;padding:24px;animation:fadein .2s both">
+    <div onClick="{{ stopForgot }}" role="dialog" aria-modal="true" style="width:100%;max-width:420px;background:#fff;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 16px 40px rgba(20,17,15,.18)">
+      <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px;font-weight:600">Reset password</b><button type="button" onClick="{{ closeForgot }}" aria-label="Close" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
+      <sc-if value="{{ fpS1 }}">
+        <p style="margin:0;font-size:14px;color:#5A5A57;line-height:1.5">Enter your account email and we'll send you a 6-digit verification code.</p>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" value="{{ fpEmail }}" onChange="{{ setFpEmail }}" placeholder="you@restaurant.com" style="height:46px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:15px"></label>
+      </sc-if>
+      <sc-if value="{{ fpS2 }}">
+        <p style="margin:0;font-size:14px;color:#5A5A57;line-height:1.5">Enter the 6-digit code sent to <b>{{ fpEmail }}</b>.</p>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Verification code<input type="text" inputMode="numeric" value="{{ fpCode }}" onChange="{{ setFpCode }}" placeholder="123456" style="height:46px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;letter-spacing:4px"></label>
+      </sc-if>
+      <sc-if value="{{ fpS3 }}">
+        <p style="margin:0;font-size:14px;color:#5A5A57;line-height:1.5">Choose a new password (at least 8 characters).</p>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">New password<input type="password" value="{{ fpNewPass }}" onChange="{{ setFpNewPass }}" placeholder="••••••••" style="height:46px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:15px"></label>
+      </sc-if>
+      <sc-if value="{{ fpErr }}"><div style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500">{{ fpErr }}</div></sc-if>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+        <button type="button" onClick="{{ closeForgot }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Cancel</button>
+        <button type="button" onClick="{{ fpSubmit }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#14110F;color:#fff;font-size:14px;font-weight:600;cursor:pointer">{{ fpBtn }}</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
 <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;min-height:100vh;min-height:100dvh">
   <sc-if value="{{ navOpen }}"><div onClick="{{ closeNav }}" style="position:fixed;inset:0;z-index:69;background:rgba(20,17,15,.45);animation:fadein .2s both"></div></sc-if>
@@ -275,7 +303,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
     </sc-if>
     <sc-if value="{{ mobile }}"><button onClick="{{ openHelp }}" style="display:flex;align-items:center;gap:10px;height:{{ itemH }}px;padding:0 8px;flex-shrink:0;border-radius:10px;border:0;background:none;cursor:pointer;font-size:{{ itemFs }}px;text-align:start;color:#14110F" style-hover="background:#F4F4F3"><i class="icon-life-buoy" style="font-size:18px"></i>Help and support</button></sc-if>
     <button onClick="{{ goAccount }}" style="position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:0;background:{{ accountBg }};cursor:pointer;text-align:start" style-hover="background:#F4F4F3">
-      <span style="width:32px;height:32px;border-radius:99px;background:#F4F4F3;color:#14110F;font-size:12px;font-weight:600;display:grid;place-items:center">{{ userInitials }}</span>
+      <span style="width:32px;height:32px;border-radius:99px;background:{{ accountLogoBg }};color:#14110F;font-size:12px;font-weight:600;display:grid;place-items:center;flex-shrink:0">{{ accountLogoInitials }}</span>
       <span style="flex:1;min-width:0;line-height:1.25;white-space:nowrap;overflow:hidden;opacity:{{ cOff }};transition:opacity .22s"><span style="display:block;font-size:13px;font-weight:600">{{ userName }}</span><span style="display:block;font-size:12px;color:#5A5A57">Owner · {{ switcherLabel }}</span></span>
       <i class="icon-chevrons-up-down" style="font-size:16px;color:#5A5A57"></i>
     </button>
@@ -684,6 +712,54 @@ class Component extends DCLogic {
     apply(); };
   pageRef = React.createRef();
   toast = (msg) => { clearTimeout(this.tt); this.setState({ toastMsg: msg }); this.tt = setTimeout(() => this.setState({ toastMsg: "" }), 2600); };
+  startGoogleAuth(action, wrapId) {
+    const clientId = '28204657433-vfefa5u8a7jrrk8qge1df26f25cie4tn.apps.googleusercontent.com';
+    const handleCred = async (resp) => {
+      if (!resp || !resp.credential) return;
+      this.setState({ signingIn: true, loginErr: "" });
+      try {
+        const res = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential: resp.credential, action, portal: 'manager' })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.setState({ signingIn: false, loginErr: data.error || 'Google authentication failed' });
+          this.toast(data.error || 'Google authentication failed');
+          return;
+        }
+        await this.loadLiveSession();
+        this.setState({ signedOut: false, signingIn: false, screen: "home", fresh: false });
+        this.save({ signedOut: false, screen: "home" });
+      } catch (e) {
+        this.setState({ signingIn: false, loginErr: 'Network error during Google sign-in.' });
+      }
+    };
+    const run = () => {
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        this.setState({ loginErr: 'Google Sign-In is still loading. Please try again.' });
+        return;
+      }
+      window.google.accounts.id.initialize({ client_id: clientId, callback: handleCred });
+      window.google.accounts.id.prompt((notification) => {
+        if (notification && (notification.isNotDisplayed() || notification.isSkippedMoment())) {
+          const el = document.getElementById(wrapId);
+          if (el) {
+            el.innerHTML = '';
+            window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 320, text: action === 'signup' ? 'signup_with' : 'continue_with' });
+          }
+        }
+      });
+    };
+    if (window.google && window.google.accounts && window.google.accounts.id) return run();
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client';
+    sc.async = true;
+    sc.onload = run;
+    sc.onerror = () => this.setState({ loginErr: 'Could not load Google Sign-In.' });
+    document.head.appendChild(sc);
+  }
   renderVals() {
     const st = this.state, scr = st.screen;
     const pageAnim = "pgin .24s cubic-bezier(.16,1,.3,1) backwards";
@@ -754,6 +830,48 @@ class Component extends DCLogic {
       setLoginEmail: (e) => this.setState({ loginEmail: e.target.value, loginErr: "" }),
       setLoginPass: (e) => this.setState({ loginPass: e.target.value, loginErr: "" }),
       signInLabel: st.signingIn ? "…" : "Sign in",
+      appleSignIn: () => this.setState({ loginErr: "Apple Sign-In is not configured on web yet. Please use Continue with Google or your email & password." }),
+      suApple: () => this.toast("Apple Sign-In is not configured on web yet. Please use Continue with Google or sign up with email."),
+      googleSignIn: () => this.startGoogleAuth('login', 'dl-google-btn-wrap'),
+      suGoogle: () => this.startGoogleAuth('signup', 'dl-google-su-wrap'),
+      openForgot: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ fpOpen: true, fpStep: 1, fpEmail: st.loginEmail || "", fpCode: "", fpNewPass: "", fpErr: "", fpBusy: false }); },
+      closeForgot: () => this.setState({ fpOpen: false, fpErr: "" }),
+      stopForgot: (e) => e && e.stopPropagation && e.stopPropagation(),
+      fpOpen: !!st.fpOpen,
+      fpS1: (st.fpStep || 1) === 1,
+      fpS2: st.fpStep === 2,
+      fpS3: st.fpStep === 3,
+      fpEmail: st.fpEmail || "",
+      setFpEmail: (e) => this.setState({ fpEmail: e.target.value, fpErr: "" }),
+      fpCode: st.fpCode || "",
+      setFpCode: (e) => this.setState({ fpCode: e.target.value, fpErr: "" }),
+      fpNewPass: st.fpNewPass || "",
+      setFpNewPass: (e) => this.setState({ fpNewPass: e.target.value, fpErr: "" }),
+      fpErr: st.fpErr || "",
+      fpBtn: st.fpBusy ? "Please wait…" : st.fpStep === 3 ? "Update password" : st.fpStep === 2 ? "Verify code" : "Send code",
+      fpSubmit: async () => {
+        if (st.fpBusy) return;
+        const step = st.fpStep || 1, email = (st.fpEmail || "").trim();
+        if (!email) return this.setState({ fpErr: "Please enter your email address." });
+        if (step === 2 && !(st.fpCode || "").trim()) return this.setState({ fpErr: "Please enter the 6-digit code." });
+        if (step === 3 && (st.fpNewPass || "").length < 8) return this.setState({ fpErr: "Password must be at least 8 characters." });
+        this.setState({ fpBusy: true, fpErr: "" });
+        try {
+          const action = step === 1 ? "send_code" : step === 2 ? "verify_code" : "set_password";
+          const res = await fetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, email, code: (st.fpCode || "").trim(), newPassword: st.fpNewPass || "" })
+          });
+          const data = await res.json();
+          if (!res.ok) return this.setState({ fpBusy: false, fpErr: data.error || "Request failed." });
+          if (step === 1) this.setState({ fpBusy: false, fpStep: 2 });
+          else if (step === 2) this.setState({ fpBusy: false, fpStep: 3 });
+          else { this.setState({ fpOpen: false, fpBusy: false, loginEmail: email, loginPass: "", loginErr: "" }); this.toast("Password updated. Sign in with your new password."); }
+        } catch (err) {
+          this.setState({ fpBusy: false, fpErr: "Network error. Please try again." });
+        }
+      },
       signIn: async () => {
         if (!st.loginEmail.trim() || !st.loginPass) { this.setState({ loginErr: "Please enter your email and password" }); return; }
         this.setState({ signingIn: true, loginErr: "" });
@@ -814,6 +932,8 @@ class Component extends DCLogic {
       branchPage: !BRAND_WIDE.includes(scr),
       switcherLabel: st.tenant?.name || st.tenant?.restaurantName || "My Store",
       switcherLogoBg: st.tenant?.logoUrl ? `url(${st.tenant.logoUrl}) center/cover` : "#F4F4F3",
+      accountLogoBg: st.tenant?.logoUrl ? `url(${st.tenant.logoUrl}) center/cover` : "#F4F4F3",
+      accountLogoInitials: st.tenant?.logoUrl ? "" : (st.tenant?.name || "DL").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(),
       storeLink: `dinelabs.co/${st.tenant?.slug || ""}`,
       userName: st.tenant?.ownerEmail ? st.tenant.ownerEmail.split("@")[0] : (st.tenant?.name || "Manager"),
       userInitials: (st.tenant?.name || "DL").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(),

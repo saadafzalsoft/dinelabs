@@ -131,7 +131,8 @@ function mapOrder(o) {
   const items = (o.items || []).map(it => {
     const nm = typeof it.name === "object" ? (it.name.en || it.name.de || Object.values(it.name)[0] || "Item") : (it.name || "Item");
     const ads = Array.isArray(it.addons) ? it.addons.map(a => typeof a === "object" ? (a.en || a.de || Object.values(a)[0]) : String(a)) : [];
-    return [it.quantity || it.qty || 1, String(nm), Number(it.price) || 0, ads];
+    const img = it.imageUrl || it.image || "";
+    return [it.quantity || it.qty || 1, String(nm), Number(it.price) || 0, ads, img];
   });
   return {
     id: o.orderNo || parseInt(String(o._id).slice(-4), 16) || 1000,
@@ -152,7 +153,23 @@ function mapOrder(o) {
   };
 }
 class Component extends DCLogic {
-  state = { col: 0, orders: ORDERS, filter: "all", tip: true, det: null, rej: null, reason: null, prep: {}, completed: 0 };
+  state = { col: 0, orders: ORDERS, prodImgs: {}, filter: "all", tip: true, det: null, rej: null, reason: null, prep: {}, completed: 0 };
+  async loadProducts() {
+    try {
+      const res = await fetch('/api/products');
+      if (!res.ok) return;
+      const raw = await res.json();
+      const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.products) ? raw.products : []);
+      const prodImgs = {};
+      list.forEach(p => {
+        const img = p.imageUrl || p.image || '';
+        if (!img) return;
+        const nm = typeof p.name === 'object' ? (p.name.en || p.name.de || Object.values(p.name)[0] || '') : (p.name || '');
+        if (nm) prodImgs[String(nm).toLowerCase()] = img;
+      });
+      this.setState({ prodImgs });
+    } catch (e) {}
+  }
   async loadOrders() {
     try {
       const res = await fetch('/api/orders');
@@ -165,6 +182,7 @@ class Component extends DCLogic {
     } catch (e) {}
   }
   componentDidMount() {
+    this.loadProducts();
     this.loadOrders();
     this._iv = setInterval(() => this.loadOrders(), 5000);
     this.report();
@@ -215,7 +233,10 @@ class Component extends DCLogic {
         statusLabel: { new: "New", preparing: "Preparing", ready: "Ready" }[d.status], dot: { new: "#FF4A1C", preparing: "#14110F", ready: "#1F7A4D" }[d.status],
         showPrep: d.status !== "ready", customer: d.customer, phone: d.phone || "", email: d.email || "", address: d.address ? `${d.address} · ${d.km} km` : "",
         itemCount: d.items.length,
-        items: d.items.map(([qty, name, p, addons]) => ({ qty, name, addons, price: money(qty * p), photo: PH[name] ? `url(assets/dishes.jpg) ${(PH[name] / 9) * 100}% 0/1000% 100%` : "#F4F4F3" })),
+        items: d.items.map(([qty, name, p, addons, img]) => {
+          const imgUrl = img || st.prodImgs[String(name).toLowerCase()] || "";
+          return { qty, name, addons, price: money(qty * p), photo: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3" };
+        }),
         subtotal: money(sub(d)), tip: d.tip ? money(d.tip) : "", total: money(total(d)), failed: d.pay === "failed",
         cancelLabel: d.status === "new" ? "Reject" : "Cancel order", cancel: () => this.setState({ rej: d.id, reason: null }),
         nextLabel: NEXT[d.status][0], next: () => this.advance(d.id) };

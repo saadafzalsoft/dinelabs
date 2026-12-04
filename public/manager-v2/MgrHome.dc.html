@@ -178,7 +178,7 @@
     <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;display:flex;flex-direction:column;overflow:hidden">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-block:12px 12px;padding-inline:20px 16px;border-bottom:1px solid #EAEAE8;min-height:57px"><i class="icon-utensils-crossed" style="font-size:18px"></i><b style="font-size:15px;font-weight:600;flex:1">Your menu</b><div style="display:flex;gap:2px;background:#F4F4F3;border-radius:10px;padding:3px"><sc-for list="{{ menuTabs }}" as="m" hint-placeholder-count="2"><button onClick="{{ m.pick }}" style="height:28px;padding:0 10px;border-radius:8px;border:0;font-size:12px;font-weight:600;cursor:pointer;color:#14110F;background:{{ m.bg }};box-shadow:{{ m.sh }}">{{ m.label }}</button></sc-for></div></div>
       <sc-for list="{{ menuRows }}" as="t" hint-placeholder-count="4">
-        <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid #EAEAE8"><span style="width:16px;font-size:13px;color:#5A5A57">{{ t.rank }}</span><span style="width:36px;height:36px;flex-shrink:0;border-radius:10px;background:url(assets/dishes.jpg) {{ t.pos }} 0/1000% 100%"></span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</b><sc-if value="{{ t.sub }}"><span style="font-size:12px;color:#5A5A57">{{ t.sub }}</span></sc-if></span><span style="text-align:end"><b style="display:block;font-size:14px;font-weight:600">{{ t.n }}</b><span style="font-size:12px;color:#5A5A57">{{ t.unit }}</span></span></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid #EAEAE8"><span style="width:16px;font-size:13px;color:#5A5A57">{{ t.rank }}</span><span style="width:36px;height:36px;flex-shrink:0;border-radius:10px;background:{{ t.photo }}"></span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</b><sc-if value="{{ t.sub }}"><span style="font-size:12px;color:#5A5A57">{{ t.sub }}</span></sc-if></span><span style="text-align:end"><b style="display:block;font-size:14px;font-weight:600">{{ t.n }}</b><span style="font-size:12px;color:#5A5A57">{{ t.unit }}</span></span></div>
       </sc-for>
       <sc-if value="{{ menuE }}">
         <div style="flex:1;padding:28px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center">
@@ -227,6 +227,8 @@ const P = {
 const FEW = { sales: 0, orders: 0, avg: 0, prep: 0, views: 0 };
 const NEED = 10;
 const money = (v) => (window.__dlCurrency || "€") + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compactNum = (v) => { const n = Number(v || 0), a = Math.abs(n), f = (d) => Number(d.toFixed(2)).toString(); return a >= 1e6 ? f(n / 1e6) + "M" : a >= 1e3 ? f(n / 1e3) + "K" : Math.round(n).toLocaleString("en-US"); };
+const compactMoney = (v) => { const cur = window.__dlCurrency || "€", n = Number(v || 0), a = Math.abs(n), f = (d) => Number(d.toFixed(2)).toString(); return a >= 1e6 ? cur + f(n / 1e6) + "M" : a >= 1e3 ? cur + f(n / 1e3) + "K" : money(n); };
 const STEPS = [
   ["Add your logo", "It shows on your storefront and receipts.", "Add logo", "branding"],
   ["Add your menu", "Add products or let us import your menu.", "Add products", "products"],
@@ -292,12 +294,12 @@ class Component extends DCLogic {
     const done = DONE[ds].map((x, i) => !!x || (i === 5 && st.test) || (i === 6 && st.shared) || (i === 7 && st.gotApp));
     const nDone = done.filter(Boolean).length;
     const [a, b] = p.split;
-    const channels = [["Delivery", "#FF4A1C", a], ["Pickup", "#FFC52E", b], ["Dine-in", "#1F7A4D", 100 - a - b]].map(([label, color, pc]) => ({ label, color, pc: pc + "%", sub: `${Math.round((p.orders * pc) / 100)} orders · ${pc}%`, money: money((p.sales * pc) / 100) }));
+    const channels = [["Delivery", "#FF4A1C", a], ["Pickup", "#FFC52E", b], ["Dine-in", "#1F7A4D", 100 - a - b]].map(([label, color, pc]) => ({ label, color, pc: pc + "%", sub: `${Math.round((p.orders * pc) / 100)} orders · ${pc}%`, money: compactMoney((p.sales * pc) / 100) }));
     const paused = this.props.paused;
     const prog = (k) => ({ prog: true, progW: Math.min(100, (k / NEED) * 100) + "%", progLabel: `${k} of ${NEED} orders` });
 
-    const KD = [["Total sales", "banknote", "history", money(est ? p.sales : few ? FEW.sales : 0), "Your first sale shows here"], ["Orders", "receipt-text", "history", String(nOrders), "Waiting for your first order"],
-      ["Average order", "tag", "analysis", est ? money(p.avg) : few ? money(FEW.avg) : "—", "Shows after your first order"], ["Average prep time", "timer", "orders", est ? p.prep + " min" : few ? FEW.prep + " min" : "—", "Shows after your first order"],
+    const KD = [["Total sales", "banknote", "history", compactMoney(est ? p.sales : few ? FEW.sales : 0), "Your first sale shows here"], ["Orders", "receipt-text", "history", String(nOrders), "Waiting for your first order"],
+      ["Average order", "tag", "analysis", est ? compactMoney(p.avg) : few ? compactMoney(FEW.avg) : "—", "Shows after your first order"], ["Average prep time", "timer", "orders", est ? p.prep + " min" : few ? FEW.prep + " min" : "—", "Shows after your first order"],
       ["Menu views", "eye", "analysis", (est ? p.views : few ? FEW.views : 0).toLocaleString("en-US"), "Share your link to get views"]];
     const kpis = KD.map(([label, icon, to, value, emptyNote], i) => {
       const dv = p.d[i], good = i === 3 ? dv < 0 : dv > 0;
@@ -321,12 +323,21 @@ class Component extends DCLogic {
       return items;
     })();
 
-    const mtop = Array.isArray(p.top) ? p.top.map(([name, n]) => [name, n, 0]) : [];
-    const mview = Array.isArray(st.liveStats?.productInsights) ? st.liveStats.productInsights.map(x => [x.name, x.views, 0, x.pct]) : [];
+    const prodImgFor = (nm) => {
+      const target = String(nm || "").toLowerCase();
+      const pr = (st.liveProducts || []).find(x => {
+        const xn = typeof x.name === "object" ? (x.name.en || x.name.de || Object.values(x.name)[0] || "") : (x.name || "");
+        return String(xn).toLowerCase() === target;
+      });
+      const imgUrl = pr?.imageUrl || pr?.image || "";
+      return imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3";
+    };
+    const mtop = Array.isArray(p.top) ? p.top.map(([name, n]) => [name, n, prodImgFor(name)]) : [];
+    const mview = Array.isArray(st.liveStats?.productInsights) ? st.liveStats.productInsights.map(x => [x.name, x.views, prodImgFor(x.name), x.pct]) : [];
     const isTop = st.menuTab === "top";
     const menuReady = est || (few && !isTop);
-    const menuRows = !menuReady ? [] : isTop ? mtop.map(([name, n, ph], i) => ({ rank: i + 1, name, n, unit: "sold", sub: "", pos: (ph / 9) * 100 + "%" }))
-      : mview.map(([name, n, ph, c], i) => ({ rank: i + 1, name, n, unit: "views", sub: c ? c + "% ordered it" : "", pos: (ph / 9) * 100 + "%" }));
+    const menuRows = !menuReady ? [] : isTop ? mtop.map(([name, n, photo], i) => ({ rank: i + 1, name, n, unit: "sold", sub: "", photo }))
+      : mview.map(([name, n, photo, c], i) => ({ rank: i + 1, name, n, unit: "views", sub: c ? c + "% ordered it" : "", photo }));
     const [cTot, cRet] = p.cust;
     const storeName = window.__dlTenant?.name || window.__dlTenant?.restaurantName || "your store";
     const ownerFirst = window.__dlTenant?.ownerEmail ? window.__dlTenant.ownerEmail.split("@")[0] : (storeName || "Manager");
@@ -363,15 +374,15 @@ class Component extends DCLogic {
       kpiCols: mob ? "repeat(2,minmax(0,1fr))" : "repeat(auto-fit,minmax(min(170px,100%),1fr))", kpiGap: mob ? "12px" : "16px",
       kpis: kpis.map((k, i) => ({ ...k, span: mob && kpis.length % 2 && i === kpis.length - 1 ? "1 / -1" : "auto" })),
       goHours: go("hours"), goOrders: go("orders"), goHistory: go("history"), goAnalysis: go("analysis"), goCustomers: go("customers"), share, testOrder,
-      salesCaption: est ? p.label + " · " + money(p.sales) : few ? money(FEW.sales) + " so far" : "",
+      salesCaption: est ? p.label + " · " + compactMoney(p.sales) : few ? compactMoney(FEW.sales) + " so far" : "",
       chartReady: p.orders > 0,
       chartE: p.orders > 0 ? null : { icon: "chart-line", title: "Your first sale will show up here", sub: "Once orders come in, you'll see how sales move day by day.", cta: "Share your storefront", act: share },
       linePath: d, areaPath: d + ` L100,100 L0,100 Z`,
-      yTicks: [4, 3, 2, 1, 0].map(i => ({ f: (4 - i) / 4, label: (window.__dlCurrency || "€") + Math.round((max * i) / 4).toLocaleString("en-US") })),
+      yTicks: [4, 3, 2, 1, 0].map(i => ({ f: (4 - i) / 4, label: (window.__dlCurrency || "€") + compactNum((max * i) / 4) })),
       xTicks: p.x.map((label, i) => ({ label, f: i / (p.x.length - 1) })),
       hi, zones: p.pts.map((_, i) => ({ l: Math.max(0, xy[i][0] - zw / 2), w: i === 0 || i === n - 1 ? zw / 2 : zw, enter: () => st.hi !== i && this.setState({ hi: i }) })),
       clearHi: () => st.hi != null && this.setState({ hi: null }),
-      orderCountLabel: nOrders === 1 ? "1 order" : nOrders + " orders", salesShort: (window.__dlCurrency || "€") + Math.round(p.sales).toLocaleString("en-US"),
+      orderCountLabel: nOrders === 1 ? "1 order" : nOrders + " orders", salesShort: compactMoney(p.sales),
       splitReady: p.orders > 0, splitE: p.orders > 0 ? null : { title: "No orders yet", sub: "You'll see how customers like to order: delivery, pickup or dine-in." },
       donut: `conic-gradient(#FF4A1C 0 ${a}%, #FFC52E ${a}% ${a + b}%, #1F7A4D ${a + b}% 100%)`, channels,
       chTip: st.ch ? { ...channels[st.ch.i], x: st.ch.x, y: st.ch.y } : null,

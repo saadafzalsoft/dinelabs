@@ -42,7 +42,7 @@
             <span style="width:48px;height:48px;border-radius:10px;background:{{ p.photo }};display:grid;place-items:center;color:#5A5A57"><i class="icon-{{ p.icon }}" style="font-size:20px"></i></span>
             <button onClick="{{ p.edit }}" style="border:0;background:none;padding:0;text-align:start;cursor:pointer;min-width:0">
               <span style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><b style="font-size:14px;font-weight:600;white-space:{{ nameWrap }}">{{ p.name }}</b><sc-for list="{{ p.tags }}" as="t" hint-placeholder-count="1"><span style="height:22px;padding:0 8px;border-radius:99px;background:#F4F4F3;font-size:12px;color:#14110F;display:grid;place-items:center">{{ t }}</span></sc-for><sc-if value="{{ p.out }}"><span style="height:22px;padding:0 8px;border-radius:99px;background:#FFF0C2;font-size:12px;font-weight:600;color:#7A5300;display:grid;place-items:center;white-space:nowrap">Out of stock</span></sc-if><sc-if value="{{ p.hidden }}"><span style="height:22px;padding:0 8px;border-radius:99px;background:#F4F4F3;font-size:12px;font-weight:600;color:#5A5A57;display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><i class="icon-eye-off" style="font-size:12px"></i>Hidden on Free</span></sc-if></span>
-              <sc-if value="{{ p.ar }}"><span dir="rtl" style="display:block;font-family:'Alexandria',sans-serif;font-size:13px;line-height:1.7;color:#5A5A57;margin-top:1px;padding-bottom:1px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.ar }}</span></sc-if>
+              <sc-if value="{{ p.ar }}"><span style="display:block;font-family:'Alexandria',sans-serif;font-size:12px;line-height:1.45;color:#5A5A57;margin-top:2px;text-align:left;unicode-bidi:plaintext;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.ar }}</span></sc-if>
               <sc-if value="{{ p.arMissing }}"><span style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;background:#FFF0C2;color:#7A5300;font-size:12px;font-weight:600">Arabic missing</span></sc-if>
             </button>
             <sc-if value="{{ desktop }}"><span onMouseEnter="{{ p.addonEnter }}" onMouseLeave="{{ addonLeave }}" style="position:relative;justify-self:start;font-size:13px;color:{{ p.addonInk }};text-decoration:{{ p.addonDeco }};text-underline-offset:3px;text-decoration-color:#DADAD7;cursor:{{ p.addonCursor }}">{{ p.addons }}
@@ -50,14 +50,12 @@
                 <sc-for list="{{ p.addonList }}" as="a" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px"><span style="flex:1;font-size:13px;font-weight:600;color:#14110F">{{ a.name }}</span><span style="font-size:12px;color:#5A5A57;white-space:nowrap">{{ a.rule }}</span></span></sc-for>
               </span></sc-if>
             </span></sc-if>
-            <b style="font-size:14px;font-weight:600">{{ p.price }}</b>
+            <b style="font-size:14px;font-weight:600;white-space:nowrap">{{ p.price }}</b>
             <button onClick="{{ p.toggleAvail }}" aria-label="Available" style="width:44px;height:26px;border-radius:99px;border:0;padding:2px;cursor:pointer;background:{{ p.swBg }};display:flex;justify-content:{{ p.swJustify }};transition:background .2s"><span style="width:22px;height:22px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></button>
             <span style="position:relative">
               <button onClick="{{ p.menu }}" style="width:32px;height:32px;border-radius:10px;border:0;background:none;cursor:pointer;display:grid;place-items:center" style-hover="background:#F4F4F3"><i class="icon-ellipsis" style="font-size:18px"></i></button>
               <sc-if value="{{ p.menuOpen }}"><div style="position:absolute;inset-inline-end:0;top:36px;z-index:20;width:180px;background:#fff;border:1px solid #EAEAE8;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column">
                 <button onClick="{{ p.edit }}" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border:0;background:none;border-radius:10px;cursor:pointer;font-size:13px;text-align:start" style-hover="background:#F4F4F3"><i class="icon-pencil" style="font-size:15px"></i>Edit</button>
-                <button onClick="{{ p.up }}" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border:0;background:none;border-radius:10px;cursor:pointer;font-size:13px;text-align:start" style-hover="background:#F4F4F3"><i class="icon-arrow-up" style="font-size:15px"></i>Move up</button>
-                <button onClick="{{ p.down }}" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border:0;background:none;border-radius:10px;cursor:pointer;font-size:13px;text-align:start" style-hover="background:#F4F4F3"><i class="icon-arrow-down" style="font-size:15px"></i>Move down</button>
                 <button onClick="{{ p.del }}" style="display:flex;gap:10px;align-items:center;padding:9px 10px;border:0;background:none;border-radius:10px;cursor:pointer;font-size:13px;color:#C2300B;text-align:start" style-hover="background:#FFE6DE"><i class="icon-trash-2" style="font-size:15px"></i>Delete</button>
               </div></sc-if>
             </span>
@@ -69,7 +67,7 @@
   </section>
 </div>
 
-<sc-if value="{{ hasSel }}">
+    <sc-if value="{{ hasSel }}">
   <div role="toolbar" aria-label="Bulk actions" style="position:fixed;z-index:60;bottom:{{ barBottom }};left:{{ barLeft }};transform:translateX(-50%);max-width:calc(100vw - 24px);display:flex;align-items:center;gap:4px;padding-block:6px 6px;padding-inline:16px 6px;background:#fff;border:1px solid #EAEAE8;border-radius:14px;box-shadow:0 1px 2px rgba(20,17,15,.06),0 8px 24px rgba(20,17,15,.10);animation:fadein .16s both">
     <b style="font-size:14px;font-weight:600;white-space:nowrap;margin-inline-end:8px">{{ selCount }} selected</b>
     <span style="width:1px;height:24px;background:#EAEAE8;margin-inline-end:4px"></span>
@@ -77,6 +75,19 @@
     <button onClick="{{ bulkIn }}" style="height:36px;padding:0 12px;border:0;border-radius:12px;background:none;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap" style-hover="background:#F4F4F3"><i class="icon-circle-check" style="font-size:16px"></i>{{ inLabel }}</button>
     <button onClick="{{ bulkDel }}" style="height:36px;padding:0 12px;border:0;border-radius:12px;background:none;color:#C2300B;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap" style-hover="background:#FFE6DE"><i class="icon-trash-2" style="font-size:16px"></i>Delete</button>
     <button onClick="{{ clearSel }}" aria-label="Clear selection" style="width:36px;height:36px;border:0;border-radius:12px;background:none;cursor:pointer;display:grid;place-items:center;color:#5A5A57" style-hover="background:#F4F4F3"><i class="icon-x" style="font-size:16px"></i></button>
+  </div>
+</sc-if>
+
+<sc-if value="{{ delModal }}">
+  <div onClick="{{ closeDel }}" style="position:fixed;inset:0;z-index:85;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
+    <div onClick="{{ stop }}" role="dialog" aria-modal="true" style="width:100%;max-width:420px;background:#fff;border-radius:{{ ui.radius }};padding:24px;display:flex;flex-direction:column;gap:12px;animation:{{ ui.anim }}">
+      <b style="font-size:18px;font-weight:600">{{ delModal.title }}</b>
+      <span style="font-size:14px;color:#5A5A57;line-height:1.5;text-wrap:pretty">{{ delModal.body }}</span>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+        <button onClick="{{ closeDel }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Cancel</button>
+        <button onClick="{{ confirmDel }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Delete</button>
+      </div>
+    </div>
   </div>
 </sc-if>
 
@@ -272,8 +283,8 @@ class Component extends DCLogic {
           toggleSel: () => this.setState(s => ({ sel: sel ? s.sel.filter(x => x !== p.id) : [...s.sel, p.id] })),
           toggleAvail: () => { this.upd(p.id, x => ({ ...x, on: !x.on })); this.t(p.on ? `${p.name} is out of stock` : `${p.name} is back in stock`); },
           menu: () => this.setState(s => ({ menu: s.menu === p.id + c ? null : p.id + c })), menuOpen: st.menu === p.id + c,
-          edit: () => this.setState({ menu: null, ed: { ...p, isNew: false } }), up: () => this.move(p.id, -1), down: () => this.move(p.id, 1),
-          del: () => { this.setState(s => ({ items: s.items.filter(x => x.id !== p.id), menu: null })); this.t(`${p.name} deleted`); } };
+          edit: () => this.setState({ menu: null, ed: { ...p, isNew: false } }),
+          del: () => this.setState({ menu: null, delTarget: { id: p.id, name: p.name } }) };
       });
       return { name: c, featured: c === "Popular", n: rows.length, rows };
     }).filter(g => g.rows.length);
@@ -283,7 +294,16 @@ class Component extends DCLogic {
       title: e.isNew ? "Add product" : "Edit product", name: e.name, ar: e.ar, price: String(e.price), photo: photo(e), iconOp: e.photo ? 0 : 1, hasPhoto: !!e.photo, uploadLabel: e.photo ? "Replace photo" : "Upload photo",
       removePhoto: () => { const prev = e.photo; setEd({ photo: 0 }); this.t("Photo removed"); }, upload: () => { if (!e.photo) setEd({ photo: 1 + (e.id % 9) }); },
       onName: (ev) => setEd({ name: ev.target.value }), onAr: (ev) => setEd({ ar: ev.target.value }), onPrice: (ev) => setEd({ price: ev.target.value }),
-      translate: () => { setEd({ ar: e.ar || "ترجمة تلقائية" }); this.t("Translated. Check it before you save."); },
+      translate: async () => {
+        if (!e.name) return this.t("Enter a product name first");
+        this.t("Translating…");
+        try {
+          const r = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: e.name, targetLang: 'ar' }) });
+          const d = await r.json();
+          if (r.ok && d.translated) { setEd({ ar: d.translated }); this.t("Translated. Check it before you save."); }
+          else this.t("Could not translate");
+        } catch (err) { this.t("Could not translate"); }
+      },
       cats: CL.map(c => ({ name: c, on: e.cats.includes(c), toggle: () => setEd({ cats: e.cats.includes(c) ? e.cats.filter(x => x !== c) : [...e.cats, c] }) })),
       groups: GROUPS.map(([name, rule], i) => ({ name, rule, on: e.groups.includes(i), toggle: () => setEd({ groups: e.groups.includes(i) ? e.groups.filter(x => x !== i) : [...e.groups, i] }) })),
       labels: LABELS.map(([name, icon]) => { const on = e.tags.includes(name); return { name, icon, bg: on ? "#14110F" : "#fff", color: on ? "#fff" : "#14110F", border: on ? "#14110F" : "#DADAD7", toggle: () => setEd({ tags: on ? e.tags.filter(x => x !== name) : [...e.tags, name] }) }; }),
@@ -292,7 +312,7 @@ class Component extends DCLogic {
         this.setState(s => ({ ed: null, items: e.isNew ? [...s.items, item] : s.items.map(p => p.id === e.id ? item : p) })); this.t(`${e.name || "Product"} saved`); },
     } : null;
     return {
-      ui: UI(this.props.mobile), mobile: !!this.props.mobile, desktop: !this.props.mobile, pcols: this.props.mobile ? "22px 48px minmax(0,1fr) auto 44px 32px" : "20px 20px 48px minmax(min(160px,100%),1fr) minmax(0,120px) 64px 48px 32px", headDisp: this.props.mobile ? "none" : "grid", rowPad: this.props.mobile ? "12px" : "10px 16px", nameWrap: this.props.mobile ? "normal" : "nowrap", actW: this.props.mobile ? "100%" : "auto",
+      ui: UI(this.props.mobile), mobile: !!this.props.mobile, desktop: !this.props.mobile, pcols: this.props.mobile ? "22px 48px minmax(0,1fr) auto 44px 32px" : "20px 20px 48px minmax(min(160px,100%),1fr) minmax(0,120px) auto 48px 32px", headDisp: this.props.mobile ? "none" : "grid", rowPad: this.props.mobile ? "12px" : "10px 16px", nameWrap: this.props.mobile ? "normal" : "nowrap", actW: this.props.mobile ? "100%" : "auto",
       showTip: st.tip, hideTip: () => this.setState({ tip: false }),
       q: st.q, onQ: (ev) => this.setState({ q: ev.target.value }), cat: st.cat, onCat: (ev) => this.setState({ cat: ev.target.value }), avail: st.avail, onAvail: (ev) => this.setState({ avail: ev.target.value }),
       catOpts: CL, catDd: ["all=All categories", ...CL].join("|"),
@@ -308,11 +328,54 @@ class Component extends DCLogic {
       hasSel: st.sel.length > 0, clearSel: () => this.setState({ sel: [], bulk: "" }),
       barLeft: this.props.mobile ? "50%" : (this.props.rtl ? "calc(50% - 116px)" : "calc(50% + 116px)"), barBottom: this.props.mobile ? "calc(76px + env(safe-area-inset-bottom))" : "24px",
       outLabel: this.props.mobile ? "Out" : "Mark out of stock", inLabel: this.props.mobile ? "In" : "Mark in stock",
-      bulkOut: () => this.doBulk("out"), bulkIn: () => this.doBulk("in"), bulkDel: () => this.doBulk("delete"),
+      delModal: st.delTarget ? {
+        title: st.delTarget.bulk ? `Delete ${st.sel.length} product${st.sel.length > 1 ? "s" : ""}?` : `Delete ${st.delTarget.name}?`,
+        body: st.delTarget.bulk ? "These products will be removed from your menu. This can't be undone." : "This product will be removed from your menu. This can't be undone."
+      } : null,
+      closeDel: () => this.setState({ delTarget: null }),
+      confirmDel: async () => {
+        const dt = st.delTarget;
+        if (!dt) return;
+        this.setState({ delTarget: null });
+        if (dt.bulk) {
+          const ids = [...st.sel];
+          fetch('/api/products', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isBulkAction: true, productIds: ids }) }).catch(() => {});
+          this.doBulk("delete");
+        } else {
+          fetch('/api/products', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: dt.id }) }).catch(() => {});
+          this.setState(s => ({ items: s.items.filter(x => x.id !== dt.id) }));
+          this.t(`${dt.name} deleted`);
+        }
+      },
+      bulkOut: () => this.doBulk("out"), bulkIn: () => this.doBulk("in"), bulkDel: () => this.setState({ delTarget: { bulk: true } }),
       applyBulk: () => { if (!st.bulk || !st.sel.length) return; const n = st.sel.length;
         this.setState(s => ({ items: s.bulk === "delete" ? s.items.filter(p => !s.sel.includes(p.id)) : s.items.map(p => s.sel.includes(p.id) ? { ...p, on: s.bulk === "in" } : p), sel: [], bulk: "" }));
         this.t(`${n} product${n > 1 ? "s" : ""} updated`); },
-      translateAll: () => { this.setState(s => ({ items: s.items.map(p => p.ar ? p : { ...p, ar: p.name === "Margherita" ? "مارغريتا" : "مياه" }) })); this.t("Arabic names added. Check them in each product."); },
+      translateAll: async () => {
+        const targets = st.items.filter(p => !p.ar && !p.gen);
+        const list = targets.length ? targets : st.items.filter(p => !p.gen);
+        if (!list.length) return this.t("No products to translate");
+        this.t(`Translating ${list.length} product${list.length > 1 ? "s" : ""}…`);
+        let done = 0;
+        const updates = {};
+        for (const p of list) {
+          try {
+            const r = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: p.name, targetLang: 'ar' }) });
+            const d = await r.json();
+            if (r.ok && d.translated) {
+              updates[p.id] = d.translated;
+              done++;
+              fetch('/api/products', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, name: { en: p.name, ar: d.translated }, lang: 'ar' }) }).catch(() => {});
+            }
+          } catch (e) {}
+        }
+        if (done > 0) {
+          this.setState(s => ({ items: s.items.map(p => updates[p.id] ? { ...p, ar: updates[p.id] } : p) }));
+          this.t(`Translated ${done} product${done > 1 ? "s" : ""} to Arabic`);
+        } else {
+          this.t("Could not translate products right now");
+        }
+      },
       limOpen: !!st.lim, closeLim: () => this.setState({ lim: false }), limSales: () => { this.setState({ lim: false }); window.open("https://wa.me/96171407202", "_blank"); },
       addProduct: () => (this.props.plan === "free" || this.props.plan === "suspended") && st.items.length >= 50 ? this.setState({ lim: true }) : this.setState({ ed: { id: Date.now(), name: "", ar: "", cats: ["Pizzas"], price: "", tags: [], on: true, photo: 0, icon: "image", groups: [], isNew: true } }),
       ed, closeEd: () => this.setState({ ed: null }), stop: (ev) => ev.stopPropagation(),

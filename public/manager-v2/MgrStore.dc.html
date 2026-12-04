@@ -32,6 +32,7 @@
         <sc-if value="{{ hasMapCoords }}"><iframe src="{{ mapEmbedUrl }}" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></sc-if>
         <sc-if value="{{ noLoc }}"><div style="position:absolute;inset:0;z-index:4;background:rgba(250,250,250,.82);backdrop-filter:blur(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px;pointer-events:none"><span style="width:40px;height:40px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(20,17,15,.12);display:grid;place-items:center"><i class="icon-map-pin-plus" style="font-size:19px"></i></span><b style="font-size:14px;font-weight:600">Paste your Google Maps link</b><span style="font-size:12px;color:#5A5A57;max-width:220px">Your pin shows here, then you can fine-tune it.</span></div></sc-if><span style="position:absolute;left:{{ pinX }}%;top:{{ pinY }}%;width:14px;height:6px;margin-block:-3px 0;margin-inline:-7px 0;border-radius:50%;background:rgba(20,17,15,.3);filter:blur(1px);transform:scale({{ pinShadow }});transition:transform .18s"></span>
         <span style="position:absolute;left:{{ pinX }}%;top:{{ pinY }}%;transform:translate(-50%,calc(-100% - 6px - {{ pinLift }}px));transition:transform .18s cubic-bezier(.32,.72,0,1);pointer-events:none"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:99px 99px 99px 0;rotate:-45deg;background:#FF4A1C;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.25)"><span style="width:13px;height:13px;border-radius:99px;background:#fff"></span></span></span>
+        <sc-if value="{{ hasMapCoords }}"><div onPointerDown="{{ stopPin }}" style="position:absolute;top:12px;inset-inline-end:12px;z-index:6;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(20,17,15,.15);border:1px solid #EAEAE8"><button type="button" onClick="{{ zoomIn }}" aria-label="Zoom in" style="width:34px;height:34px;border:0;border-bottom:1px solid #EAEAE8;background:#fff;font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center;color:#14110F" style-hover="background:#F4F4F3">+</button><button type="button" onClick="{{ zoomOut }}" aria-label="Zoom out" style="width:34px;height:34px;border:0;background:#fff;font-size:18px;font-weight:600;cursor:pointer;display:grid;place-items:center;color:#14110F" style-hover="background:#F4F4F3">−</button></div></sc-if>
         <span style="position:absolute;inset-inline-start:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(20,17,15,.15);font-size:12px;font-weight:600;pointer-events:none"><i class="icon-hand" style="font-size:14px"></i>{{ pinHint }}</span>
         <sc-if value="{{ pinDirty }}"><div onPointerDown="{{ stopPin }}" style="position:absolute;inset-inline-end:12px;bottom:12px;display:flex;gap:6px;animation:rise .2s cubic-bezier(.22,1,.36,1) both"><button onClick="{{ pinCancel }}" style="height:36px;padding:0 14px;border-radius:99px;border:0;background:#fff;box-shadow:0 1px 3px rgba(20,17,15,.15);font-size:13px;font-weight:600;cursor:pointer">Cancel</button><button onClick="{{ pinSave }}" style="height:36px;padding:0 16px;border-radius:99px;border:0;background:#14110F;color:#fff;box-shadow:0 1px 3px rgba(20,17,15,.2);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><i class="icon-check" style="font-size:14px"></i>Save pin</button></div></sc-if>
       </div>
@@ -120,12 +121,42 @@ const CUR_OLD = { "Lebanon": ["US dollar (USD)", "Lebanese pound (LBP)"], "Unite
 class Component extends DCLogic {
   locOk() { const v = this.state.mapLink || ""; return /^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)/i.test(v.trim()); }
   pinAt(e) { const r = e.currentTarget.getBoundingClientRect(); const c = v => Math.max(4, Math.min(96, v)); this.setState({ pin: [c(((e.clientX - r.left) / r.width) * 100), c(((e.clientY - r.top) / r.height) * 100)] }); }
-  state = { lang: 0, email: true, card: true, cash: true, tips: true, storeName: "", phone: "", address: "", slug: "", instagram: "", facebook: "", tiktok: "", youtube: "", mapLink: "", pinSaved: null, lat: null, lng: null };
+  state = { lang: 0, email: true, card: true, cash: true, tips: true, storeName: "", phone: "", address: "", slug: "", instagram: "", facebook: "", tiktok: "", youtube: "", mapLink: "", pinSaved: null, lat: null, lng: null, mapZoom: 0, mainLang: "English", extraLangs: ["Arabic"], mgrLang: "English" };
+  langName(codeOrName) {
+    const L = window.DL_LANGS || [];
+    const hit = L.find(l => l.code === codeOrName || l.name === codeOrName);
+    return hit ? hit.name : codeOrName;
+  }
+  langCode(nameOrCode) {
+    const L = window.DL_LANGS || [];
+    const hit = L.find(l => l.name === nameOrCode || l.code === nameOrCode);
+    return hit ? hit.code : String(nameOrCode || 'en').toLowerCase().slice(0, 2);
+  }
+  saveLanguages(mainLang, extraLangs, mgrLang) {
+    const defCode = this.langCode(mainLang);
+    const langs = [defCode, ...extraLangs.map(x => this.langCode(x))].filter((v, i, a) => v && a.indexOf(v) === i);
+    const mgrCode = this.langCode(mgrLang);
+    fetch('/api/tenant/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ defaultLanguage: defCode, languages: langs, managerLanguage: mgrCode })
+    }).then(r => {
+      if (r.ok && window.__dlTenant) {
+        window.__dlTenant.defaultLanguage = defCode;
+        window.__dlTenant.languages = langs;
+        window.__dlTenant.managerLanguage = mgrCode;
+      }
+    }).catch(() => {});
+  }
   componentDidMount() {
     fetch('/api/tenant/settings').then(r => r.ok ? r.json() : null).then(raw => {
       if (!raw) return;
       const curr = raw.baseCurrency || raw.currency || "EUR";
       const mapUrl = raw.googleMapsLink || raw.mapLink || "";
+      const mainLang = this.langName(raw.defaultLanguage || "en");
+      const rawLangs = Array.isArray(raw.languages) ? raw.languages.map(c => this.langName(c)) : [];
+      const extraLangs = rawLangs.filter(n => n && n !== mainLang);
+      const mgrLang = raw.managerLanguage ? this.langName(raw.managerLanguage) : (this.props.lang === "ar" ? "Arabic" : "English");
       this.setState({
         storeName: raw.name || raw.restaurantName || "",
         phone: raw.whatsappNumber || raw.phoneNumber || raw.phone || "",
@@ -144,6 +175,9 @@ class Component extends DCLogic {
         facebook: raw.facebook || "",
         tiktok: raw.tiktok || "",
         youtube: raw.youtube || "",
+        mainLang,
+        extraLangs,
+        mgrLang,
       });
       if (mapUrl && (typeof raw.lat !== 'number' || typeof raw.lng !== 'number')) {
         this.resolveMapLink(mapUrl, false);
@@ -193,6 +227,9 @@ class Component extends DCLogic {
             facebook: st.facebook,
             tiktok: st.tiktok,
             youtube: st.youtube,
+            defaultLanguage: this.langCode(st.mainLang || "English"),
+            languages: [this.langCode(st.mainLang || "English"), ...(st.extraLangs || []).map(x => this.langCode(x))].filter((v, i, a) => v && a.indexOf(v) === i),
+            managerLanguage: this.langCode(st.mgrLang || "English"),
           })
         }).then(r => {
           this.t(r.ok ? "Store profile saved" : "Could not save store profile");
@@ -211,22 +248,24 @@ class Component extends DCLogic {
       talk: () => this.t("Opening WhatsApp with Dinelabs sales"),
       goBranding: (e) => { e.preventDefault(); this.props.go && this.props.go("branding"); },
       ...(() => { const L = window.DL_LANGS || [{ name: "English", native: "English", value: "English", label: "English" }, { name: "Arabic", native: "العربية", value: "Arabic", label: "Arabic" }];
-        const main = st.mainLang || "English", extra = st.extraLangs || ["Arabic"], free = ["free", "suspended"].includes(this.props.plan), room = free ? Math.max(0, 1 - extra.length) : 99;
-        const mgr = this.props.lang === "ar" ? "Arabic" : (st.mgrLang && st.mgrLang !== "Arabic" ? st.mgrLang : "English");
+        const main = st.mainLang || "English", extra = st.extraLangs || [], free = ["free", "suspended"].includes(this.props.plan), room = free ? Math.max(0, 1 - extra.length) : 99;
+        const mgr = st.mgrLang || (this.props.lang === "ar" ? "Arabic" : "English");
         return { langOpts: L.map(l => ({ value: l.name, label: l.name, meta: l.native })), mainLang: main,
-          setMainLang: (e) => { const v = e.target.value; this.setState({ mainLang: v, extraLangs: extra.filter(x => x !== v) }); },
-          extraLangs: extra.map(n => ({ name: n, native: (L.find(l => l.name === n) || {}).native || "", remove: () => this.setState({ extraLangs: extra.filter(x => x !== n) }) })),
+          setMainLang: (e) => { const v = e.target.value; const nextExtra = extra.filter(x => x !== v); this.setState({ mainLang: v, extraLangs: nextExtra }); this.saveLanguages(v, nextExtra, mgr); this.t("Main language saved"); },
+          extraLangs: extra.map(n => ({ name: n, native: (L.find(l => l.name === n) || {}).native || "", remove: () => { const nextExtra = extra.filter(x => x !== n); this.setState({ extraLangs: nextExtra }); this.saveLanguages(main, nextExtra, mgr); this.t(n + " removed"); } })),
           canAddLang: room > 0, addLangOpts: L.filter(l => l.name !== main && !extra.includes(l.name)).map(l => ({ value: l.name, label: l.name, meta: l.native })),
-          addLang: (e) => { const v = e.target.value; if (v) { this.setState({ extraLangs: [...extra, v] }); this.t(v + " added. Your menu is being translated."); } },
+          addLang: (e) => { const v = e.target.value; if (v && !extra.includes(v)) { const nextExtra = [...extra, v]; this.setState({ extraLangs: nextExtra }); this.saveLanguages(main, nextExtra, mgr); this.t(v + " added and saved."); } },
           langNote: free && room === 0 ? "Free shows your menu in 2 languages. Talk to sales to add more." : "We translate your menu automatically. You can edit any translation in Products.",
-          mgrLang: mgr, setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); if (v !== "Arabic" && v !== "English") this.t("Manager is now in " + v); } }; })(),
+          mgrLang: mgr, setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.saveLanguages(main, extra, v); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); if (v !== "Arabic" && v !== "English") this.t("Manager is now in " + v); } }; })(),
       ...(() => { const ctry = st.country || "Lebanon", opts = ((window.DL_CURRENCY || {})[ctry] || [["USD", "US dollar"]]).map(([c, n]) => n + " (" + c + ")"), cur = opts.includes(st.currency) ? st.currency : opts[0];
         return { country: ctry, setCountry: (e) => { const v = e && e.target ? e.target.value : e; this.setState({ country: v, currency: null }); },
           currencies: opts.map(o => ({ value: o, label: o })), currency: cur, setCurrency: (e) => this.setState({ currency: e && e.target ? e.target.value : e }),
           curNote: opts.length > 1 ? `Prices show in this currency. ${ctry} supports ${opts.length} options.` : `Set by your country, ${ctry}.` }; })(),
       mapLink: st.mapLink ?? "",
       hasMapCoords: typeof st.lat === 'number' && typeof st.lng === 'number',
-      mapEmbedUrl: typeof st.lat === 'number' && typeof st.lng === 'number' ? `https://www.openstreetmap.org/export/embed.html?bbox=${(st.lng - 0.005).toFixed(6)}%2C${(st.lat - 0.005).toFixed(6)}%2C${(st.lng + 0.005).toFixed(6)}%2C${(st.lat + 0.005).toFixed(6)}&layer=mapnik` : "",
+      zoomIn: (e) => { e && e.stopPropagation(); this.setState(s => ({ mapZoom: Math.min(4, (s.mapZoom || 0) + 1) })); },
+      zoomOut: (e) => { e && e.stopPropagation(); this.setState(s => ({ mapZoom: Math.max(-4, (s.mapZoom || 0) - 1) })); },
+      mapEmbedUrl: (() => { if (typeof st.lat !== 'number' || typeof st.lng !== 'number') return ""; const d = 0.005 * Math.pow(1.6, -(st.mapZoom || 0)); return `https://www.openstreetmap.org/export/embed.html?bbox=${(st.lng - d).toFixed(6)}%2C${(st.lat - d).toFixed(6)}%2C${(st.lng + d).toFixed(6)}%2C${(st.lat + d).toFixed(6)}&layer=mapnik`; })(),
       onMapLink: (e) => { const v = e.target.value; this.setState({ mapLink: v }); const ok = /^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)/i.test(v.trim()); if (ok) { this.resolveMapLink(v.trim(), true); if (this.props.onLocation) this.props.onLocation(true); } },
       noLoc: !this.locOk(), linkIc: this.locOk() ? "#FF4A1C" : "#5A5A57",
       linkErr: (st.mapLink || "").trim() && !this.locOk() ? "That doesn't look like a Google Maps link. " : "",
