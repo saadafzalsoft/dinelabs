@@ -57,6 +57,7 @@ export async function GET(request) {
     if (!tenant) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
+    delete tenant.managerPasswordPlain;
 
     // Lookup tenant's tier configuration to provide mode/channel capabilities
     let tier = null;
@@ -130,6 +131,7 @@ export async function PUT(request) {
     if (!tenant) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
+    delete tenant.managerPasswordPlain;
 
     // Lookup tier caps
     let tier = null;
