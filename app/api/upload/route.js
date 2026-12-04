@@ -4,6 +4,7 @@ import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
+  'image/jpg',
   'image/png',
   'image/webp',
   'image/svg+xml',
@@ -49,7 +50,7 @@ export async function POST(request) {
     const ext = (originalName.split('.').pop() || '').toLowerCase();
 
     // SECURITY: Whitelist MIME type & file extension against executable scripts (.php, .exe, .sh)
-    if (!ALLOWED_MIME_TYPES.has(mimeType) || !ALLOWED_EXTENSIONS.has(ext)) {
+    if ((mimeType && !ALLOWED_MIME_TYPES.has(mimeType)) || !ALLOWED_EXTENSIONS.has(ext)) {
       return NextResponse.json(
         { error: 'Invalid file type. Only JPG, PNG, WEBP, and SVG images are allowed.' },
         { status: 400, headers: rlHeaders }
