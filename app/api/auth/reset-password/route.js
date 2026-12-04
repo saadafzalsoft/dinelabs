@@ -23,7 +23,7 @@ export async function POST(request) {
     }
 
     // Action 1: Send reset code
-    if (action === 'send_code') {
+    if (action === 'send_code' || action === 'request') {
       const generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
@@ -70,7 +70,7 @@ export async function POST(request) {
     }
 
     // Action 3: Set new password
-    if (action === 'set_password') {
+    if (action === 'set_password' || action === 'confirm') {
       const cached = resetCodeCache.get(normEmail);
       if (!cached || cached.expiresAt < Date.now()) {
         return NextResponse.json({ error: 'Session expired. Please request a new verification code.' }, { status: 400 });
