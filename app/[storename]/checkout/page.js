@@ -7,6 +7,7 @@ import Link from 'next/link';
 import SearchSelect from '../../components/SearchSelect';
 import { checkIfStoreOpen } from '../../../lib/timezone';
 import { getThemeCss } from '../../../lib/theme';
+import { PHONE_CODES } from '../../../lib/constants';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -583,11 +584,7 @@ export default function CheckoutPage() {
                       <SearchSelect
                         value={countryCode}
                         onChange={setCountryCode}
-                        options={[
-                          { value: '+961', label: 'LB +961' },
-                          { value: '+1', label: 'US +1' },
-                          { value: '+971', label: 'AE +971' }
-                        ]}
+                        options={PHONE_CODES}
                         style={{ width: '110px', flexShrink: 0 }}
                       />
                       <input 
@@ -842,11 +839,7 @@ export default function CheckoutPage() {
                       <SearchSelect
                         value={countryCode}
                         onChange={setCountryCode}
-                        options={[
-                          { value: '+961', label: 'LB +961' },
-                          { value: '+1', label: 'US +1' },
-                          { value: '+971', label: 'AE +971' }
-                        ]}
+                        options={PHONE_CODES}
                         style={{ width: '110px', flexShrink: 0 }}
                       />
                       <input 
