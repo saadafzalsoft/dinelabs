@@ -2,8 +2,36 @@ import { NextResponse } from 'next/server';
 import { COUNTRY_BY_CODE, COUNTRY_TO_CURRENCY } from '@/lib/countries-data';
 import { getCountryTimezone } from '@/lib/timezone';
 
+function extractClientIp(headers) {
+  const candidates = [
+    headers.get('cf-connecting-ip'),
+    headers.get('x-real-ip'),
+    headers.get('x-forwarded-for')?.split(',')[0],
+  ];
+  for (const raw of candidates) {
+    const ip = (raw || '').trim().replace(/^::ffff:/i, '');
+    if (!ip) continue;
+    // Skip loopback and private RFC1918/ULA addresses
+    if (
+      ip === '127.0.0.1' ||
+      ip === '::1' ||
+      ip.startsWith('10.') ||
+      ip.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
+      ip.toLowerCase().startsWith('fc') ||
+      ip.toLowerCase().startsWith('fd') ||
+      ip.toLowerCase().startsWith('fe80')
+    ) {
+      continue;
+    }
+    return ip;
+  }
+  return null;
+}
+
 export async function GET(request) {
   const headers = request.headers;
+  let source = null;
   let detected = (
     headers.get('cf-ipcountry') ||
     headers.get('x-vercel-ip-country') ||
@@ -13,33 +41,67 @@ export async function GET(request) {
     ''
   ).trim().toUpperCase();
 
-  // Fallback to Accept-Language region subtag (e.g. en-LB -> LB) if no CDN geo header
-  if (!detected || !COUNTRY_TO_CURRENCY[detected]) {
-    const acceptLang = headers.get('accept-language') || '';
-    const langMatch = acceptLang.match(/\b[a-z]{2,3}-([A-Z]{2})\b/);
-    if (langMatch && COUNTRY_TO_CURRENCY[langMatch[1].toUpperCase()]) {
-      detected = langMatch[1].toUpperCase();
-    }
-  }
-
-  const region = (
+  let region = (
     headers.get('x-vercel-ip-country-region') ||
     headers.get('cf-region') ||
     headers.get('cf-region-code') ||
     ''
   ).trim();
 
-  const city = (
+  let city = (
     headers.get('x-vercel-ip-city') ||
     headers.get('cf-ipcity') ||
     ''
   ).trim();
 
-  const headerTz = (
+  let headerTz = (
     headers.get('x-vercel-ip-timezone') ||
     headers.get('cf-timezone') ||
     ''
   ).trim();
+
+  if (detected && COUNTRY_TO_CURRENCY[detected]) {
+    source = 'header';
+  } else {
+    detected = '';
+    const clientIp = extractClientIp(headers);
+    if (clientIp) {
+      try {
+        const res = await fetch(`https://api.country.is/${encodeURIComponent(clientIp)}`, {
+          signal: AbortSignal.timeout(1500),
+          headers: { Accept: 'application/json' },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const code = (data?.country || '').trim().toUpperCase();
+          if (code && COUNTRY_TO_CURRENCY[code]) {
+            detected = code;
+            source = 'ip';
+          }
+        }
+      } catch (_) {}
+
+      if (!detected) {
+        try {
+          const res2 = await fetch(`https://ipwho.is/${encodeURIComponent(clientIp)}`, {
+            signal: AbortSignal.timeout(1500),
+            headers: { Accept: 'application/json' },
+          });
+          if (res2.ok) {
+            const d2 = await res2.json();
+            const code = (d2?.country_code || '').trim().toUpperCase();
+            if (d2?.success !== false && code && COUNTRY_TO_CURRENCY[code]) {
+              detected = code;
+              source = 'ip';
+              if (!region && d2.region) region = String(d2.region).trim();
+              if (!city && d2.city) city = String(d2.city).trim();
+              if (!headerTz && d2.timezone?.id) headerTz = String(d2.timezone.id).trim();
+            }
+          }
+        } catch (_) {}
+      }
+    }
+  }
 
   if (detected && COUNTRY_TO_CURRENCY[detected]) {
     const countryEntry = COUNTRY_BY_CODE[detected];
@@ -51,6 +113,7 @@ export async function GET(request) {
       region: region || null,
       city: city || null,
       timezone: headerTz || (countryName ? getCountryTimezone(countryName) : null),
+      source,
     });
   }
 
@@ -61,6 +124,7 @@ export async function GET(request) {
     region: region || null,
     city: city || null,
     timezone: headerTz || null,
+    source: null,
   });
 }
 
