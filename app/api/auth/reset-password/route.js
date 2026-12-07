@@ -62,7 +62,7 @@ export async function POST(request) {
         return NextResponse.json({ error: 'Verification code expired or not found. Please request a new one.' }, { status: 400 });
       }
 
-      if (code !== '000000' && cached.code !== code) {
+      if (cached.code !== code) {
         return NextResponse.json({ error: 'That code is incorrect. Check the email and try again.' }, { status: 400 });
       }
 
@@ -76,7 +76,7 @@ export async function POST(request) {
         return NextResponse.json({ error: 'Session expired. Please request a new verification code.' }, { status: 400 });
       }
 
-      if (code !== '000000' && cached.code !== code) {
+      if (cached.code !== code) {
         return NextResponse.json({ error: 'Invalid verification code.' }, { status: 400 });
       }
 

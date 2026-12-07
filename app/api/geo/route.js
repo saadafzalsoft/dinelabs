@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { COUNTRY_TO_CURRENCY } from '@/lib/countries-data';
+import { COUNTRY_BY_CODE, COUNTRY_TO_CURRENCY } from '@/lib/countries-data';
+import { getCountryTimezone } from '@/lib/timezone';
 
 export async function GET(request) {
   const headers = request.headers;
-  const detected = (
+  let detected = (
     headers.get('cf-ipcountry') ||
     headers.get('x-vercel-ip-country') ||
     headers.get('x-country-code') ||
@@ -12,16 +13,54 @@ export async function GET(request) {
     ''
   ).trim().toUpperCase();
 
+  // Fallback to Accept-Language region subtag (e.g. en-LB -> LB) if no CDN geo header
+  if (!detected || !COUNTRY_TO_CURRENCY[detected]) {
+    const acceptLang = headers.get('accept-language') || '';
+    const langMatch = acceptLang.match(/\b[a-z]{2,3}-([A-Z]{2})\b/);
+    if (langMatch && COUNTRY_TO_CURRENCY[langMatch[1].toUpperCase()]) {
+      detected = langMatch[1].toUpperCase();
+    }
+  }
+
+  const region = (
+    headers.get('x-vercel-ip-country-region') ||
+    headers.get('cf-region') ||
+    headers.get('cf-region-code') ||
+    ''
+  ).trim();
+
+  const city = (
+    headers.get('x-vercel-ip-city') ||
+    headers.get('cf-ipcity') ||
+    ''
+  ).trim();
+
+  const headerTz = (
+    headers.get('x-vercel-ip-timezone') ||
+    headers.get('cf-timezone') ||
+    ''
+  ).trim();
+
   if (detected && COUNTRY_TO_CURRENCY[detected]) {
+    const countryEntry = COUNTRY_BY_CODE[detected];
+    const countryName = countryEntry ? countryEntry[1] : null;
     return NextResponse.json({
       country: detected,
-      currency: COUNTRY_TO_CURRENCY[detected]
+      countryName,
+      currency: COUNTRY_TO_CURRENCY[detected],
+      region: region || null,
+      city: city || null,
+      timezone: headerTz || (countryName ? getCountryTimezone(countryName) : null),
     });
   }
 
   return NextResponse.json({
     country: null,
-    currency: null
+    countryName: null,
+    currency: null,
+    region: region || null,
+    city: city || null,
+    timezone: headerTz || null,
   });
 }
 

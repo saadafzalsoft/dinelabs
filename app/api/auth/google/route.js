@@ -89,12 +89,22 @@ export async function POST(request) {
         );
       }
 
+      const verificationToken = signToken(
+        {
+          email: cleanEmail,
+          purpose: 'signup_google_verified',
+          googleId,
+        },
+        '24h'
+      );
+
       return NextResponse.json({
         success: true,
         email: cleanEmail,
         name,
         picture,
         googleId,
+        verificationToken,
       });
     }
 

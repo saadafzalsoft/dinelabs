@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/manager-v2/">
 <script src="./support.js"></script>
 </head>
 <body>
@@ -113,8 +114,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
               
               <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" value="{{ f.email }}" onChange="{{ fx.email }}" autocomplete="email" placeholder="you@restaurant.com" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></label>
               <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Password<input type="password" value="{{ f.pass }}" onChange="{{ fx.pass }}" autocomplete="new-password" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"><span style="font-size:12px;font-weight:400;color:#5A5A57">At least 8 characters</span></label>
-              <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">Continue</button>
-              <p style="margin:4px 0 0;font-size:12px;color:#5A5A57;line-height:1.5">By continuing, you agree to the <a href="#" style="color:#14110F">Terms</a> and <a href="#" style="color:#14110F">Privacy Policy</a>.</p>
+              <sc-if value="{{ suErr }}"><div role="alert" style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500;display:flex;flex-direction:column;gap:6px"><span>{{ suErr }}</span><sc-if value="{{ suExistingEmail }}"><button type="button" onClick="{{ goSigninWithEmail }}" style="align-self:flex-start;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:#14110F;text-decoration:underline;cursor:pointer">Sign in with this email →</button></sc-if></div></sc-if>
+              <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">{{ suNextLabel }}</button>
+              <p style="margin:4px 0 0;font-size:12px;color:#5A5A57;line-height:1.5">By continuing, you agree to the <a href="/terms" target="_blank" rel="noopener" style="color:#14110F">Terms</a> and <a href="/privacy" target="_blank" rel="noopener" style="color:#14110F">Privacy Policy</a>.</p>
             </sc-if>
             <sc-if value="{{ su.s1 }}">
               <h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">Check your email</h1>
@@ -123,8 +125,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
                 <input value="{{ f.code }}" onChange="{{ fx.code }}" autoFocus="{{ true }}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code" data-bare="" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;color:transparent;caret-color:transparent">
                 <sc-for list="{{ codeBoxes }}" as="c" hint-placeholder-count="6"><span style="height:58px;border-radius:12px;border:1.5px solid {{ c.border }};background:#fff;display:grid;place-items:center;font-size:24px;font-weight:600;transition:border-color .12s">{{ c.ch }}</span></sc-for>
               </label>
-              <div style="display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:13px;color:#5A5A57"><span>{{ resendText }}<sc-if value="{{ canResend }}"> <button onClick="{{ resend }}" style="border:0;background:none;padding:0;font-size:13px;font-weight:600;color:#14110F;text-decoration:underline;cursor:pointer">Resend code</button></sc-if></span><button onClick="{{ suPrev }}" style="border:0;background:none;padding:0;font-size:13px;font-weight:600;color:#14110F;text-decoration:underline;cursor:pointer">Change email</button></div>
-              <span style="font-size:12px;color:#5A5A57;background:#F4F4F3;border-radius:8px;padding:8px 10px;align-self:flex-start">Prototype: type any 6 digits</span>
+              <sc-if value="{{ suErr }}"><div role="alert" style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500">{{ suErr }}</div></sc-if>
+              <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:4px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">{{ otpBtnLabel }}</button>
+              <div style="display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:13px;color:#5A5A57"><span>{{ resendText }}<sc-if value="{{ canResend }}"> <button type="button" onClick="{{ resend }}" style="border:0;background:none;padding:0;font-size:13px;font-weight:600;color:#14110F;text-decoration:underline;cursor:pointer">Resend code</button></sc-if></span><button type="button" onClick="{{ suPrev }}" style="border:0;background:none;padding:0;font-size:13px;font-weight:600;color:#14110F;text-decoration:underline;cursor:pointer">Change email</button></div>
             </sc-if>
             <sc-if value="{{ su.s2 }}">
               <h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">About you</h1>
@@ -136,18 +139,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
               </div>
               <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">How did you hear about us?<dc-import name="Dropdown" options="{{ heardOpts }}" value="{{ f.heard }}" placeholder="Choose one" on-change="{{ fx.heard }}" block="{{ true }}" height="{{ 48 }}" weight="{{ 400 }}" font-size="16px" hint-size="100%,48px"></dc-import></div>
               <sc-if value="{{ heardIsOther }}"><input value="{{ f.heardOther }}" onChange="{{ fx.heardOther }}" aria-label="Where did you hear about us?" placeholder="Where did you hear about us?" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></sc-if>
+              <sc-if value="{{ suErr }}"><div role="alert" style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500">{{ suErr }}</div></sc-if>
               <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">Continue</button>
             </sc-if>
             <sc-if value="{{ su.s3 }}">
               <h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">About your restaurant</h1>
               <p style="margin:0 0 12px;font-size:16px;color:#5A5A57;text-wrap:pretty">Customers see this name. You can change it later.</p>
               <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Restaurant name<input value="{{ f.rname }}" onChange="{{ fx.rname }}" autoFocus="{{ true }}" placeholder="e.g. Block Party" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></label>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Country<dc-import name="Dropdown" options="{{ countries }}" value="{{ f.country }}" on-change="{{ fx.country }}" searchable="{{ true }}" search-placeholder="Search countries" block="{{ true }}" height="{{ 48 }}" weight="{{ 400 }}" font-size="16px" hint-size="100%,48px"></dc-import></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px">
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Country<dc-import name="Dropdown" options="{{ countries }}" value="{{ f.country }}" on-change="{{ fx.country }}" searchable="{{ true }}" search-placeholder="Search countries" block="{{ true }}" height="{{ 48 }}" weight="{{ 400 }}" font-size="16px" hint-size="100%,48px"></dc-import></div>
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Currency<dc-import name="Dropdown" options="{{ suCurrencies }}" value="{{ f.currency }}" on-change="{{ fx.currency }}" searchable="{{ true }}" search-placeholder="Search currencies" block="{{ true }}" height="{{ 48 }}" weight="{{ 400 }}" font-size="16px" hint-size="100%,48px"></dc-import></div>
+              </div>
               <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Storefront link
                 <div style="display:flex;align-items:center;height:48px;border:1px solid {{ slugBorder }};border-radius:10px;background:#fff;overflow:hidden"><span style="padding-inline-start:14px;font-size:16px;font-weight:400;color:#5A5A57">dinelabs.co/</span><input data-bare="" value="{{ f.slug }}" onChange="{{ fx.slug }}" aria-label="Storefront link" spellcheck="false" style="flex:1;min-width:0;height:100%;border:0;background:none;padding-block:0 0;padding-inline:1px 8px;font-size:16px;font-weight:400"><sc-if value="{{ slugShow }}"><i class="icon-{{ slugIcon }}" style="font-size:18px;margin-inline-end:12px;color:{{ slugInk }}"></i></sc-if></div>
                 <sc-if value="{{ slugShow }}"><span style="font-size:12px;font-weight:400;color:{{ slugInk }}">{{ slugMsg }}</span></sc-if>
+                <sc-if value="{{ hasSlugSuggestions }}"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px"><sc-for list="{{ slugSuggestions }}" as="sg" hint-placeholder-count="0"><button type="button" onClick="{{ sg.pick }}" style="height:28px;padding:0 10px;border-radius:99px;border:1px solid #DADAD7;background:#FAFAFA;font-size:12px;font-weight:500;color:#14110F;cursor:pointer">+ dinelabs.co/{{ sg.slug }}</button></sc-for></div></sc-if>
               </div>
-              <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">Continue</button>
+              <sc-if value="{{ suErr }}"><div role="alert" style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500">{{ suErr }}</div></sc-if>
+              <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">{{ suNextLabel }}</button>
             </sc-if>
             <sc-if value="{{ su.s4 }}">
               <h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">What do you serve?</h1>
@@ -184,6 +193,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
                   </sc-for>
                 </div>
               </sc-if>
+              <sc-if value="{{ suErr }}"><div role="alert" style="padding:10px 12px;border-radius:10px;background:#FFE6DE;color:#C2300B;font-size:13px;font-weight:500">{{ suErr }}</div></sc-if>
               <button onClick="{{ suNext }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">{{ menuCta }}</button>
               <sc-if value="{{ noMenu }}"><span style="font-size:13px;color:#5A5A57;text-align:center">You can always add it later from Products.</span></sc-if>
             </sc-if>
@@ -533,10 +543,25 @@ const BRAND_WIDE = ["branches","branding","account","inbox"];
 const WHICH = ["All orders","Delivery","Pickup","Dine-in"];
 const FOR = ["15 min","30 min","1 hour","Rest of today","Until I turn it back on"];
 const KEY = "dl-mgr-v1";
-const SU_DEF = { name: "", email: "", pass: "", code: "", rname: "", kind: "", country: "Germany", countryTouched: false, pcountry: "Germany", phone: "", heard: "", heardOther: "", slug: "", slugTouched: false, social: false, menuLink: "", files: [] };
-const SLUG = v => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "").slice(0, 30);
-const RESERVED = ["pizza", "burger", "burgers", "coffee", "sushi", "test", "admin", "dinelabs", "app", "manager", "super"];
-const TAKEN = ["kuro", "casa", "forno", "juniper"];
+const SU_DEF = { name: "", email: "", pass: "", code: "", verificationToken: "", rname: "", kind: "", country: "United States", countryCode: "US", countryTouched: false, pcountry: "United States", pcountryTouched: false, currency: "USD", currencyTouched: false, region: "", timezone: "", phone: "", heard: "", heardOther: "", slug: "", slugTouched: false, social: false, googleId: "", googlePicture: "", menuLink: "", files: [] };
+const SLUG = v => v.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[\s_./\\+]+/g, "-").replace(/[^a-z0-9-]+/g, "").replace(/-+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+const TZ_COUNTRY = {
+  "Asia/Beirut":"LB","Asia/Dubai":"AE","Asia/Riyadh":"SA","Asia/Qatar":"QA","Asia/Kuwait":"KW","Asia/Bahrain":"BH","Asia/Muscat":"OM","Asia/Amman":"JO","Asia/Damascus":"SY","Asia/Baghdad":"IQ","Asia/Jerusalem":"IL","Asia/Tbilisi":"GE","Asia/Baku":"AZ","Asia/Yerevan":"AM","Asia/Karachi":"PK","Asia/Kolkata":"IN","Asia/Calcutta":"IN","Asia/Dhaka":"BD","Asia/Colombo":"LK","Asia/Kathmandu":"NP","Asia/Tokyo":"JP","Asia/Singapore":"SG","Asia/Bangkok":"TH","Asia/Jakarta":"ID","Asia/Kuala_Lumpur":"MY","Asia/Manila":"PH","Asia/Seoul":"KR","Asia/Hong_Kong":"HK","Asia/Taipei":"TW","Asia/Shanghai":"CN","Asia/Tehran":"IR","Asia/Tashkent":"UZ","Asia/Almaty":"KZ",
+  "Europe/London":"GB","Europe/Berlin":"DE","Europe/Paris":"FR","Europe/Madrid":"ES","Europe/Rome":"IT","Europe/Amsterdam":"NL","Europe/Brussels":"BE","Europe/Vienna":"AT","Europe/Zurich":"CH","Europe/Warsaw":"PL","Europe/Prague":"CZ","Europe/Budapest":"HU","Europe/Bucharest":"RO","Europe/Sofia":"BG","Europe/Athens":"GR","Europe/Stockholm":"SE","Europe/Oslo":"NO","Europe/Copenhagen":"DK","Europe/Helsinki":"FI","Europe/Dublin":"IE","Europe/Lisbon":"PT","Europe/Istanbul":"TR","Europe/Kyiv":"UA","Europe/Kiev":"UA","Europe/Moscow":"RU","Europe/Belgrade":"RS","Europe/Zagreb":"HR","Europe/Sarajevo":"BA","Asia/Nicosia":"CY",
+  "America/New_York":"US","America/Chicago":"US","America/Denver":"US","America/Los_Angeles":"US","America/Phoenix":"US","America/Anchorage":"US","America/Honolulu":"US","America/Toronto":"CA","America/Vancouver":"CA","America/Montreal":"CA","America/Mexico_City":"MX","America/Bogota":"CO","America/Lima":"PE","America/Santiago":"CL","America/Buenos_Aires":"AR","America/Sao_Paulo":"BR",
+  "Africa/Cairo":"EG","Africa/Johannesburg":"ZA","Africa/Lagos":"NG","Africa/Nairobi":"KE","Africa/Casablanca":"MA","Africa/Algiers":"DZ","Africa/Tunis":"TN","Africa/Accra":"GH",
+  "Australia/Sydney":"AU","Australia/Melbourne":"AU","Australia/Perth":"AU","Pacific/Auckland":"NZ"
+};
+const CURRENCY_LIST = () => {
+  const seen = {};
+  const out = [];
+  const all = window.DL_CURRENCY || {};
+  Object.values(all).forEach(arr => (arr || []).forEach(([c, n]) => {
+    if (c && !seen[c]) { seen[c] = 1; out.push({ value: c, label: `${n} (${c})`, meta: c }); }
+  }));
+  if (!out.length) return [{ value: "USD", label: "US dollar (USD)", meta: "USD" }, { value: "EUR", label: "Euro (EUR)", meta: "EUR" }];
+  return out;
+};
 const FD = (d, ar, mon) => d.toLocaleDateString(ar ? "ar-LB-u-nu-latn" : "en-GB", { day: "numeric", month: mon || "long" });
 
 const KIND_CATS = { "Restaurant": ["Starters", "Mains", "Drinks"], "Coffee shop": ["Coffee", "Iced", "Bites"], "Bakery": ["Bread", "Pastries", "Cakes"], "Cloud kitchen": ["Popular", "Mains", "Sides"], "Bar": ["Cocktails", "Beer and wine", "Bites"], "Dessert shop": ["Ice cream", "Crêpes", "Chocolate"] };
@@ -552,7 +577,7 @@ const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0",
 const TABS = [["home", "Home", "layout-dashboard"], ["orders", "Orders", "receipt-text"], ["products", "Menu", "utensils-crossed"], ["history", "History", "history"], ["more", "More", "menu"]];
 
 class Component extends DCLogic {
-  state = { authChecking: true, orderAlertDismissed: false, auth: "signin", su: 0, suDir: "fwd", f: { ...SU_DEF }, build: 0, resent: false, screen: "home", signedOut: true, loginEmail: "", loginPass: "", loginErr: "", tenant: null, modal: null, toastMsg: "", newCount: 0, paused: null, pw: 0, pf: 1, unread: true, storeIdx: 0, signingIn: false, mobile: typeof window !== "undefined" && window.innerWidth < BP, navOpen: false, lang: (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}").lang === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })() };
+  state = { authChecking: true, orderAlertDismissed: false, auth: "signin", su: 0, suDir: "fwd", f: { ...SU_DEF }, suBusy: false, suErr: "", suExistingEmail: false, suCooldown: 0, slugChecking: false, slugResult: null, signupPlan: "", build: 0, resent: false, screen: "home", signedOut: true, loginEmail: "", loginPass: "", loginErr: "", tenant: null, modal: null, toastMsg: "", newCount: 0, paused: null, pw: 0, pf: 1, unread: true, storeIdx: 0, signingIn: false, mobile: typeof window !== "undefined" && window.innerWidth < BP, navOpen: false, lang: (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}").lang === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })() };
   applyLang() { if (window.DLI18N) window.DLI18N.set(this.state.lang); else setTimeout(() => this.applyLang(), 50); }
   componentDidUpdate() { if (this._lang !== this.state.lang) { this._lang = this.state.lang; this.applyLang(); } }
   setLang = (l) => { this.setState({ lang: l }); this.save({ lang: l }); if (window.DLI18N) window.DLI18N.set(l); };
@@ -645,9 +670,148 @@ class Component extends DCLogic {
     this.setState({ signedOut: true, authChecking: false });
     return false;
   }
+  syncUrl(path) {
+    try {
+      if (typeof window !== 'undefined' && window.history?.replaceState && window.location.pathname !== path) {
+        window.history.replaceState(null, '', path + (window.location.search || ''));
+      }
+    } catch (e) {}
+  }
+  applyDetectedLocation(iso, extra = {}) {
+    if (!iso) return;
+    const code = String(iso).trim().toUpperCase();
+    const list = CLIST();
+    const match = list.find(c => (c.iso || '').toUpperCase() === code) || list.find(c => c.value.toUpperCase() === code);
+    if (!match) return;
+    const countryName = match.value;
+    const curOpts = (window.DL_CURRENCY || {})[countryName] || [];
+    const defaultCurr = (curOpts[0] && curOpts[0][0]) || extra.currency || "USD";
+    const tz = extra.timezone || (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '') || '';
+    const region = extra.region || extra.city || '';
+    this._detectedGeo = { country: countryName, countryCode: code, pcountry: countryName, currency: defaultCurr, region, timezone: tz };
+    this.setState(s => ({
+      f: {
+        ...s.f,
+        country: s.f.countryTouched ? s.f.country : countryName,
+        countryCode: s.f.countryTouched ? s.f.countryCode : code,
+        pcountry: s.f.pcountryTouched ? s.f.pcountry : countryName,
+        currency: s.f.currencyTouched ? s.f.currency : defaultCurr,
+        region: region || s.f.region,
+        timezone: tz || s.f.timezone,
+      }
+    }));
+  }
+  detectLocation() {
+    let localIso = null;
+    let browserTz = '';
+    try {
+      browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (browserTz && TZ_COUNTRY[browserTz]) localIso = TZ_COUNTRY[browserTz];
+      if (!localIso && typeof navigator !== 'undefined') {
+        const m = (navigator.language || '').match(/-([A-Z]{2})$/i);
+        if (m) localIso = m[1].toUpperCase();
+      }
+      if (localIso) this.applyDetectedLocation(localIso, { timezone: browserTz });
+    } catch (e) {}
+    fetch('/api/geo')
+      .then(r => r.ok ? r.json() : null)
+      .then(geo => {
+        if (geo && geo.country) {
+          this.applyDetectedLocation(geo.country, { currency: geo.currency, region: geo.region || geo.city, timezone: geo.timezone || browserTz });
+        } else if (!localIso) {
+          fetch('https://api.country.is')
+            .then(r => r.ok ? r.json() : null)
+            .then(ext => { if (ext && ext.country) this.applyDetectedLocation(ext.country, { timezone: browserTz }); })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }
+  scheduleSlugCheck(slugVal) {
+    clearTimeout(this._slugTimer);
+    const cleaned = SLUG(slugVal || '');
+    if (!cleaned) {
+      this.setState({ slugChecking: false, slugResult: null });
+      return;
+    }
+    if (cleaned.length < 3) {
+      this.setState({ slugChecking: false, slugResult: { slug: cleaned, available: false, error: 'At least 3 letters or numbers', suggestions: [] } });
+      return;
+    }
+    this.setState({ slugChecking: true, slugResult: null });
+    this._slugTimer = setTimeout(() => this.verifySlugAvailability(cleaned), 320);
+  }
+  async verifySlugAvailability(slugVal) {
+    const cleaned = SLUG(slugVal || '');
+    if (!cleaned || cleaned.length < 3) {
+      const res = { slug: cleaned, available: false, error: 'At least 3 letters or numbers', suggestions: [] };
+      this.setState({ slugChecking: false, slugResult: res });
+      return res;
+    }
+    try {
+      const r = await fetch(`/api/auth/check-slug?slug=${encodeURIComponent(cleaned)}`);
+      const data = await r.json();
+      if (this.state.f.slug !== cleaned) return data;
+      const res = {
+        slug: data.slug || cleaned,
+        available: !!data.available,
+        error: data.error || (data.available ? '' : 'Storefront link is unavailable.'),
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
+      };
+      this.setState({ slugChecking: false, slugResult: res });
+      return res;
+    } catch (e) {
+      this.setState({ slugChecking: false, slugResult: { slug: cleaned, available: false, error: 'Could not verify link availability. Please try again.', suggestions: [] } });
+      return { available: false };
+    }
+  }
+  startResendCooldown(secs = 30) {
+    clearInterval(this._cdIv);
+    this.setState({ suCooldown: secs });
+    this._cdIv = setInterval(() => {
+      this.setState(s => {
+        if (s.suCooldown <= 1) { clearInterval(this._cdIv); return { suCooldown: 0 }; }
+        return { suCooldown: s.suCooldown - 1 };
+      });
+    }, 1000);
+  }
   componentDidMount() {
     this.applyLang();
-    this.loadLiveSession();
+    this.detectLocation();
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname || '';
+      const sp = new URLSearchParams(window.location.search || '');
+      const wantsSignup = path.startsWith('/manager/signup') || sp.get('mode') === 'signup' || sp.get('signup') === '1';
+      const storeParam = sp.get('store') || '';
+      const emailParam = sp.get('email') || '';
+      const nameParam = sp.get('name') || '';
+      const planParam = sp.get('plan') || sp.get('tier') || '';
+      let prefillStore = storeParam;
+      if (!prefillStore) {
+        try { prefillStore = localStorage.getItem('dl_prefill_store') || ''; if (prefillStore) localStorage.removeItem('dl_prefill_store'); } catch (e) {}
+      }
+      const initSlug = prefillStore ? SLUG(prefillStore) : '';
+      if (wantsSignup || prefillStore || emailParam || planParam) {
+        this.setState(s => ({
+          ...(wantsSignup ? { auth: 'signup', su: 0 } : {}),
+          ...(planParam ? { signupPlan: planParam } : {}),
+          f: {
+            ...s.f,
+            ...(prefillStore ? { rname: prefillStore, slug: initSlug } : {}),
+            ...(emailParam ? { email: emailParam } : {}),
+            ...(nameParam ? { name: nameParam } : {}),
+          }
+        }), () => { if (initSlug) this.scheduleSlugCheck(initSlug); });
+      }
+      if (path.startsWith('/manager-v2')) {
+        this.syncUrl('/manager');
+      }
+    }
+    this.loadLiveSession().then(ok => {
+      if (ok && typeof window !== 'undefined' && window.location.pathname.startsWith('/manager/signup')) {
+        this.syncUrl('/manager');
+      }
+    });
     try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); if (s.screen && LABELS[s.screen]) this.setState({ screen: s.screen }); } catch (e) {}
     this.onResize = () => { const m = window.innerWidth < BP, sh = window.innerHeight < 700; if (m !== this.state.mobile || sh !== !!this.state.short) this.setState({ mobile: m, short: sh, navOpen: m === this.state.mobile && this.state.navOpen }); };
     window.addEventListener("resize", this.onResize); this.onResize();
@@ -655,45 +819,315 @@ class Component extends DCLogic {
     setTimeout(() => ["MgrHome","MgrOrders","MgrHistory","MgrProducts","MgrMenu","MgrGrowth","MgrService","MgrStore","MgrBrand","MgrAccount","Dropdown"].forEach(n => fetch(`./${n}.dc.html`).catch(() => {})), 800);
     this.iv = setInterval(() => this.setState(s => ({ storeIdx: (s.storeIdx + 1) % 8 })), 3600);
   }
-  componentWillUnmount() { window.removeEventListener("resize", this.onResize); clearInterval(this.iv); clearInterval(this._orderIv); this.stopOrderAlert(); clearTimeout(this.tt); (this.bt || []).forEach(clearTimeout); }
-  suGo(n) { this.setState(s => ({ su: n, suDir: n > s.su ? "fwd" : "back" })); }
-  startBuild() { this.suGo(6); this.setState({ build: 0 }); this.bt = [650, 1300, 1950].map((t, i) => setTimeout(() => this.setState({ build: i + 1 }), t));
-    this.bt.push(setTimeout(() => { this.setState({ signedOut: false, auth: "signin", su: 0, screen: "home", modal: "gift", fresh: true }); this.save({ signedOut: false, screen: "home" }); }, 2600)); }
+  componentWillUnmount() { window.removeEventListener("resize", this.onResize); clearInterval(this.iv); clearInterval(this._orderIv); clearInterval(this._cdIv); clearTimeout(this._slugTimer); clearTimeout(this.ct); this.stopOrderAlert(); clearTimeout(this.tt); (this.bt || []).forEach(clearTimeout); }
+  suGo(n) { this.setState(s => ({ su: n, suDir: n > s.su ? "fwd" : "back", suErr: "", suExistingEmail: false })); }
+  async sendSignupOtp(isResend = false) {
+    const f = this.state.f;
+    const email = (f.email || '').trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      this.setState({ suErr: 'Please enter a valid email address.' });
+      return false;
+    }
+    if (!isResend && (!f.pass || f.pass.length < 8)) {
+      this.setState({ suErr: 'Password must be at least 8 characters long.' });
+      return false;
+    }
+    this.setState({ suBusy: true, suErr: '', suExistingEmail: false });
+    try {
+      const res = await fetch('/api/auth/signup-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: isResend ? 'resend' : 'send',
+          email,
+          ...(!isResend ? { password: f.pass } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        this.setState({
+          suBusy: false,
+          suErr: data.error || 'Could not send verification code.',
+          suExistingEmail: !!data.existingUser,
+        });
+        return false;
+      }
+      this.setState(s => ({
+        suBusy: false,
+        suErr: '',
+        suExistingEmail: false,
+        resent: isResend,
+        f: { ...s.f, code: '', verificationToken: '' },
+      }));
+      this.startResendCooldown(data.cooldownSeconds || 30);
+      if (!isResend) this.suGo(1);
+      else this.toast('Verification code resent');
+      return true;
+    } catch (e) {
+      this.setState({ suBusy: false, suErr: 'Network error. Please try again.' });
+      return false;
+    }
+  }
+  async verifySignupOtp(codeOverride) {
+    const f = this.state.f;
+    const code = String(codeOverride !== undefined ? codeOverride : f.code || '').replace(/\D/g, '');
+    if (code.length !== 6) {
+      this.setState({ suErr: 'Please enter the 6-digit verification code.' });
+      return false;
+    }
+    this.setState({ suBusy: true, suErr: '' });
+    try {
+      const res = await fetch('/api/auth/signup-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email: (f.email || '').trim(), code }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.verified || !data.verificationToken) {
+        this.setState({ suBusy: false, suErr: data.error || 'Incorrect verification code.' });
+        return false;
+      }
+      this.setState(s => ({
+        suBusy: false,
+        suErr: '',
+        f: { ...s.f, verificationToken: data.verificationToken },
+      }));
+      this.suGo(2);
+      return true;
+    } catch (e) {
+      this.setState({ suBusy: false, suErr: 'Network error verifying code. Please try again.' });
+      return false;
+    }
+  }
+  async startBuild() {
+    if (this.state.suBusy) return;
+    const f = this.state.f;
+    if (!f.verificationToken) {
+      this.setState({ su: 0, suErr: 'Please verify your email address before creating your account.' });
+      return;
+    }
+    const dialMeta = (CLIST().find(c => c.value === f.pcountry) || { meta: '' }).meta;
+    const fullPhone = f.phone ? ((dialMeta ? dialMeta + ' ' : '') + f.phone).trim() : '';
+    const heardVal = f.heard === 'Other' ? (f.heardOther || '').trim() : f.heard;
+    const hasMenu = f.files.length > 0 || /\S+\.\S+/.test(f.menuLink || '');
+
+    this.suGo(6);
+    this.setState({ build: 0, suBusy: true, suErr: '' });
+    this.bt = [650, 1400].map((t, i) => setTimeout(() => this.setState({ build: i + 1 }), t));
+
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: (f.name || '').trim(),
+          email: (f.email || '').trim(),
+          password: f.pass,
+          phone: fullPhone,
+          heard: heardVal,
+          store: (f.rname || '').trim(),
+          slug: f.slug,
+          country: f.country,
+          countryCode: f.countryCode,
+          currency: f.currency,
+          region: f.region || f.country,
+          timezone: f.timezone,
+          businessType: f.kind,
+          kind: f.kind,
+          plan: this.state.signupPlan || '',
+          verificationToken: f.verificationToken,
+          ...(f.social ? { authProvider: 'google', googleId: f.googleId, googlePicture: f.googlePicture } : {}),
+          ...(hasMenu ? { signupMenu: { link: (f.menuLink || '').trim(), files: f.files.map(x => x.name), status: 'pending' } } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        (this.bt || []).forEach(clearTimeout);
+        const msg = data.error || 'Could not create your account.';
+        const backStep = /slug|storefront link/i.test(msg) ? 3 : (/email|verify/i.test(msg) ? 0 : 5);
+        this.setState({
+          su: backStep,
+          suDir: 'back',
+          suBusy: false,
+          suErr: msg,
+          suExistingEmail: /already exists/i.test(msg),
+          ...(Array.isArray(data.suggestions) ? { slugResult: { slug: f.slug, available: false, error: msg, suggestions: data.suggestions } } : {}),
+        });
+        return;
+      }
+
+      await this.loadLiveSession();
+      this.setState({ build: 3, suBusy: false });
+      this.bt.push(setTimeout(() => {
+        this.syncUrl('/manager');
+        this.setState({ signedOut: false, auth: 'signin', su: 0, screen: 'home', modal: 'gift', fresh: true });
+        this.save({ signedOut: false, screen: 'home' });
+      }, 900));
+    } catch (e) {
+      (this.bt || []).forEach(clearTimeout);
+      this.setState({ su: 5, suDir: 'back', suBusy: false, suErr: 'Network error while creating your account. Please try again.' });
+    }
+  }
   signupVals() {
     const st = this.state, f = st.f, su = st.su;
-    const slugRes = RESERVED.includes(f.slug), slugOk = /^[a-z0-9]{3,30}$/.test(f.slug) && !TAKEN.includes(f.slug) && !slugRes;
+    const slugChecked = st.slugResult && st.slugResult.slug === f.slug ? st.slugResult : null;
+    const slugOk = !!(slugChecked && slugChecked.available && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.slug) && f.slug.length >= 3);
     const heardOk = !!f.heard && (f.heard !== "Other" || !!f.heardOther.trim());
-    const valid = [/.+@.+\..+/.test(f.email) && f.pass.length >= 8, f.code.length === 6, f.name.trim().length > 1 && f.phone.replace(/\D/g, "").length >= 7 && heardOk, f.rname.trim() && slugOk, !!f.kind, true, false][su];
-    const setF = (k, v) => this.setState(s => ({ f: { ...s.f, [k]: v } }));
+    const valid = [
+      /^\S+@\S+\.\S+$/.test((f.email || "").trim()) && (f.pass || "").length >= 8 && !st.suBusy,
+      (f.code || "").length === 6 && !st.suBusy,
+      (f.name || "").trim().length > 1 && (f.phone || "").replace(/\D/g, "").length >= 7 && heardOk && !st.suBusy,
+      !!(f.rname || "").trim() && !!f.country && !!f.currency && slugOk && !st.slugChecking && !st.suBusy,
+      !!f.kind && !st.suBusy,
+      !st.suBusy,
+      false
+    ][su];
+    const setF = (k, v) => this.setState(s => ({ suErr: "", f: { ...s.f, [k]: v } }));
     const fx = {};
-    ["email", "pass", "menuLink", "name", "heardOther"].forEach(k => fx[k] = e => setF(k, e.target.value));
+    ["menuLink", "name", "heardOther"].forEach(k => fx[k] = e => setF(k, e.target.value));
+    fx.email = e => {
+      const v = e.target.value;
+      this.setState(s => ({ suErr: "", suExistingEmail: false, f: { ...s.f, email: v, code: "", verificationToken: "" } }));
+    };
+    fx.pass = e => {
+      const v = e.target.value;
+      this.setState(s => ({ suErr: "", f: { ...s.f, pass: v } }));
+    };
     fx.heard = e => setF("heard", e.target.value);
-    fx.pcountry = e => { const v = e.target.value; this.setState(s => ({ f: { ...s.f, pcountry: v, phone: "", country: s.f.countryTouched ? s.f.country : v } })); };
-    fx.country = e => { const v = e.target.value; this.setState(s => ({ f: { ...s.f, country: v, countryTouched: true } })); };
-    fx.code = e => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setF("code", v); if (v.length === 6) { clearTimeout(this.ct); this.ct = setTimeout(() => this.state.su === 1 && this.suGo(2), 450); } };
-    fx.rname = e => { const v = e.target.value; this.setState(s => ({ f: { ...s.f, rname: v, slug: s.f.slugTouched ? s.f.slug : SLUG(v) } })); };
+    fx.pcountry = e => {
+      const v = e.target.value;
+      const curOpts = (window.DL_CURRENCY || {})[v] || [];
+      const nextCurr = (curOpts[0] && curOpts[0][0]) || "";
+      this.setState(s => ({
+        suErr: "",
+        f: {
+          ...s.f,
+          pcountry: v,
+          pcountryTouched: true,
+          phone: "",
+          country: s.f.countryTouched ? s.f.country : v,
+          currency: (!s.f.countryTouched && !s.f.currencyTouched && nextCurr) ? nextCurr : s.f.currency,
+        }
+      }));
+    };
+    fx.country = e => {
+      const v = e.target.value;
+      const match = CLIST().find(c => c.value === v);
+      const curOpts = (window.DL_CURRENCY || {})[v] || [];
+      const nextCurr = (curOpts[0] && curOpts[0][0]) || "";
+      this.setState(s => ({
+        suErr: "",
+        f: {
+          ...s.f,
+          country: v,
+          countryCode: match?.iso ? match.iso.toUpperCase() : s.f.countryCode,
+          countryTouched: true,
+          currency: (!s.f.currencyTouched && nextCurr) ? nextCurr : s.f.currency,
+        }
+      }));
+    };
+    fx.currency = e => {
+      const v = e.target.value;
+      this.setState(s => ({ suErr: "", f: { ...s.f, currency: v, currencyTouched: true } }));
+    };
+    fx.code = e => {
+      const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+      this.setState(s => ({ suErr: "", f: { ...s.f, code: v, verificationToken: "" } }));
+      if (v.length === 6) {
+        clearTimeout(this.ct);
+        this.ct = setTimeout(() => { if (this.state.su === 1 && !this.state.suBusy) this.verifySignupOtp(v); }, 220);
+      }
+    };
+    fx.rname = e => {
+      const v = e.target.value;
+      const nextSlug = f.slugTouched ? f.slug : SLUG(v);
+      this.setState(s => ({ suErr: "", f: { ...s.f, rname: v, slug: nextSlug } }));
+      if (!f.slugTouched) this.scheduleSlugCheck(nextSlug);
+    };
     fx.phone = e => { if (f.pcountry === "Lebanon") { const d = e.target.value.replace(/\D/g, "").slice(0, 8); setF("phone", d.length > 5 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5)}` : d.length > 2 ? `${d.slice(0, 2)} ${d.slice(2)}` : d); } else setF("phone", e.target.value.replace(/[^\d\s-]/g, "").slice(0, 16)); };
-    fx.slug = e => { const v = SLUG(e.target.value); this.setState(s => ({ f: { ...s.f, slug: v, slugTouched: true } })); };
+    fx.slug = e => {
+      const v = SLUG(e.target.value);
+      this.setState(s => ({ suErr: "", f: { ...s.f, slug: v, slugTouched: true } }));
+      this.scheduleSlugCheck(v);
+    };
 
     const hasMenu = f.files.length > 0 || /\S+\.\S+/.test(f.menuLink);
     const fmt = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
     const pvName = f.rname.trim();
+    const slugCheckingNow = !!(f.slug && (st.slugChecking || (f.slug.length >= 3 && !slugChecked)));
+    const slugShow = f.slug.length > 0;
+    const slugSuggestions = (!slugCheckingNow && slugChecked && !slugChecked.available && Array.isArray(slugChecked.suggestions))
+      ? slugChecked.suggestions.map(sg => ({
+          slug: sg,
+          pick: () => {
+            this.setState(s => ({
+              suErr: "",
+              slugChecking: false,
+              slugResult: { slug: sg, available: true, error: "", suggestions: [] },
+              f: { ...s.f, slug: sg, slugTouched: true },
+            }));
+          }
+        }))
+      : [];
+
+    const countryCurrencies = ((window.DL_CURRENCY || {})[f.country] || []).map(([c, n]) => ({ value: c, label: `${n} (${c})`, meta: c }));
+    const allCurrencies = CURRENCY_LIST();
+    const seenCurr = new Set(countryCurrencies.map(x => x.value));
+    const suCurrencies = [...countryCurrencies, ...allCurrencies.filter(x => !seenCurr.has(x.value))];
+
     return {      isSignin: st.auth !== "signup", isSignup: st.auth === "signup", authLabel: st.auth === "signup" ? "Sign up" : "Sign in",
             su: { s0: su === 0, s1: su === 1, s2: su === 2, s3: su === 3, s4: su === 4, s5: su === 5, s6: su === 6, footer: su === 0 },
       suKey: "su" + su, suAnim: (st.suDir === "back" ? "stepBack" : "stepFwd") + " .35s cubic-bezier(.22,1,.36,1) both",
       suBack: su > 0 && su < 6, suPrev: () => this.suGo(su === 2 && f.social ? 0 : su - 1),
       suBars: [0, 1, 2, 3, 4, 5].map(i => ({ c: i <= Math.min(su, 5) ? "#14110F" : "#EAEAE8" })), suStepLabel: su < 6 ? `Step ${su + 1} of 6` : "Almost there",
       suBlocked: !valid, suOp: valid ? 1 : 0.35, suCursor: valid ? "pointer" : "not-allowed",
-      suNext: () => { if (!valid) return; if (su === 5) this.startBuild(); else this.suGo(su + 1); },
+      suErr: st.suErr || "",
+      suExistingEmail: !!st.suExistingEmail,
+      goSigninWithEmail: () => {
+        this.syncUrl('/manager');
+        this.setState(s => ({ auth: "signin", loginEmail: s.f.email || "", loginErr: "", suErr: "", suExistingEmail: false }));
+      },
+      suNextLabel: st.suBusy ? "Checking…" : "Continue",
+      otpBtnLabel: st.suBusy ? "Verifying…" : "Verify code",
+      suNext: async () => {
+        if (st.suBusy) return;
+        if (su === 0) { await this.sendSignupOtp(false); return; }
+        if (su === 1) { await this.verifySignupOtp(); return; }
+        if (su === 2) { if (valid) this.suGo(3); return; }
+        if (su === 3) {
+          if (!f.rname.trim()) return this.setState({ suErr: "Enter your restaurant name." });
+          if (!f.slug || f.slug.length < 3) return this.setState({ suErr: "Choose a storefront link (at least 3 characters)." });
+          this.setState({ suBusy: true, suErr: "" });
+          const check = await this.verifySlugAvailability(f.slug);
+          this.setState({ suBusy: false });
+          if (!check || !check.available) {
+            this.setState({ suErr: check?.error || "This storefront link is unavailable. Please choose another." });
+            return;
+          }
+          this.suGo(4);
+          return;
+        }
+        if (su === 4) { if (valid) this.suGo(5); return; }
+        if (su === 5) { await this.startBuild(); }
+      },
       suSocial: () => { this.setState(s => ({ f: { ...s.f, social: true } })); this.suGo(2); },
       f, fx,
       codeBoxes: [0, 1, 2, 3, 4, 5].map(i => ({ ch: f.code[i] || "", border: i === Math.min(f.code.length, 5) ? "#14110F" : f.code[i] ? "#C9C9C5" : "#DADAD7" })),
-      canResend: !st.resent, resendText: st.resent ? "Sent again. Check your spam folder too." : "Didn't get it?", resend: () => this.setState({ resent: true }),
-      countries: CLIST(), dial: (CLIST().find(c => c.value === f.country) || { meta: "+961" }).meta, dialFlag: (CLIST().find(c => c.value === f.country) || { flag: "https://flagcdn.com/w40/lb.png" }).flag || "https://flagcdn.com/w40/lb.png", phoneHint: (COUNTRIES.find(c => c[0] === f.pcountry) || [0, 0, "Phone number"])[2], dialOpts: DIALS(),
+      canResend: st.suCooldown <= 0 && !st.suBusy,
+      resendText: st.suCooldown > 0
+        ? `Resend code in ${st.suCooldown}s`
+        : (st.resent ? "Sent again. Check your spam folder too." : "Didn't get it?"),
+      resend: () => { if (st.suCooldown <= 0 && !st.suBusy) this.sendSignupOtp(true); },
+      countries: CLIST(), suCurrencies, dial: (CLIST().find(c => c.value === f.country) || { meta: "+1" }).meta, dialFlag: (CLIST().find(c => c.value === f.country) || { flag: "https://flagcdn.com/w40/us.png" }).flag || "https://flagcdn.com/w40/us.png", phoneHint: (COUNTRIES.find(c => c[0] === f.pcountry) || [0, 0, "Phone number"])[2], dialOpts: DIALS(),
       heardOpts: HEARD.map(h => ({ value: h, label: h })), heardIsOther: f.heard === "Other",
       kinds: KINDS.map(([label, icon, desc]) => { const on = f.kind === label; return { label, icon, desc, on, border: on ? "#14110F" : "#DADAD7", ring: on ? "inset 0 0 0 1px #14110F" : "none", bg: on ? "#F4F4F3" : "#fff", pick: () => setF("kind", label) }; }),
-      slugShow: f.slug.length > 0, slugIcon: slugOk ? "circle-check" : "circle-alert", slugInk: slugOk ? "#1F7A4D" : "#C2300B", slugBorder: f.slug && !slugOk ? "#C2300B" : "#DADAD7",
-      slugMsg: slugOk ? "Available" : f.slug.length < 3 ? "At least 3 letters or numbers" : slugRes ? "That word is reserved. Try another." : "Already taken. Try another.",
+      slugShow,
+      slugIcon: slugCheckingNow ? "loader-circle" : slugOk ? "circle-check" : "circle-alert",
+      slugInk: slugCheckingNow ? "#5A5A57" : slugOk ? "#1F7A4D" : "#C2300B",
+      slugBorder: f.slug && !slugCheckingNow && slugChecked && !slugOk ? "#C2300B" : "#DADAD7",
+      slugMsg: slugCheckingNow ? "Checking availability…" : slugOk ? "Available" : (slugChecked?.error || (f.slug.length < 3 ? "At least 3 letters or numbers" : "Already taken. Try another.")),
+      hasSlugSuggestions: slugSuggestions.length > 0,
+      slugSuggestions,
       canCamera: !!(st.mobile || (typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches)),
       addFiles: e => { const all = [...(e.target.files || [])], room = MAX_FILES - f.files.length, errs = [];
         const ok = all.filter(x => { const pdf = x.type === "application/pdf", lim = pdf ? MAX_PDF : MAX_IMG; if (x.size > lim) { errs.push(`${x.name} is over ${lim / 1048576} MB`); return false; } return true; });
@@ -717,31 +1151,65 @@ class Component extends DCLogic {
   toast = (msg) => { clearTimeout(this.tt); this.setState({ toastMsg: msg }); this.tt = setTimeout(() => this.setState({ toastMsg: "" }), 2600); };
   startGoogleAuth(action, wrapId) {
     const clientId = '28204657433-vfefa5u8a7jrrk8qge1df26f25cie4tn.apps.googleusercontent.com';
+    const isSignupFlow = action === 'signup';
     const handleCred = async (resp) => {
       if (!resp || !resp.credential) return;
-      this.setState({ signingIn: true, loginErr: "" });
+      this.setState({ signingIn: true, loginErr: "", suErr: "", suExistingEmail: false });
       try {
         const res = await fetch('/api/auth/google', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ credential: resp.credential, action, portal: 'manager' })
+          body: JSON.stringify({
+            credential: resp.credential,
+            action: isSignupFlow ? 'verify_signup' : 'login',
+            portal: 'manager',
+          })
         });
         const data = await res.json();
         if (!res.ok) {
-          this.setState({ signingIn: false, loginErr: data.error || 'Google authentication failed' });
+          this.setState({
+            signingIn: false,
+            ...(isSignupFlow
+              ? { suErr: data.error || 'Google verification failed', suExistingEmail: !!data.existingUser }
+              : { loginErr: data.error || 'Google authentication failed' }),
+          });
           this.toast(data.error || 'Google authentication failed');
           return;
         }
+        if (isSignupFlow) {
+          const randomPass = 'Gg_' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10) + '!9Aa';
+          this.setState(s => ({
+            signingIn: false,
+            suErr: '',
+            suExistingEmail: false,
+            f: {
+              ...s.f,
+              name: data.name || s.f.name,
+              email: data.email || s.f.email,
+              pass: randomPass,
+              social: true,
+              googleId: data.googleId || '',
+              googlePicture: data.picture || '',
+              verificationToken: data.verificationToken || '',
+            }
+          }));
+          this.suGo(2);
+          return;
+        }
         await this.loadLiveSession();
+        this.syncUrl('/manager');
         this.setState({ signedOut: false, signingIn: false, screen: "home", fresh: false });
         this.save({ signedOut: false, screen: "home" });
       } catch (e) {
-        this.setState({ signingIn: false, loginErr: 'Network error during Google sign-in.' });
+        this.setState({
+          signingIn: false,
+          ...(isSignupFlow ? { suErr: 'Network error during Google sign-up.' } : { loginErr: 'Network error during Google sign-in.' }),
+        });
       }
     };
     const run = () => {
       if (!window.google || !window.google.accounts || !window.google.accounts.id) {
-        this.setState({ loginErr: 'Google Sign-In is still loading. Please try again.' });
+        this.setState(isSignupFlow ? { suErr: 'Google Sign-In is still loading. Please try again.' } : { loginErr: 'Google Sign-In is still loading. Please try again.' });
         return;
       }
       window.google.accounts.id.initialize({ client_id: clientId, callback: handleCred });
@@ -750,7 +1218,7 @@ class Component extends DCLogic {
           const el = document.getElementById(wrapId);
           if (el) {
             el.innerHTML = '';
-            window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 320, text: action === 'signup' ? 'signup_with' : 'continue_with' });
+            window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 320, text: isSignupFlow ? 'signup_with' : 'continue_with' });
           }
         }
       });
@@ -760,7 +1228,7 @@ class Component extends DCLogic {
     sc.src = 'https://accounts.google.com/gsi/client';
     sc.async = true;
     sc.onload = run;
-    sc.onerror = () => this.setState({ loginErr: 'Could not load Google Sign-In.' });
+    sc.onerror = () => this.setState(isSignupFlow ? { suErr: 'Could not load Google Sign-In.' } : { loginErr: 'Could not load Google Sign-In.' });
     document.head.appendChild(sc);
   }
   renderVals() {
@@ -890,14 +1358,23 @@ class Component extends DCLogic {
             return;
           }
           await this.loadLiveSession();
+          this.syncUrl('/manager');
           this.setState({ signedOut: false, signingIn: false, screen: "home", fresh: false });
           this.save({ signedOut: false, screen: "home" });
         } catch (err) {
           this.setState({ signingIn: false, loginErr: 'Network error. Please try again.' });
         }
       },
-      signUp: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ auth: "signup", su: 0, suDir: "fwd", f: { ...SU_DEF } }); },
-      goSignin: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ auth: "signin" }); },
+      signUp: (e) => {
+        e && e.preventDefault && e.preventDefault();
+        this.syncUrl('/manager/signup');
+        this.setState({ auth: "signup", su: 0, suDir: "fwd", suBusy: false, suErr: "", suExistingEmail: false, suCooldown: 0, resent: false, slugChecking: false, slugResult: null, f: { ...SU_DEF, ...(this._detectedGeo || {}) } });
+      },
+      goSignin: (e) => {
+        e && e.preventDefault && e.preventDefault();
+        this.syncUrl('/manager');
+        this.setState({ auth: "signin", suErr: "", suExistingEmail: false });
+      },
       ...this.signupVals(),
       giftPerks: [["Unlimited products", "Your whole menu, no 50-item cap", "utensils-crossed"], ["Delivery and dine-in", "Take orders at the door and the table", "bike"], ["Online payments", "Get paid by card at checkout", "credit-card"], ["Promotions", "Discounts, promo codes, free delivery", "badge-percent"], ["Customer insights", "See who orders and who comes back", "users"], ["Full branding", "Your colors, fonts and menu layout", "palette"]].map(([label, sub, icon]) => ({ label, sub, icon })),
       gift: m ? { maxW: "520px", cols: "minmax(0,1fr)", leftPad: "28px 24px 20px", leftDir: "row", leftGap: "20px", leftAlign: "start", bill: "116px", numAlign: "flex-start", numFs: "60px", rightPad: "24px 20px 20px" }

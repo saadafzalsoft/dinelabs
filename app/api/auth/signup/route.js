@@ -1,17 +1,45 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { hashPassword, signToken } from '@/lib/auth';
+import { hashPassword, signToken, verifyToken } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta-capi';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { cleanSlug, validateSlug, generateSlugSuggestions } from '@/lib/slug';
+import { COUNTRIES, CURRENCIES } from '@/lib/countries-data';
+import { getCountryTimezone } from '@/lib/timezone';
+
+function resolveCountryAndCurrency(rawCountry, rawCountryCode, rawCurrency) {
+  const input = (rawCountry || '').toString().trim();
+  const codeInput = (rawCountryCode || '').toString().trim().toUpperCase();
+  const upper = input.toUpperCase();
+  const lower = input.toLowerCase();
+
+  let matched = codeInput ? COUNTRIES.find(([code]) => code === codeInput) : null;
+  if (!matched) {
+    matched = COUNTRIES.find(
+      ([code, name]) => code === upper || name.toLowerCase() === lower
+    );
+  }
+  if (!matched && lower) {
+    matched = COUNTRIES.find(([, name]) => name.toLowerCase().includes(lower));
+  }
+
+  const countryCode = matched ? matched[0] : (codeInput.length === 2 ? codeInput : (upper.length === 2 ? upper : 'US'));
+  const countryName = matched ? matched[1] : (input || 'United States');
+  const defaultCurrency = matched ? matched[2] : 'USD';
+
+  const currCand = (rawCurrency || '').toString().trim().toUpperCase();
+  const baseCurrency = CURRENCIES[currCand] ? currCand : defaultCurrency;
+
+  return { countryCode, countryName, baseCurrency };
+}
 
 export async function POST(request) {
   try {
     const clientIp = getClientIp(request);
 
-    // SECURITY: Limit account creations to 3 per hour per IP (Stops mass bot account creation)
-    const MAX_SIGNUPS_PER_HOUR = 50;
+    // SECURITY: Limit account creations per IP (Stops mass bot account creation)
+    const MAX_SIGNUPS_PER_HOUR = 20;
     const rl = rateLimit('signup_ip', clientIp, MAX_SIGNUPS_PER_HOUR, 3600);
     const rlHeaders = getRateLimitHeaders(rl, MAX_SIGNUPS_PER_HOUR);
 
@@ -23,7 +51,32 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const { name, email, password, store, slug, country, currency, channels, eventId, phone, website_hp, googleId, googlePicture, authProvider, tier, plan } = body;
+    const {
+      name,
+      email,
+      password,
+      store,
+      slug,
+      country,
+      countryCode: rawCountryCode,
+      currency,
+      region,
+      timezone,
+      channels,
+      eventId,
+      phone,
+      heard,
+      businessType,
+      kind,
+      signupMenu,
+      verificationToken,
+      website_hp,
+      googleId,
+      googlePicture,
+      authProvider,
+      tier,
+      plan,
+    } = body;
 
     // SECURITY: Honeypot check. Hidden field in registration forms. Legitimate users leave it blank; automated bots fill it.
     if (website_hp) {
@@ -36,23 +89,41 @@ export async function POST(request) {
 
     if (!name || !email || !password || !store || !slug) {
       return NextResponse.json(
-        { error: 'All fields are required.' },
+        { error: 'All required fields must be filled out.' },
         { status: 400, headers: rlHeaders }
       );
     }
 
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (String(name).trim().length < 2) {
       return NextResponse.json(
-        { error: 'Please enter a valid email address.' },
-        { status: 400 }
+        { error: 'Please enter your full name.' },
+        { status: 400, headers: rlHeaders }
       );
     }
 
-    if (password.length < 8) {
+    const normEmail = String(email).toLowerCase().trim();
+    if (!/^\S+@\S+\.\S+$/.test(normEmail)) {
+      return NextResponse.json(
+        { error: 'Please enter a valid email address.' },
+        { status: 400, headers: rlHeaders }
+      );
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
       return NextResponse.json(
         { error: 'Password must be at least 8 characters long.' },
-        { status: 400 }
+        { status: 400, headers: rlHeaders }
       );
+    }
+
+    if (phone !== undefined && String(phone).trim() !== '') {
+      const digits = String(phone).replace(/\D/g, '');
+      if (digits.length < 7 || digits.length > 18) {
+        return NextResponse.json(
+          { error: 'Please enter a valid phone number.' },
+          { status: 400, headers: rlHeaders }
+        );
+      }
     }
 
     const normalizedSlug = cleanSlug(slug);
@@ -60,18 +131,55 @@ export async function POST(request) {
     if (!slugValidation.valid) {
       return NextResponse.json(
         { error: slugValidation.error, reason: slugValidation.reason },
-        { status: 400 }
+        { status: 400, headers: rlHeaders }
+      );
+    }
+
+    // SECURITY: Verify email ownership proof (OTP verification token or Google verification token)
+    const verifiedClaims = verifyToken(verificationToken);
+    if (!verifiedClaims || verifiedClaims.email !== normEmail) {
+      return NextResponse.json(
+        { error: 'Please verify your email address with the 6-digit code before creating your account.' },
+        { status: 400, headers: rlHeaders }
       );
     }
 
     const db = await getDb();
 
+    let verificationRecordId = null;
+    if (verifiedClaims.purpose === 'signup_email_verified') {
+      const verRec = await db.collection('email_verifications').findOne({
+        _id: verifiedClaims.verificationId,
+        email: normEmail,
+        purpose: 'signup',
+      });
+      if (!verRec || !verRec.verified || verRec.used || (verRec.expiresAt && verRec.expiresAt < Date.now() - 30 * 60 * 1000)) {
+        return NextResponse.json(
+          { error: 'Your email verification has expired. Please verify your email again.' },
+          { status: 400, headers: rlHeaders }
+        );
+      }
+      verificationRecordId = verRec._id;
+    } else if (verifiedClaims.purpose === 'signup_google_verified') {
+      if (authProvider !== 'google' || !googleId || googleId !== verifiedClaims.googleId) {
+        return NextResponse.json(
+          { error: 'Google account verification mismatch. Please try again.' },
+          { status: 400, headers: rlHeaders }
+        );
+      }
+    } else {
+      return NextResponse.json(
+        { error: 'Email verification is required before creating an account.' },
+        { status: 400, headers: rlHeaders }
+      );
+    }
+
     // Check if user already exists
-    const existingUser = await db.collection('users').findOne({ email: email.toLowerCase().trim() });
+    const existingUser = await db.collection('users').findOne({ email: normEmail });
     if (existingUser) {
       return NextResponse.json(
         { error: 'An account with this email address already exists. Please sign in.' },
-        { status: 400 }
+        { status: 409, headers: rlHeaders }
       );
     }
 
@@ -87,7 +195,7 @@ export async function POST(request) {
           error: `The storefront link 'dinelabs.co/${normalizedSlug}' is already taken. Please choose another.`,
           suggestions
         },
-        { status: 400 }
+        { status: 409, headers: rlHeaders }
       );
     }
 
@@ -132,19 +240,32 @@ export async function POST(request) {
       await db.collection('tiers').insertOne(chosenTier);
     }
 
+    const { countryCode, countryName, baseCurrency } = resolveCountryAndCurrency(country, rawCountryCode, currency);
+    const resolvedTimezone = (timezone && typeof timezone === 'string' && timezone.trim())
+      ? timezone.trim()
+      : getCountryTimezone(countryName);
+
     const tenantId = new ObjectId().toString();
     const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
     const allowedModes = chosenTier.caps?.modes || { delivery: 0, pickup: 1, dinein: 0 };
+    const cleanPhone = phone ? String(phone).trim() : '';
 
     const newTenant = {
       _id: tenantId,
       slug: normalizedSlug,
       name: store.trim(),
+      restaurantName: store.trim(),
       logoUrl: '',
       tier: chosenTier._id,
       tierTag: planCandidate.includes('prem') ? 'Premium' : (chosenTier.tag || 'Free'),
       status: 'active',
+      ownerName: name.trim(),
+      ownerEmail: normEmail,
+      whatsappNumber: cleanPhone,
+      phone: cleanPhone,
+      heard: heard ? String(heard).trim() : '',
+      businessType: (businessType || kind || 'Restaurant').toString().trim(),
       enabledModes: {
         pickup: allowedModes.pickup ? !!(channels?.pickup ?? true) : false,
         delivery: allowedModes.delivery ? !!(channels?.delivery ?? false) : false,
@@ -157,31 +278,50 @@ export async function POST(request) {
         isOpen: true
       })),
       waitTimes: { delivery: 30, pickup: 15 },
-      baseCurrency: (currency || 'USD').toUpperCase().trim(),
-      country: country || 'US',
+      baseCurrency,
+      country: countryName,
+      countryCode,
+      region: (region && typeof region === 'string' && region.trim()) ? region.trim() : countryName,
+      timezone: resolvedTimezone,
       languages: ['en'],
       defaultLanguage: 'en',
+      ...(signupMenu && (signupMenu.link || (Array.isArray(signupMenu.files) && signupMenu.files.length > 0)) ? { signupMenu } : {}),
+      trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       createdAt: new Date()
     };
 
     await db.collection('tenants').insertOne(newTenant);
 
-    // Create Manager User
+    // Create Manager User with rollback if user creation fails
     const userId = new ObjectId().toString();
     const newUser = {
       _id: userId,
-      email: email.toLowerCase().trim(),
+      email: normEmail,
       name: name.trim(),
+      phone: cleanPhone,
       password: hashPassword(password),
       role: 'manager',
       tenantId,
+      emailVerified: true,
       ...(authProvider ? { authProvider } : {}),
       ...(googleId ? { googleId } : {}),
       ...(googlePicture ? { picture: googlePicture } : {}),
       createdAt: new Date()
     };
 
-    await db.collection('users').insertOne(newUser);
+    try {
+      await db.collection('users').insertOne(newUser);
+    } catch (userInsertErr) {
+      await db.collection('tenants').deleteOne({ _id: tenantId }).catch(() => {});
+      throw userInsertErr;
+    }
+
+    if (verificationRecordId) {
+      await db.collection('email_verifications').updateOne(
+        { _id: verificationRecordId },
+        { $set: { used: true, usedAt: Date.now() } }
+      ).catch(() => {});
+    }
 
     // Sign session token
     const token = signToken({
@@ -204,7 +344,7 @@ export async function POST(request) {
         eventName: 'CompleteRegistration',
         eventId,
         email: newUser.email,
-        phone,
+        phone: cleanPhone,
         ip,
         userAgent,
         fbp,
@@ -219,6 +359,10 @@ export async function POST(request) {
       tenantSlug: normalizedSlug,
       role: 'manager',
       email: newUser.email,
+      country: countryName,
+      countryCode,
+      baseCurrency,
+      timezone: resolvedTimezone,
     });
 
     // Set HTTP-only session cookie
@@ -236,8 +380,8 @@ export async function POST(request) {
   } catch (error) {
     if (error && error.code === 11000) {
       return NextResponse.json(
-        { error: 'This storefront link or email was just registered. Please choose another.' },
-        { status: 400 }
+        { error: 'An account with this email or storefront link already exists. Please sign in or choose another link.' },
+        { status: 409 }
       );
     }
     console.error('Signup API error:', error);

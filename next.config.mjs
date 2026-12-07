@@ -6,8 +6,12 @@ const nextConfig = {
       { source: '/privacy', destination: '/privacy.html' },
       { source: '/terms', destination: '/terms.html' },
       { source: '/terms-and-conditions', destination: '/terms.html' },
-      { source: '/manager-v2', destination: '/manager-v2/index.html' },
-      { source: '/super-v2', destination: '/super-v2/index.html' },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: '/manager-v2', destination: '/manager', permanent: false },
+      { source: '/super-v2', destination: '/super', permanent: false },
     ];
   },
 };
