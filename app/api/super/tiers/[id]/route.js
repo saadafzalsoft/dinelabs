@@ -1,16 +1,10 @@
 import { NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/auth';
+import { getAuthorizedSuperAdmin } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-
-async function checkSuperAdmin(request) {
-  const sessionCookie = request.cookies.get('dinelabs_session')?.value;
-  const session = verifyToken(sessionCookie);
-  return session && session.role === 'superadmin';
-}
 
 export async function PUT(request, { params }) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    if (!await getAuthorizedSuperAdmin(request, getDb)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -45,7 +39,7 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    if (!await getAuthorizedSuperAdmin(request, getDb)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 

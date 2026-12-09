@@ -21,9 +21,12 @@ function OpeningHoursPageContent() {
   const loading = contextLoading;
 
   useEffect(() => {
-    if (tenantSettings) {
-      setOpeningHours(tenantSettings.openingHours || []);
-    }
+    if (!tenantSettings) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setOpeningHours(tenantSettings.openingHours || []);
+    });
+    return () => { active = false; };
   }, [tenantSettings]);
 
   const triggerToast = (msg) => {

@@ -1,43 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getAuthorizedTenantId } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-
-async function getAuthorizedTenantId(request) {
-  const session = getSessionFromRequest(request);
-
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masqueradeData = getMasqueradeFromRequest(request);
-    return masqueradeData ? masqueradeData.tenantId : null;
-  }
-
-  if (session.tenantId) {
-    return session.tenantId;
-  }
-
-  try {
-    const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
-    if (user && user.tenantId) {
-      return user.tenantId;
-    }
-  } catch (e) {
-    console.error('Dynamic tenant lookup failed, falling back:', e);
-  }
-
-  return session.tenantId;
-}
 
 // GET: fetches all tables. Can be requested by customer (public slug query) or manager (auth session)
 export async function GET(request) {
   try {
     const url = new URL(request.url);
     const tenantSlug = url.searchParams.get('tenantSlug');
-    
+
     const db = await getDb();
     let tenantId = null;
 
@@ -47,7 +21,7 @@ export async function GET(request) {
         tenantId = tenant._id.toString();
       }
     } else {
-      tenantId = await getAuthorizedTenantId(request);
+      tenantId = await getAuthorizedTenantId(request, getDb);
     }
 
     if (!tenantId) {
@@ -81,7 +55,7 @@ export async function GET(request) {
 // POST: Manager adds a table with name, chairs, and location/placement
 export async function POST(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -155,7 +129,7 @@ export async function POST(request) {
 // PUT: Manager modifies table status (occupancy isBooked) or edit details
 export async function PUT(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -212,12 +186,13 @@ export async function PUT(request) {
 // DELETE: Manager deletes physical table
 export async function DELETE(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const id = body.id || new URL(request.url).searchParams.get('id');
 
     if (!id) {
       return NextResponse.json({ error: 'Table ID is required' }, { status: 400 });

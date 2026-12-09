@@ -55,10 +55,13 @@ export default function ManagerSignUpPage() {
   // Tracking state & refs
   const hasTrackedStart = useRef(false);
   const eventIdRef = useRef('');
-  if (!eventIdRef.current) {
-    eventIdRef.current = 'dl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
-  }
   const createdDataRef = useRef(null);
+
+  useEffect(() => {
+    if (!eventIdRef.current) {
+      eventIdRef.current = 'dl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+    }
+  }, []);
 
   const triggerSignUpStart = () => {
     if (hasTrackedStart.current) return;
@@ -80,79 +83,85 @@ export default function ManagerSignUpPage() {
 
   // Pre-fill store name / email from URL or homepage hero and auto-detect country/currency
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const storeParam = sp.get("store");
-      const emailParam = sp.get("email");
-      const nameParam = sp.get("name");
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (typeof window !== "undefined") {
+        const sp = new URLSearchParams(window.location.search);
+        const storeParam = sp.get("store");
+        const emailParam = sp.get("email");
+        const nameParam = sp.get("name");
 
-      if (storeParam) {
-        setStore(storeParam);
-        setSlug(slugify(storeParam));
-      } else if (nameParam && !emailParam) {
-        setStore(nameParam);
-        setSlug(slugify(nameParam));
-      } else {
-        try {
-          const prefill = localStorage.getItem("dl_prefill_store") || "";
-          if (prefill) {
-            setStore(prefill);
-            setSlug(slugify(prefill));
-            localStorage.removeItem("dl_prefill_store");
-          }
-        } catch (e) {}
+        if (storeParam) {
+          setStore(storeParam);
+          setSlug(slugify(storeParam));
+        } else if (nameParam && !emailParam) {
+          setStore(nameParam);
+          setSlug(slugify(nameParam));
+        } else {
+          try {
+            const prefill = localStorage.getItem("dl_prefill_store") || "";
+            if (prefill) {
+              setStore(prefill);
+              setSlug(slugify(prefill));
+              localStorage.removeItem("dl_prefill_store");
+            }
+          } catch (e) {}
+        }
+
+        if (emailParam) {
+          setEmail(emailParam);
+          if (nameParam) setName(nameParam);
+        }
+
+        const planParam = sp.get("plan") || sp.get("tier");
+        if (planParam) {
+          setSelectedPlan(planParam);
+        }
       }
 
-      if (emailParam) {
-        setEmail(emailParam);
-        if (nameParam) setName(nameParam);
-      }
+      // Auto-detect user's country & currency based on location:
+      let detectedCountry = null;
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz && TIMEZONE_TO_COUNTRY[tz]) {
+          detectedCountry = TIMEZONE_TO_COUNTRY[tz];
+        }
+        if (!detectedCountry && typeof navigator !== "undefined") {
+          const lang = navigator.language || "";
+          const m = lang.match(/-([A-Z]{2})$/i);
+          if (m) detectedCountry = m[1].toUpperCase();
+        }
 
-      const planParam = sp.get("plan") || sp.get("tier");
-      if (planParam) {
-        setSelectedPlan(planParam);
-      }
-    }
+        if (detectedCountry && COUNTRY_TO_CURRENCY[detectedCountry]) {
+          setCountry(detectedCountry);
+          setCurrency(COUNTRY_TO_CURRENCY[detectedCountry]);
+        }
 
-    // Auto-detect user's country & currency based on location:
-    let detectedCountry = null;
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (tz && TIMEZONE_TO_COUNTRY[tz]) {
-        detectedCountry = TIMEZONE_TO_COUNTRY[tz];
-      }
-      if (!detectedCountry && typeof navigator !== "undefined") {
-        const lang = navigator.language || "";
-        const m = lang.match(/-([A-Z]{2})$/i);
-        if (m) detectedCountry = m[1].toUpperCase();
-      }
-
-      if (detectedCountry && COUNTRY_TO_CURRENCY[detectedCountry]) {
-        setCountry(detectedCountry);
-        setCurrency(COUNTRY_TO_CURRENCY[detectedCountry]);
-      }
-
-      // Query server-side /api/geo (checks Cloudflare / Vercel headers)
-      fetch("/api/geo")
-        .then(res => res.json())
-        .then(data => {
-          if (data?.country && COUNTRY_TO_CURRENCY[data.country]) {
-            setCountry(data.country);
-            setCurrency(data.currency || COUNTRY_TO_CURRENCY[data.country]);
-          } else if (!detectedCountry) {
-            fetch("https://api.country.is")
-              .then(r => r.json())
-              .then(geo => {
-                if (geo?.country && COUNTRY_TO_CURRENCY[geo.country]) {
-                  setCountry(geo.country);
-                  setCurrency(COUNTRY_TO_CURRENCY[geo.country]);
-                }
-              })
-              .catch(() => {});
-          }
-        })
-        .catch(() => {});
-    } catch (e) {}
+        // Query server-side /api/geo (checks Cloudflare / Vercel headers)
+        fetch("/api/geo")
+          .then(res => res.json())
+          .then(data => {
+            if (!active) return;
+            if (data?.country && COUNTRY_TO_CURRENCY[data.country]) {
+              setCountry(data.country);
+              setCurrency(data.currency || COUNTRY_TO_CURRENCY[data.country]);
+            } else if (!detectedCountry) {
+              fetch("https://api.country.is")
+                .then(r => r.json())
+                .then(geo => {
+                  if (active && geo?.country && COUNTRY_TO_CURRENCY[geo.country]) {
+                    setCountry(geo.country);
+                    setCurrency(COUNTRY_TO_CURRENCY[geo.country]);
+                  }
+                })
+                .catch(() => {});
+            }
+          })
+          .catch(() => {});
+      } catch (e) {}
+    });
+    return () => { active = false; };
   }, []);
 
   // Sync selected plan / tier configuration from API
@@ -182,7 +191,7 @@ export default function ManagerSignUpPage() {
 
   useEffect(() => {
     const handleResize = () => setWindowHeight(window.innerHeight);
-    setWindowHeight(window.innerHeight);
+    Promise.resolve().then(handleResize);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -190,24 +199,34 @@ export default function ManagerSignUpPage() {
   // Live Storefront Link Availability Check
   useEffect(() => {
     if (!slug) {
-      setSlugStatus(null);
-      setSlugSuggestions([]);
-      setSlugChecking(false);
-      return;
+      let active = true;
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setSlugStatus(null);
+        setSlugSuggestions([]);
+        setSlugChecking(false);
+      });
+      return () => { active = false; };
     }
 
     if (slug.length < 3) {
-      setSlugStatus({ available: false, error: 'Storefront link must be at least 3 characters.' });
-      setSlugSuggestions([]);
-      setSlugChecking(false);
-      return;
+      let active = true;
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setSlugStatus({ available: false, error: 'Storefront link must be at least 3 characters.' });
+        setSlugSuggestions([]);
+        setSlugChecking(false);
+      });
+      return () => { active = false; };
     }
 
-    setSlugChecking(true);
+    let active = true;
+    Promise.resolve().then(() => { if (active) setSlugChecking(true); });
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/auth/check-slug?slug=${encodeURIComponent(slug)}`);
         const data = await res.json();
+        if (!active) return;
         if (data.available) {
           setSlugStatus({ available: true });
           setSlugSuggestions([]);
@@ -216,13 +235,13 @@ export default function ManagerSignUpPage() {
           setSlugSuggestions(data.suggestions || []);
         }
       } catch (err) {
-        setSlugStatus(null);
+        if (active) setSlugStatus(null);
       } finally {
-        setSlugChecking(false);
+        if (active) setSlugChecking(false);
       }
     }, 350);
 
-    return () => clearTimeout(timer);
+    return () => { active = false; clearTimeout(timer); };
   }, [slug]);
 
   // Close dropdown on click outside
@@ -554,7 +573,7 @@ export default function ManagerSignUpPage() {
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <h1 style={{ margin: 0, fontSize: 'clamp(24px, 4vh, 30px)', lineHeight: 1.1, fontWeight: 400, letterSpacing: '-.035em' }}>Create your account</h1>
               <p style={{ margin: '8px 0 clamp(10px, 2vh, 18px)', fontSize: '15.5px', lineHeight: 1.5, color: '#6b6b6b' }}>
-                Get your restaurant's storefront live in a few minutes.
+                Get your restaurant&apos;s storefront live in a few minutes.
               </p>
 
               {/* Google Sign Up Button Container */}
@@ -728,7 +747,7 @@ export default function ManagerSignUpPage() {
                 {/* Helpful note if restaurant name contains non-Latin letters (e.g. Arabic) resulting in empty slug */}
                 {store.trim() && !cleanSlug(store) && !slug && (
                   <p style={{ margin: '6px 0 0', fontSize: '12.5px', color: '#b45309' }}>
-                    💡 Your restaurant name contains non-Latin letters. Please type an English link for your web address (e.g. 'al-sham').
+                    💡 Your restaurant name contains non-Latin letters. Please type an English link for your web address (e.g. &apos;al-sham&apos;).
                   </p>
                 )}
 

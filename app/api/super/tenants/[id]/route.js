@@ -1,17 +1,12 @@
 import { NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/auth';
+import { getAuthorizedSuperAdmin } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
-async function checkSuperAdmin(request) {
-  const sessionCookie = request.cookies.get('dinelabs_session')?.value;
-  const session = verifyToken(sessionCookie);
-  return session && session.role === 'superadmin';
-}
-
 export async function GET(request, { params }) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    const session = await getAuthorizedSuperAdmin(request, getDb);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -67,8 +62,9 @@ export async function GET(request, { params }) {
       if (lastMin < 0) lastMin = 0;
     }
 
-    const seedHash = tenant.slug.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const err = ordersCount > 0 ? (seedHash % 5) / 10 : 0.0;
+    const declinedCount = tenantOrders.filter(o => ['declined', 'rejected', 'cancelled'].includes(o.status)).length;
+    const err = ordersCount > 0 ? Number(((declinedCount / ordersCount) * 100).toFixed(1)) : 0.0;
+    delete tenant.managerPasswordPlain;
 
     // Get products count
     let productsCount = await db.collection('products').countDocuments({ tenantId: queryId });
@@ -103,32 +99,39 @@ export async function GET(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    const session = await getAuthorizedSuperAdmin(request, getDb);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
     const { id } = await params;
     const db = await getDb();
     const queryId = id.toString();
-
-    // Delete tenant
-    let res = await db.collection('tenants').deleteOne({ _id: queryId });
-    if (res.deletedCount === 0) {
-      try {
-        const { ObjectId } = require('mongodb');
-        res = await db.collection('tenants').deleteOne({ _id: new ObjectId(queryId) });
-      } catch (e) {}
+    const matchIds = [queryId];
+    if (ObjectId.isValid(queryId)) {
+      matchIds.push(new ObjectId(queryId));
     }
 
-    // Delete users associated with this tenant
-    await db.collection('users').deleteMany({ tenantId: queryId });
-    try {
-      const { ObjectId } = require('mongodb');
-      await db.collection('users').deleteMany({ tenantId: new ObjectId(queryId) });
-    } catch (e) {}
-
-    // Delete orders associated with this tenant
-    await db.collection('orders').deleteMany({ tenantId: queryId });
+    await Promise.all([
+      db.collection('tenants').deleteOne({ _id: { $in: matchIds } }),
+      db.collection('users').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('orders').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('products').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('categories').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('modifierGroups').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('tables').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('promotions').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('page_views').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('notifications').deleteMany({ tenantId: { $in: matchIds } }),
+      db.collection('super_activity').insertOne({
+        _id: new ObjectId().toString(),
+        actor: session.email,
+        action: 'tenant.delete',
+        tenantId: queryId,
+        detail: `Deleted store ${queryId} and cascaded related data`,
+        createdAt: new Date(),
+      }).catch(() => {}),
+    ]);
 
     return NextResponse.json({ success: true });
   } catch (error) {

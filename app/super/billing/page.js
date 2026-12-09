@@ -248,7 +248,7 @@ export default function SuperBillingPage() {
           <div className="page-head">
             <div>
               <h1 className="page-title">Billing</h1>
-              <p className="page-sub">Every store's subscription, renewal date and what's due. Stores due soon rise to the top.</p>
+              <p className="page-sub">Every store&apos;s subscription, renewal date and what&apos;s due. Stores due soon rise to the top.</p>
             </div>
           </div>
 

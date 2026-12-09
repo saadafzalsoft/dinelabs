@@ -6,8 +6,12 @@ export const dynamic = 'force-static';
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended'];
 
 export default function robots() {
+  const disallow = ['/manager', '/manager/', '/super', '/super/', '/api/'];
   return {
-    rules: [{ userAgent: '*', allow: '/' }, ...AI_BOTS.map((userAgent) => ({ userAgent, allow: '/' }))],
+    rules: [
+      { userAgent: '*', allow: '/', disallow },
+      ...AI_BOTS.map((userAgent) => ({ userAgent, allow: '/', disallow })),
+    ],
     sitemap: DOMAIN + '/sitemap.xml',
   };
 }

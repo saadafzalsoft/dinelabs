@@ -30,14 +30,18 @@ function PickupPageContent() {
   const loading = contextLoading;
 
   useEffect(() => {
-    if (tenantSettings) {
+    if (!tenantSettings) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       setSettings(tenantSettings);
       const allowed = Boolean(tenantSettings.tierCaps?.modes ? tenantSettings.tierCaps.modes.pickup : true);
       setPickupEnabled(allowed ? (tenantSettings.enabledModes?.pickup ?? true) : false);
       setPickupWait(tenantSettings.waitTimes?.pickup ?? 20);
       setAddress(tenantSettings.address ?? '');
       setGoogleMapsLink(tenantSettings.googleMapsLink ?? '');
-    }
+    });
+    return () => { active = false; };
   }, [tenantSettings]);
 
   const triggerToast = (msg) => {

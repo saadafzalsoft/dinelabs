@@ -1,38 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getAuthorizedTenantId } from '@/lib/auth';
 import { createTranslationMap } from '@/lib/translate';
 import { ObjectId } from 'mongodb';
 
-async function getAuthorizedTenantId(request) {
-  const session = getSessionFromRequest(request);
-
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masqueradeData = getMasqueradeFromRequest(request);
-    return masqueradeData ? masqueradeData.tenantId : null;
-  }
-
-  if (session.tenantId) {
-    return session.tenantId;
-  }
-
-  try {
-    const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
-    if (user && user.tenantId) {
-      return user.tenantId;
-    }
-  } catch (e) {
-    console.error('Dynamic tenant lookup failed, falling back:', e);
-  }
-
-  return session.tenantId;
-}
-
 export async function GET(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -56,20 +30,20 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, lang = 'en' } = await request.json();
+    const body = await request.json();
+    const { name, isFeatured, isVisible, hidden, keep, lang = 'en' } = body;
 
-    if (!name) {
+    if (!name || (typeof name === 'string' && !name.trim())) {
       return NextResponse.json({ error: 'Category name is required' }, { status: 400 });
     }
 
     const db = await getDb();
 
-    // Check count for Tier 1 limits (Tier 1 limit: e.g., max 5 categories)
     const queryId = tenantId.toString();
     let tenant = await db.collection('tenants').findOne({ _id: queryId });
     if (!tenant) {
@@ -77,30 +51,48 @@ export async function POST(request) {
         tenant = await db.collection('tenants').findOne({ _id: new ObjectId(queryId) });
       } catch (e) {}
     }
-    if (tenant && tenant.tier === 1) {
-      const count = await db.collection('categories').countDocuments({ tenantId: tenantId.toString() });
-      if (count >= 5) {
-        return NextResponse.json({ error: 'Category limit reached. Tier 1 is limited to 5 categories. Upgrade to Tier 2 for unlimited capacity.' }, { status: 403 });
+
+    if (tenant && (tenant.tier !== undefined && tenant.tier !== null)) {
+      const tierObj = await db.collection('tiers').findOne({
+        $or: [
+          { _id: 't' + tenant.tier },
+          { _id: String(tenant.tier) },
+          { lv: Number(tenant.tier) }
+        ]
+      });
+      const maxCats = tierObj?.caps?.maxCategories;
+      if (maxCats !== undefined && maxCats > 0) {
+        const count = await db.collection('categories').countDocuments({ tenantId: tenantId.toString() });
+        if (count >= maxCats) {
+          return NextResponse.json({ error: `Category limit reached (${maxCats}). Please upgrade your plan to add more categories.` }, { status: 403 });
+        }
       }
     }
 
     const tenantLangs = tenant?.languages || ['en', 'ar'];
-    const nameMap = await createTranslationMap(name, tenantLangs, lang);
-    
+    const nameMap = (typeof name === 'object' && name !== null)
+      ? name
+      : await createTranslationMap(String(name).trim(), tenantLangs, lang);
+
     // Get highest order
     const categories = await db.collection('categories')
       .find({ tenantId: tenantId.toString() })
       .sort({ order: -1 })
       .limit(1)
       .toArray();
-    const nextOrder = categories.length > 0 ? (categories[0].order + 1) : 0;
+    const nextOrder = categories.length > 0 ? (Number(categories[0].order || 0) + 1) : 0;
 
+    const visible = isVisible !== undefined ? Boolean(isVisible) : !Boolean(hidden);
     const newCategory = {
       _id: new ObjectId().toString(),
       tenantId: tenantId.toString(),
       name: nameMap,
       order: nextOrder,
       isPinned: false,
+      isFeatured: Boolean(isFeatured),
+      isVisible: visible,
+      hidden: !visible,
+      keep: Boolean(keep),
       createdAt: new Date(),
     };
 
@@ -114,17 +106,17 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
-    const { id, name, isPinned, order, reorderedIds, lang = 'en' } = body;
+    const { id, name, isPinned, isFeatured, isVisible, hidden, keep, order, reorderedIds, lang = 'en' } = body;
 
     const db = await getDb();
 
-    // Support drag and drop drag reordering of multiple categories at once
+    // Support drag and drop reordering of multiple categories at once
     if (reorderedIds && Array.isArray(reorderedIds)) {
       const promises = reorderedIds.map((cId, idx) => {
         return db.collection('categories').updateOne(
@@ -156,21 +148,33 @@ export async function PUT(request) {
 
     const updateObj = {};
     if (name !== undefined) {
-      updateObj.name = await createTranslationMap(name, tenantLangs, lang);
+      updateObj.name = (typeof name === 'object' && name !== null)
+        ? name
+        : await createTranslationMap(String(name).trim(), tenantLangs, lang);
     }
     if (isPinned !== undefined) {
       // Pinned Category Feature: Staff can star a single category. The starred category is pinned to the top.
       if (isPinned === true) {
-        // Unpin all other categories for this tenant first! Only one category can be pinned at a time.
         await db.collection('categories').updateMany(
           { tenantId: tenantId.toString() },
           { $set: { isPinned: false } }
         );
       }
-      updateObj.isPinned = isPinned;
+      updateObj.isPinned = Boolean(isPinned);
+    }
+    if (isFeatured !== undefined) {
+      updateObj.isFeatured = Boolean(isFeatured);
+    }
+    if (isVisible !== undefined || hidden !== undefined) {
+      const visible = isVisible !== undefined ? Boolean(isVisible) : !Boolean(hidden);
+      updateObj.isVisible = visible;
+      updateObj.hidden = !visible;
+    }
+    if (keep !== undefined) {
+      updateObj.keep = Boolean(keep);
     }
     if (order !== undefined) {
-      updateObj.order = parseInt(order);
+      updateObj.order = parseInt(order, 10) || 0;
     }
 
     await db.collection('categories').updateOne(
@@ -187,19 +191,19 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const id = body.id || new URL(request.url).searchParams.get('id');
     if (!id) {
       return NextResponse.json({ error: 'Category ID is required' }, { status: 400 });
     }
 
     const db = await getDb();
 
-    // Delete category
     await db.collection('categories').deleteOne({ _id: id.toString(), tenantId: tenantId.toString() });
 
     // Also pull this category ID from all products categories arrays!

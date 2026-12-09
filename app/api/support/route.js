@@ -1,44 +1,89 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { ObjectId } from 'mongodb';
+import { getDb } from '@/lib/db';
+import { getSessionFromRequest } from '@/lib/auth';
+import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
+import { escapeHtml, stripHeaderNewlines } from '@/lib/security';
 
 export async function POST(request) {
   try {
+    const clientIp = getClientIp(request);
+    const rl = rateLimit('support_ip', clientIp, 10, 15 * 60);
+    const rlHeaders = getRateLimitHeaders(rl, 10);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many support requests. Please wait a few minutes.' },
+        { status: 429, headers: rlHeaders }
+      );
+    }
+
+    const session = getSessionFromRequest(request);
     const body = await request.json();
     const { ticketNo, name, reachMethod, phone, email, message } = body;
 
-    const supportRecipient = 'support@dinelabs.co';
-    const subject = `[Support Ticket ${ticketNo || 'DL-HELP'}] Request from ${name || 'Restaurant Manager'}`;
-    
-    const textContent = `
-New Support Ticket Request
-----------------------------------
-Ticket ID: ${ticketNo || 'N/A'}
-Name: ${name || 'N/A'}
-Preferred Reach Method: ${reachMethod || 'N/A'}
-Contact Phone / WhatsApp: ${phone || 'N/A'}
-Contact Email: ${email || 'N/A'}
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return NextResponse.json({ error: 'Message is required' }, { status: 400, headers: rlHeaders });
+    }
 
-Message / Request Details:
-${message || 'No additional details provided.'}
-----------------------------------
-Sent via Dinelabs Manager Portal
-`;
+    const cleanTicketNo = stripHeaderNewlines(ticketNo || `DL-${Date.now().toString().slice(-6)}`);
+    const cleanName = stripHeaderNewlines(name || session?.name || 'Restaurant Manager').slice(0, 120);
+    const cleanReach = stripHeaderNewlines(reachMethod || 'Email').slice(0, 40);
+    const cleanPhone = stripHeaderNewlines(phone || 'N/A').slice(0, 40);
+    const cleanEmail = stripHeaderNewlines(email || session?.email || 'N/A').slice(0, 120);
+    const cleanMessage = String(message).trim().slice(0, 5000);
+
+    try {
+      const db = await getDb();
+      await db.collection('support_tickets').insertOne({
+        _id: new ObjectId().toString(),
+        ticketNo: cleanTicketNo,
+        userId: session?.userId || null,
+        tenantId: session?.tenantId || null,
+        name: cleanName,
+        reachMethod: cleanReach,
+        phone: cleanPhone,
+        email: cleanEmail,
+        message: cleanMessage,
+        status: 'open',
+        createdAt: new Date(),
+      });
+    } catch (dbErr) {
+      console.warn('Could not persist support ticket:', dbErr.message);
+    }
+
+    const supportRecipient = 'support@dinelabs.co';
+    const subject = `[Support Ticket ${cleanTicketNo}] Request from ${cleanName}`;
+
+    const textContent = [
+      'New Support Ticket Request',
+      '----------------------------------',
+      `Ticket ID: ${cleanTicketNo}`,
+      `Name: ${cleanName}`,
+      `Preferred Reach Method: ${cleanReach}`,
+      `Contact Phone / WhatsApp: ${cleanPhone}`,
+      `Contact Email: ${cleanEmail}`,
+      '',
+      'Message / Request Details:',
+      cleanMessage,
+      '----------------------------------',
+      'Sent via Dinelabs Manager Portal',
+    ].join('\n');
 
     const htmlContent = `
       <div style="font-family: Arial, sans-serif; padding: 20px; color: #111827;">
-        <h2 style="color: #dc2626; margin-bottom: 16px;">New Support Ticket (${ticketNo || 'DL-HELP'})</h2>
+        <h2 style="color: #dc2626; margin-bottom: 16px;">New Support Ticket (${escapeHtml(cleanTicketNo)})</h2>
         <div style="background-color: #f9fafb; padding: 16px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 20px;">
-          <p><strong>Name:</strong> ${name || 'N/A'}</p>
-          <p><strong>Preferred Contact:</strong> ${reachMethod || 'N/A'}</p>
-          <p><strong>Phone / WhatsApp:</strong> ${phone || 'N/A'}</p>
-          <p><strong>Email:</strong> ${email || 'N/A'}</p>
+          <p><strong>Name:</strong> ${escapeHtml(cleanName)}</p>
+          <p><strong>Preferred Contact:</strong> ${escapeHtml(cleanReach)}</p>
+          <p><strong>Phone / WhatsApp:</strong> ${escapeHtml(cleanPhone)}</p>
+          <p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p>
         </div>
         <h4 style="margin-bottom: 8px;">Message Details:</h4>
-        <div style="background-color: #ffffff; padding: 16px; border-radius: 8px; border: 1px solid #d1d5db; white-space: pre-wrap;">${message || 'No details provided.'}</div>
+        <div style="background-color: #ffffff; padding: 16px; border-radius: 8px; border: 1px solid #d1d5db; white-space: pre-wrap;">${escapeHtml(cleanMessage)}</div>
       </div>
     `;
 
-    // Try sending via SMTP or Resend
     const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
@@ -62,7 +107,6 @@ Sent via Dinelabs Manager Portal
           html: htmlContent
         });
         sent = true;
-        console.log('✅ Support email sent via SMTP to', supportRecipient);
       } catch (smtpErr) {
         console.warn('⚠️ SMTP send failed for support ticket, trying fallback:', smtpErr.message);
       }
@@ -84,16 +128,13 @@ Sent via Dinelabs Manager Portal
             html: htmlContent
           })
         });
-        if (res.ok) {
-          sent = true;
-          console.log('✅ Support email sent via Resend to', supportRecipient);
-        }
+        if (res.ok) sent = true;
       } catch (resendErr) {
         console.warn('⚠️ Resend email failed for support ticket:', resendErr.message);
       }
     }
 
-    return NextResponse.json({ success: true, ticketNo, sent });
+    return NextResponse.json({ success: true, ticketNo: cleanTicketNo, sent }, { headers: rlHeaders });
   } catch (error) {
     console.error('Error handling support request:', error);
     return NextResponse.json({ error: 'Failed processing support request' }, { status: 500 });

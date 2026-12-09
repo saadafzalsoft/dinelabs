@@ -83,9 +83,14 @@ function ProductsPageContent() {
   const [modifierGroups, setModifierGroups] = useState([]);
 
   useEffect(() => {
-    setProducts(contextProducts);
-    setCategories(contextCategories);
-    setModifierGroups(contextModifierGroups);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setProducts(contextProducts);
+      setCategories(contextCategories);
+      setModifierGroups(contextModifierGroups);
+    });
+    return () => { active = false; };
   }, [contextProducts, contextCategories, contextModifierGroups]);
 
   const fetchCatalogData = () => {

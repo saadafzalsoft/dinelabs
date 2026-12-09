@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { COUNTRY_BY_CODE, COUNTRY_TO_CURRENCY } from '@/lib/countries-data';
 import { getCountryTimezone } from '@/lib/timezone';
+import { assertSafeExternalUrl } from '@/lib/security';
+import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 
 function extractClientIp(headers) {
   const candidates = [
@@ -152,6 +154,15 @@ function extractLatLng(text) {
 
 export async function POST(request) {
   try {
+    const clientIp = getClientIp(request);
+    const rl = rateLimit('geo_resolve_ip', clientIp, 30, 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: getRateLimitHeaders(rl, 30) }
+      );
+    }
+
     const { url } = await request.json();
     if (!url || typeof url !== 'string') {
       return NextResponse.json({ error: 'URL is required' }, { status: 400 });
@@ -160,14 +171,41 @@ export async function POST(request) {
     if (direct) {
       return NextResponse.json({ ...direct, resolvedUrl: url });
     }
-    const res = await fetch(url.trim(), {
-      method: 'GET',
-      redirect: 'follow',
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DineLabs/1.0)' }
-    });
-    const finalUrl = res.url || url;
+
+    let safeUrl;
+    try {
+      safeUrl = await assertSafeExternalUrl(url);
+    } catch (e) {
+      return NextResponse.json({ error: e.message || 'Blocked URL' }, { status: 400 });
+    }
+
+    let currentUrl = safeUrl.toString();
+    let res = null;
+    for (let hops = 0; hops < 5; hops++) {
+      res = await fetch(currentUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(6000),
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; DineLabs/1.0)' }
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get('location');
+        if (!loc) break;
+        const nextResolved = new URL(loc, currentUrl).toString();
+        const verifiedNext = await assertSafeExternalUrl(nextResolved);
+        currentUrl = verifiedNext.toString();
+        const coordsInLoc = extractLatLng(currentUrl);
+        if (coordsInLoc) {
+          return NextResponse.json({ ...coordsInLoc, resolvedUrl: currentUrl });
+        }
+        continue;
+      }
+      break;
+    }
+
+    const finalUrl = currentUrl;
     let coords = extractLatLng(finalUrl);
-    if (!coords) {
+    if (!coords && res && res.ok) {
       const html = await res.text();
       coords = extractLatLng(html);
     }

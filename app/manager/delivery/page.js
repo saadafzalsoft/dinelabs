@@ -60,7 +60,10 @@ function DeliveryPageContent() {
   };
 
   useEffect(() => {
-    if (tenantSettings) {
+    if (!tenantSettings) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       setSettings(tenantSettings);
       const allowed = Boolean(tenantSettings.tierCaps?.modes ? tenantSettings.tierCaps.modes.delivery : true);
       setDeliveryEnabled(allowed ? (tenantSettings.enabledModes?.delivery ?? true) : false);
@@ -74,7 +77,8 @@ function DeliveryPageContent() {
         { id: 'z2', name: 'North side',  fee: 5.00, time: 35 },
         { id: 'z3', name: 'Riverside',   fee: 6.00, time: 45 }
       ]);
-    }
+    });
+    return () => { active = false; };
   }, [tenantSettings]);
 
   const handleSaveSettings = async () => {

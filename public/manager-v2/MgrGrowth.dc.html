@@ -211,11 +211,11 @@
           <sc-if value="{{ promo.hasValue }}">
           <div style="display:flex;flex-direction:column;gap:10px">
             <span style="font-size:14px;font-weight:600">{{ promo.valueLabel }}</span>
-            <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ promo.quick }}" as="q" hint-placeholder-count="4"><button onClick="{{ q.pick }}" aria-pressed="{{ q.on }}" style="height:40px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;border:1px solid {{ q.border }};background:{{ q.bg }};color:#14110F"><sc-if value="{{ q.icon }}"><i class="icon-{{ q.icon }}" style="font-size:15px;color:{{ q.iconInk }}"></i></sc-if>{{ q.label }}</button></sc-for><span style="position:relative;display:flex;align-items:center;width:110px"><sc-if value="{{ promo.isAmount }}"><span style="position:absolute;inset-inline-start:14px;font-weight:600;color:#5A5A57;pointer-events:none">$</span></sc-if><input inputMode="decimal" value="{{ promo.value }}" onInput="{{ promo.onValue }}" aria-label="Custom amount" placeholder="Other" style="height:48px;min-width:0;border:1px solid #DADAD7;border-radius:12px;padding:0 14px;font-size:{{ ui.fs }};font-weight:500;background:#fff;height:40px;border-radius:99px;width:100%;padding-block:0 0;padding-inline:{{ promo.padL }} {{ promo.padR }}"><sc-if value="{{ promo.isPct }}"><span style="position:absolute;inset-inline-end:14px;font-weight:600;color:#5A5A57;pointer-events:none">%</span></sc-if></span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ promo.quick }}" as="q" hint-placeholder-count="4"><button onClick="{{ q.pick }}" aria-pressed="{{ q.on }}" style="height:40px;padding:0 16px;border-radius:99px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;border:1px solid {{ q.border }};background:{{ q.bg }};color:#14110F"><sc-if value="{{ q.icon }}"><i class="icon-{{ q.icon }}" style="font-size:15px;color:{{ q.iconInk }}"></i></sc-if>{{ q.label }}</button></sc-for><span style="position:relative;display:flex;align-items:center;width:110px"><sc-if value="{{ promo.isAmount }}"><span style="position:absolute;inset-inline-start:14px;font-weight:600;color:#5A5A57;pointer-events:none">{{ promo.curSym }}</span></sc-if><input inputMode="decimal" value="{{ promo.value }}" onInput="{{ promo.onValue }}" aria-label="Custom amount" placeholder="Other" style="height:48px;min-width:0;border:1px solid #DADAD7;border-radius:12px;padding:0 14px;font-size:{{ ui.fs }};font-weight:500;background:#fff;height:40px;border-radius:99px;width:100%;padding-block:0 0;padding-inline:{{ promo.padL }} {{ promo.padR }}"><sc-if value="{{ promo.isPct }}"><span style="position:absolute;inset-inline-end:14px;font-weight:600;color:#5A5A57;pointer-events:none">%</span></sc-if></span></div>
           </div>
           </sc-if>
           <sc-if value="{{ promo.isDelivery }}">
-          <label style="display:flex;flex-direction:column;gap:10px;font-size:14px;font-weight:600">Free on orders over<span style="position:relative;display:flex;align-items:center;width:160px"><span style="position:absolute;inset-inline-start:14px;font-weight:600;color:#5A5A57;pointer-events:none">$</span><input inputMode="decimal" value="{{ promo.min }}" onInput="{{ promo.onMin }}" placeholder="0" style="height:48px;min-width:0;border:1px solid #DADAD7;border-radius:12px;padding:0 14px;font-size:{{ ui.fs }};font-weight:500;background:#fff;width:100%;padding-inline-start:28px"></span></label>
+          <label style="display:flex;flex-direction:column;gap:10px;font-size:14px;font-weight:600">Free on orders over<span style="position:relative;display:flex;align-items:center;width:160px"><span style="position:absolute;inset-inline-start:14px;font-weight:600;color:#5A5A57;pointer-events:none">{{ promo.curSym }}</span><input inputMode="decimal" value="{{ promo.min }}" onInput="{{ promo.onMin }}" placeholder="0" style="height:48px;min-width:0;border:1px solid #DADAD7;border-radius:12px;padding:0 14px;font-size:{{ ui.fs }};font-weight:500;background:#fff;width:100%;padding-inline-start:28px"></span></label>
           </sc-if>
           <sc-if value="{{ promo.isCode }}">
           <label style="display:flex;flex-direction:column;gap:10px;font-size:14px;font-weight:600">The code customers type<span style="display:flex;gap:8px"><input value="{{ promo.code }}" onInput="{{ promo.onCode }}" placeholder="e.g. PIZZA20" style="height:48px;min-width:0;border:1px solid #DADAD7;border-radius:12px;padding:0 14px;font-size:{{ ui.fs }};font-weight:500;background:#fff;flex:1;text-transform:uppercase;letter-spacing:.08em;font-weight:700"><button onClick="{{ promo.genCode }}" style="height:48px;padding:0 14px;flex-shrink:0;border-radius:12px;border:1px solid #DADAD7;background:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600" style-hover="background:#F4F4F3"><i class="icon-dices" style="font-size:16px"></i>New code</button></span></label>
@@ -263,23 +263,46 @@
 </sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-const KINDS = [["percent", "% off everything", "A store-wide discount for a quiet day"], ["tag", "% off products", "Push a category or a few dishes"], ["banknote", "Amount off the order", "Like $5 off orders over $25"], ["bike", "Free delivery", "On delivery orders above a minimum"], ["gift", "Buy one get one free", "Great for moving a new dish"], ["ticket", "Promo code", "Share with students, staff or partners"]];
+const KINDS = [["percent", "% off everything", "A store-wide discount for a quiet day"], ["tag", "% off products", "Push a category or a few dishes"], ["banknote", "Amount off the order", "A fixed discount above a minimum"], ["bike", "Free delivery", "On delivery orders above a minimum"], ["gift", "Buy one get one free", "Great for moving a new dish"], ["ticket", "Promo code", "Share with students, staff or partners"]];
 const MK = [["percent", "Percent off"], ["banknote", "Amount off the order"], ["bike", "Free delivery"], ["gift", "Buy one get one free"], ["ticket", "Promo code"]];
-const MPRODS = [["Pepperoni Party", "Pizzas", 14], ["Philly Steak", "Pizzas", 15], ["Margherita", "Pizzas", 11], ["BBQ Chicken", "Pizzas", 14.5], ["Four Cheese Melt", "Pizzas", 13], ["Veggie Supreme", "Pizzas", 12.5], ["Nutella Crêpe", "Crêpes", 7], ["Strawberry Dream Crêpe", "Crêpes", 8], ["Banana Caramel Crêpe", "Crêpes", 7.5], ["Fresh Lemonade", "Drinks", 3.5], ["Coca-Cola", "Drinks", 2], ["Water", "Drinks", 1]];
-const P0 = [
-  { name: "Crêpe Tuesdays", kind: "% off products", icon: "tag", value: "20% off", conds: [["tag", "Crêpes"], ["calendar", "Every Tuesday"], ["shopping-bag", "All order types"]], code: "", used: 38, sales: 612, on: true },
-  { name: "Free delivery over $30", kind: "Free delivery", icon: "bike", value: "Free delivery", conds: [["bike", "Delivery orders over $30"], ["calendar", "Always on"]], code: "", used: 112, sales: 4280, on: true },
-  { name: "Students", kind: "Promo code", icon: "ticket", value: "15% off", conds: [["calendar", "Always on"], ["shopping-bag", "Pickup only"]], code: "AUB15", used: 64, sales: 1150, on: true },
-  { name: "World Cup weekend", kind: "% off everything", icon: "percent", value: "10% off", conds: [["calendar", "Ended 2 Nov"]], code: "", used: 201, sales: 5940, on: false, ended: true },
-];
 const SORTCOLS = (COLS, sort, dir, set, edge) => COLS.map(([k, label, align, first], i) => { const on = sort === k; return { label, align: align === "right" ? "end" : "start", padL: i === 0 ? edge : "12px", padR: i === COLS.length - 1 ? edge : "12px", dir: align === "right" ? "row-reverse" : "row",
   ink: on ? "#14110F" : "#5A5A57", icon: on ? (dir === "asc" ? "arrow-up" : "arrow-down") : "arrow-up-down", iconOp: on ? 1 : 0.45, aria: on ? (dir === "asc" ? "ascending" : "descending") : "none",
   sort: () => set(k, on ? (dir === "asc" ? "desc" : "asc") : (first || "desc")) }; });
 const SORTBY = (list, key, dir) => [...list].sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (dir === "asc" ? 1 : -1); });
-const DAYNUM = (s) => { if (s === "Today") return 1113; const [d, m] = s.split(" "); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m) * 100 + 100 + +d; };
-const CUST = [["Lina Saad","+961 3 412 908",14,312.5,"Today",  "12 Mar"],["Rami Khoury","+961 70 555 214",22,486.2,"Today","3 Feb"],["Maya Rizk","+961 71 323 482",9,214.0,"Today","20 Jun"],["Joelle Abi Nader","+961 76 766 246",17,401.8,"4 Nov","8 Jan"],["Tarek Mansour","+961 75 979 769",11,268.4,"4 Nov","1 Apr"],["Yara Nassar","+961 70 106 991",8,173.3,"2 Nov","14 Jul"],["Fadi Chamoun","+961 72 139 341",6,122.6,"1 Nov","2 Aug"],["Rita Gemayel","+961 78 313 492",5,148.9,"30 Oct","9 Sep"],["Hadi Salem","+961 73 433 109",4,96.0,"28 Oct","12 Sep"],["Omar Aoun","+961 75 766 248",3,64.4,"Today","1 Oct"]];
 const money = (v) => (window.__dlCurrency || "€") + Number(v || 0).toFixed(2);
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
+function mapPromoRecord(p) {
+  const cur = window.__dlCurrency || "€";
+  const kStr = String(p.kind ?? '').toLowerCase();
+  const isFree = p.kind === 4 || kStr === '4' || kStr === 'free delivery';
+  const isBogo = p.kind === 3 || kStr === '3' || kStr === 'buy one get one free';
+  const isAmt = p.kind === 1 || p.kind === 2 || kStr === '1' || kStr === '2' || kStr === 'amount off the order';
+  const kindLabel = isFree ? 'Free delivery' : isBogo ? 'Buy one get one free' : isAmt ? 'Amount off the order' : (p.code ? 'Promo code' : 'Percent off');
+  const icon = isFree ? 'bike' : isBogo ? 'gift' : isAmt ? 'banknote' : (p.code ? 'ticket' : 'percent');
+  const valTxt = isFree ? 'Free delivery' : isBogo ? 'Buy 1, get 1 free' : isAmt ? `${cur}${Number(p.value || 0)} off` : `${Number(p.value || 10)}% off`;
+  const conds = [['calendar', p.sub || 'Always on']];
+  if (Number(p.minOrder) > 0) conds.unshift(['receipt', `Orders over ${cur}${Number(p.minOrder)}`]);
+  return {
+    id: p._id || p.id,
+    name: p.title || 'Promotion',
+    kind: kindLabel,
+    icon,
+    value: valTxt,
+    rawKind: p.kind,
+    rawValue: p.value ?? '10',
+    minOrder: Number(p.minOrder) || 0,
+    types: Array.isArray(p.types) ? p.types : [],
+    productIds: Array.isArray(p.productIds) ? p.productIds : [],
+    from: p.from || '',
+    to: p.to || '',
+    sub: p.sub || 'Always on',
+    conds,
+    on: p.on !== false && p.active !== false,
+    used: p.used || 0,
+    sales: Number(p.sales) || 0,
+    code: p.code || '',
+  };
+}
 class Component extends DCLogic {
   state = { promos: [], custs: [], liveProds: [], pTab: "all", pMenu: null, tip1: true, promo: null, cq: "", sort: "spent", sdir: "desc", vSort: "views", vDir: "desc", cust: null };
   t(m) { this.props.toast && this.props.toast(m); }
@@ -288,12 +311,23 @@ class Component extends DCLogic {
     if (prods && this.props.screen === "promotions") { window.__dlPendingPromo = null; this.setState({ promo: { ...this.blankPromo("Percent off", 2), prods, dir: "fwd" } }); }
     fetch('/api/manager/promotions').then(r => r.ok ? r.json() : []).then(data => {
       if (Array.isArray(data)) {
-        this.setState({ promos: data.map(p => ({ id: p._id || p.id, name: p.title, kind: p.code ? 'Promo code' : 'Percent off', icon: p.code ? 'tag' : 'percent', value: p.value ? (String(p.value).includes('%') ? p.value + ' off' : p.value + '% off') : (p.sub || 'Active'), conds: [['calendar', p.sub || 'Always on']], on: p.on !== false, used: p.used || 0, sales: 0, code: p.code || '' })) });
+        this.setState({ promos: data.map(mapPromoRecord) });
       }
     }).catch(() => {});
     fetch('/api/manager/customers').then(r => r.ok ? r.json() : []).then(data => {
       if (Array.isArray(data)) {
-        this.setState({ custs: data.map(c => [c.name, c.phone || '—', c.orders || 0, c.spent || 0, c.lastAt ? new Date(c.lastAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—', c.firstAt ? new Date(c.firstAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—']) });
+        this.setState({
+          custs: data.map(c => ({
+            name: c.name || 'Customer',
+            phone: c.phone || '—',
+            orders: c.orders || 0,
+            spent: c.spent || 0,
+            lastStr: c.lastAt ? new Date(c.lastAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—',
+            firstStr: c.firstAt ? new Date(c.firstAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—',
+            lastTs: c.lastAt ? Number(c.lastAt) : 0,
+            recentOrders: Array.isArray(c.recentOrders) ? c.recentOrders : [],
+          }))
+        });
       }
     }).catch(() => {});
     fetch('/api/manager/stats').then(r => r.ok ? r.json() : null).then(d => {
@@ -313,7 +347,7 @@ class Component extends DCLogic {
       if (Array.isArray(rawProds)) {
         const mapped = rawProds.map(p => [
           typeof p.name === 'object' ? (p.name.en || p.name.de || Object.values(p.name)[0] || 'Product') : (p.name || 'Product'),
-          catMap[String(p.categoryId || p.category)] || 'Menu',
+          catMap[String(p.categories?.[0] || p.categoryId || p.category)] || 'Menu',
           Number(p.price) || 0,
           String(p._id || p.id),
         ]);
@@ -334,14 +368,14 @@ class Component extends DCLogic {
     const AP = insights.length > 0
       ? insights.map(x => {
           const pr = prodByName[String(x.name || '').toLowerCase()];
-          const cat = pr ? (catMap[String(pr.categoryId || pr.category)] || 'Menu') : 'Menu';
+          const cat = pr ? (catMap[String(pr.categories?.[0] || pr.categoryId || pr.category)] || 'Menu') : 'Menu';
           const imgUrl = pr?.imageUrl || pr?.image || '';
           const price = Number(pr?.price) || 0;
           return { name: x.name, cat, v: x.views || 0, s: x.ordered || 0, pct: x.pct || 0, rev: (x.ordered || 0) * price, img: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3", pts: [0, 0, 0, 0, 0, 0, 0, x.ordered || 0], ch: 0 };
         })
       : rawProds.map(pr => {
           const nm = typeof pr.name === 'object' ? (pr.name.en || pr.name.de || Object.values(pr.name)[0] || 'Product') : (pr.name || 'Product');
-          const cat = catMap[String(pr.categoryId || pr.category)] || 'Menu';
+          const cat = catMap[String(pr.categories?.[0] || pr.categoryId || pr.category)] || 'Menu';
           const imgUrl = pr.imageUrl || pr.image || '';
           return { name: nm, cat, v: 0, s: 0, pct: 0, rev: 0, img: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3", pts: [0, 0, 0, 0, 0, 0, 0, 0], ch: 0 };
         });
@@ -383,16 +417,16 @@ class Component extends DCLogic {
         trend: (p.ch >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(p.ch)) + "%", trendInk: Math.abs(p.ch) < 3 ? "#5A5A57" : p.ch > 0 ? "#1F7A4D" : "#7A5300",
         spark: (() => { const mn = Math.min(...p.pts), mx = Math.max(...p.pts), r = mx - mn || 1; return p.pts.map((y, k) => `${(k / 7 * 64).toFixed(1)},${(22 - (y - mn) / r * 20).toFixed(1)}`).join(" "); })() }; }),
       prodFoot: "Ordered = share of views that became an order",
-      ...(() => { const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], HRS = Array.from({ length: 13 }, (_, k) => 11 + k);
-        const full = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], hh = (h) => `${h}:00`;
+      ...(() => { const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], HRS = Array.from({ length: 12 }, (_, k) => k * 2);
+        const full = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], hh = (h) => `${String(h).padStart(2, "0")}:00`;
         const cutoff = Date.now() - perDays * 86400000;
         const orders = (Array.isArray(st.liveOrders) ? st.liveOrders : []).filter(o => o.status !== 'declined' && (!o.createdAt || new Date(o.createdAt).getTime() >= cutoff));
         const grid = DAYS.map(() => HRS.map(() => 0));
         orders.forEach(o => {
           const dt = o.createdAt ? new Date(o.createdAt) : new Date();
           const di = (dt.getDay() + 6) % 7;
-          const hi = HRS.indexOf(dt.getHours());
-          if (hi >= 0) grid[di][hi] += 1;
+          const hi = Math.floor(dt.getHours() / 2);
+          if (hi >= 0 && hi < HRS.length) grid[di][hi] += 1;
         });
         const mx = Math.max(...grid.flat(), 0); const SH = ["#F4F4F3", "#FFD9CC", "#FFAE96", "#FF7A55", "#C2300B"];
         const lv = (n) => n === 0 || mx === 0 ? 0 : Math.min(4, 1 + Math.floor(n / mx * 3.999));
@@ -401,23 +435,50 @@ class Component extends DCLogic {
         const byDay = (st.busyMode || "hours") === "days";
         const tot = byDay ? grid.map(r => r.reduce((a, b) => a + b, 0)) : HRS.map((_, hi) => grid.reduce((a, r) => a + r[hi], 0));
         const tmax = Math.max(...tot, 0), tmin = Math.min(...tot, 0), hrv = st.hrHover;
-        const lab = (k) => byDay ? full[k] : `${hh(HRS[k])}–${hh(HRS[k] + 1)}`;
+        const lab = (k) => byDay ? full[k] : `${hh(HRS[k])}–${hh((HRS[k] + 2) % 24)}`;
         const hrStuff = { busyTitle: byDay ? "Busiest days" : "Busiest hours",
           busyModes: [["hours", "Hours"], ["days", "Days"]].map(([k, label]) => { const on = (st.busyMode || "hours") === k; return { label, on: on ? "true" : "false", bg: on ? "#fff" : "transparent", shadow: on ? "0 1px 2px rgba(20,17,15,.08)" : "none", pick: () => this.setState({ busyMode: k, hrHover: null }) }; }),
-          hrBars: tot.map((n, k) => ({ label: byDay ? DAYS[k] : (k % 3 === 0 ? String(HRS[k]) : ""), h: tmax > 0 ? Math.max(4, n / tmax * 100).toFixed(1) : "4", bg: tmax > 0 && n === tmax ? "#FF4A1C" : hrv === k ? "#14110F" : "#DADAD7", enter: () => this.setState({ hrHover: k }) })),
+          hrBars: tot.map((n, k) => ({ label: byDay ? DAYS[k] : String(HRS[k]).padStart(2, "0"), h: tmax > 0 ? Math.max(4, n / tmax * 100).toFixed(1) : "4", bg: tmax > 0 && n === tmax ? "#FF4A1C" : hrv === k ? "#14110F" : "#DADAD7", enter: () => this.setState({ hrHover: k }) })),
           hrInfo: tmax === 0 ? "No orders in this period yet" : (hrv != null && hrv < tot.length ? `${lab(hrv)} · ${tot[hrv].toLocaleString("en-US")} orders` : `Peak: ${lab(tot.indexOf(tmax))} · ${tmax.toLocaleString("en-US")} orders`),
           hrLeave: () => st.hrHover != null && this.setState({ hrHover: null }),
           busyQuiet: tmax === 0 ? "—" : (byDay ? `${full[tot.indexOf(tmin)]}` : null) };
-        return { ...hrStuff, heatHours: HRS.map(h => h % 2 ? String(h) : ""), heatLegend: SH,
+        return { ...hrStuff, heatHours: HRS.map(h => String(h).padStart(2, "0")), heatLegend: SH,
           heatRows: DAYS.map((day, di) => ({ day, cells: HRS.map((h, hi) => { const on = hv && hv[0] === di && hv[1] === hi; return { bg: SH[lv(grid[di][hi])], ring: on ? "inset 0 0 0 2px #14110F" : "none", enter: () => this.setState({ heatHover: [di, hi] }) }; }) })),
-          heatInfo: hv ? `${full[hv[0]]}, ${hh(HRS[hv[1]])}–${hh(HRS[hv[1]] + 1)} · ${grid[hv[0]][hv[1]]} orders` : "Hover a square to see the orders in that hour",
+          heatInfo: hv ? `${full[hv[0]]}, ${hh(HRS[hv[1]])}–${hh((HRS[hv[1]] + 2) % 24)} · ${grid[hv[0]][hv[1]]} orders` : "Hover a square to see the orders in that slot",
           heatLeave: () => st.heatHover && this.setState({ heatHover: null }),
-          heatPeak: mx > 0 ? `${full[pk[0]]} ${hh(HRS[pk[1]])}–${hh(HRS[pk[1]] + 1)}` : "—",
-          heatQuiet: hrStuff.busyQuiet || (mx > 0 ? `${full[qt[0]]} ${hh(HRS[qt[1]])}–${hh(HRS[qt[1]] + 1)}` : "—"),
+          heatPeak: mx > 0 ? `${full[pk[0]]} ${hh(HRS[pk[1]])}–${hh((HRS[pk[1]] + 2) % 24)}` : "—",
+          heatQuiet: hrStuff.busyQuiet || (mx > 0 ? `${full[qt[0]]} ${hh(HRS[qt[1]])}–${hh((HRS[qt[1]] + 2) % 24)}` : "—"),
           quietPromo: () => { window.__dlPendingPromo = (st.liveProds || []).map(x => x[0]); this.props.go && this.props.go("promotions"); } }; })(),
       catTotal: usd(total),
       catBars: Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([name, v], i, arr) => { const n = AP.filter(p => p.cat === name).length; const topV = arr[0]?.[1] || 0; return { name, items: n + (n === 1 ? " item" : " items"), w: topV > 0 ? (v / topV * 100).toFixed(2) : "0", share: total > 0 ? Math.round(v / total * 100) + "%" : "0%", money: usd(v), color: i === 0 ? "#FF4A1C" : "#14110F", borderTop: i ? "1px solid #EAEAE8" : "0" }; }),
-      pairs: [],
+      pairs: (() => {
+        const pairMap = new Map(), itemOrders = new Map();
+        const orders = (Array.isArray(st.liveOrders) ? st.liveOrders : []).filter(o => o.status !== 'declined');
+        for (const o of orders) {
+          const names = [...new Set((o.items || []).map(it => typeof it.name === 'object' ? (it.name.en || Object.values(it.name)[0] || '') : String(it.name || '')).filter(Boolean))].sort();
+          names.forEach(n => itemOrders.set(n, (itemOrders.get(n) || 0) + 1));
+          for (let i = 0; i < names.length; i++) {
+            for (let j = i + 1; j < names.length; j++) {
+              const key = `${names[i]}|||${names[j]}`;
+              pairMap.set(key, (pairMap.get(key) || 0) + 1);
+            }
+          }
+        }
+        return Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key, n], idx) => {
+          const [a, b] = key.split('|||');
+          const pa = prodByName[a.toLowerCase()], pb = prodByName[b.toLowerCase()];
+          const base = itemOrders.get(a) || n;
+          return {
+            a, b, n,
+            share: Math.round((n / base) * 100) + "%",
+            aShort: a.length > 16 ? a.slice(0, 14) + "…" : a,
+            imgA: pa?.imageUrl ? `url(${pa.imageUrl}) center/cover` : "#F4F4F3",
+            imgB: pb?.imageUrl ? `url(${pb.imageUrl}) center/cover` : "#F4F4F3",
+            borderTop: idx ? "1px solid #EAEAE8" : "0",
+            promo: () => openPromo([a, b]),
+          };
+        });
+      })(),
       qTotal, qDone, qPct: qTotal > 0 ? Math.round((qDone / qTotal) * 100) : 100,
       quality: Q.map(([icon, label, names, cta], i) => ({ icon, label, names: names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3} more` : ""), cta, borderTop: i ? "1px solid #EAEAE8" : "0" })),
     };
@@ -446,18 +507,19 @@ class Component extends DCLogic {
     const chip = (on) => ({ border: on ? "#14110F" : "#DADAD7", bg: on ? "#F4F4F3" : "#fff", on: on ? "true" : "false" });
     const cb = (state) => ({ icon: state === "all" ? "check" : state === "some" ? "minus" : "x", border: state === "none" ? "#C9C9C5" : "#14110F", bg: state === "none" ? "#fff" : "#14110F", on: state === "all" ? "true" : state === "some" ? "mixed" : "false" });
     const CH = { Delivery: ["bike", "#C2410C"], Pickup: ["shopping-bag", "#1D4E89"], "Dine-in": ["utensils", "#1F7A4D"] };
-    const EG = { "Percent off": "Like 20% off pizzas", "Amount off the order": "Like $5 off the whole order", "Free delivery": "Like free delivery on orders over $30", "Buy one get one free": "Like 2 crêpes for the price of 1", "Promo code": "A discount only people with the code get" };
+    const EG = { "Percent off": "Like 20% off pizzas", "Amount off the order": `Like ${cur}5 off the whole order`, "Free delivery": `Like free delivery on orders over ${cur}30`, "Buy one get one free": "Like 2 items for the price of 1", "Promo code": "A discount only people with the code get" };
     const save = () => {
       const title = p.name.trim() || autoName;
-      const conds = [...(scoped && !all ? [["tag", scope]] : []), ...(min ? [["receipt", `Orders over ${window.__dlCurrency || "€"}${min}`]] : []), ["calendar", whenTxt === "Pick dates" ? "Custom dates" : whenTxt], ...(allTypes || delOnly ? [] : [["shopping-bag", typesTxt]])];
+      const conds = [...(scoped && !all ? [["tag", scope]] : []), ...(min ? [["receipt", `Orders over ${cur}${min}`]] : []), ["calendar", whenTxt === "Pick dates" ? "Custom dates" : whenTxt], ...(allTypes || delOnly ? [] : [["shopping-bag", typesTxt]])];
       const selectedProductIds = scoped && !all ? prodsList.filter(x => p.prods.includes(x[0]) && x[3]).map(x => x[3]) : [];
+      const kindCode = K === "Amount off the order" ? 1 : K === "Free delivery" ? 4 : K === "Buy one get one free" ? 3 : 0;
       fetch('/api/manager/promotions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, sub: whenTxt === "Pick dates" ? "Custom dates" : whenTxt, kind: K === "Promo code" ? 5 : 0, value: p.value, code: p.code.trim(), productIds: selectedProductIds, minOrder: min, types: p.types, from: p.from, to: p.to, on: true })
+        body: JSON.stringify({ title, sub: whenTxt === "Pick dates" ? "Custom dates" : whenTxt, kind: kindCode, value: p.value, code: p.code.trim(), productIds: selectedProductIds, minOrder: min, types: p.types, from: p.from, to: p.to, on: true })
       }).then(async r => { const d = await r.json().catch(() => null); return r.ok ? d : null; }).then(created => {
         if (!created) return this.t("Could not save promotion");
-        this.setState(s => ({ promo: null, pTab: "all", promos: [{ id: created._id || created.id, name: title, kind: K, icon, value: offer, conds, code: p.code.trim(), used: 0, sales: 0, on: true }, ...s.promos] }));
+        this.setState(s => ({ promo: null, pTab: "all", promos: [{ ...mapPromoRecord(created), kind: K, icon, value: offer, conds }, ...s.promos] }));
         this.t(`${title} is running`);
       }).catch(() => this.t("Could not save promotion"));
     };
@@ -479,7 +541,7 @@ class Component extends DCLogic {
           pick: () => setP({ prods: n === inCat.length ? p.prods.filter(x => !inCat.includes(x)) : [...new Set([...p.prods, ...inCat])] }),
           items: items.map(([name, , pr]) => { const on = p.prods.includes(name); return { name, price: cur + pr.toFixed(2), ...cb(on ? "all" : "none"), pick: () => setP({ prods: on ? p.prods.filter(x => x !== name) : [...p.prods, name] }) }; }) }; }).filter(g => !g.hide),
       noProds: !vis.length,
-      icon, headline, fine, code: p.code, value: p.value, min: p.min, name: p.name, autoName, from: p.from, to: p.to,
+      icon, headline, fine, code: p.code, value: p.value, min: p.min, name: p.name, autoName, from: p.from, to: p.to, curSym: cur,
       hasValue, isPct, isAmount, isDelivery: K === "Free delivery", isCode: K === "Promo code", showMin: K !== "Free delivery", showTypes: !delOnly,
       padL: isAmount ? "28px" : "16px", padR: isPct ? "30px" : "16px", valueLabel: isAmount ? "How much off the order?" : "How much off?",
       quick: (isAmount ? ["3", "5", "10"] : ["10", "15", "20", "25"]).map(qq => ({ label: isAmount ? cur + qq : qq + "%", pick: () => setP({ value: qq }), ...chip(p.value === qq) })),
@@ -500,10 +562,10 @@ class Component extends DCLogic {
     const st = this.state, scr = this.props.screen;
     const go = (s) => () => this.props.go && this.props.go(s);
     const p = st.promo, setP = (x) => this.setState(s => ({ promo: { ...s.promo, ...x } }));
-    let cs = st.custs.filter(c => !st.cq || (c[0] + c[1]).toLowerCase().includes(st.cq.toLowerCase()));
-    cs = SORTBY(cs, { name: x => x[0].toLowerCase(), phone: x => x[1], orders: x => x[2], spent: x => x[3], last: x => DAYNUM(x[4]) }[st.sort] || (x => x[3]), st.sdir || "desc");
-    const c = st.custs.find(x => x[0] === st.cust);
-    const ini = (n) => n.split(" ").map(w => w[0]).slice(0, 2).join("");
+    let cs = st.custs.filter(c => !st.cq || (c.name + c.phone).toLowerCase().includes(st.cq.toLowerCase()));
+    cs = SORTBY(cs, { name: x => x.name.toLowerCase(), phone: x => x.phone, orders: x => x.orders, spent: x => x.spent, last: x => x.lastTs }[st.sort] || (x => x.spent), st.sdir || "desc");
+    const c = st.custs.find(x => x.name === st.cust);
+    const ini = (n) => String(n || "C").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
     return {
       ui: UI(this.props.mobile), mobile: !!this.props.mobile, desktop: !this.props.mobile,
       isPromotions: scr === "promotions", isCustomers: scr === "customers", isAnalysis: scr === "analysis",
@@ -518,20 +580,66 @@ class Component extends DCLogic {
       promos: st.promos.map((x, i) => ({ x, i })).filter(({ x }) => st.pTab === "all" || (st.pTab === "on") === !!x.on).map(({ x, i }) => ({ ...x, op: x.on ? 1 : 0.6,
         status: x.on ? "Running" : x.ended ? "Ended" : "Paused", stBg: x.on ? "#D5EEDD" : x.ended ? "#F4F4F3" : "#FFF0C2", stInk: x.on ? "#1F7A4D" : x.ended ? "#5A5A57" : "#7A5300", stDot: x.on ? "#1F7A4D" : x.ended ? "#9A9A96" : "#B98900",
         conds: x.conds.map(([icon, label]) => ({ icon, label })),
-        used: x.used.toLocaleString("en-US"), usedLabel: x.used === 1 ? "use" : "uses", sales: x.sales ? "$" + Math.round(x.sales).toLocaleString("en-US") : "",
+        used: x.used.toLocaleString("en-US"), usedLabel: x.used === 1 ? "use" : "uses", sales: x.sales ? money(Math.round(x.sales)) : "",
         canToggle: !x.ended, on: x.on ? "true" : "false", toggleLabel: x.on ? "Pause" : "Resume",
         swBg: x.on ? "#14110F" : "#DADAD7", swJ: x.on ? "flex-end" : "flex-start",
-        toggle: () => { const nextOn = !x.on; if (x.id) fetch('/api/manager/promotions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id, on: nextOn }) }).catch(() => {}); this.setState(s => ({ promos: s.promos.map((y, j) => j === i ? { ...y, on: nextOn } : y) })); this.t(x.on ? `${x.name} paused` : `${x.name} is running`); },
+        toggle: async () => {
+          const nextOn = !x.on;
+          if (x.id) {
+            try {
+              const r = await fetch('/api/manager/promotions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id, on: nextOn, active: nextOn }) });
+              if (!r.ok) return this.t("Could not update promotion");
+            } catch (_) { return this.t("Could not update promotion"); }
+          }
+          this.setState(s => ({ promos: s.promos.map((y, j) => j === i ? { ...y, on: nextOn } : y) }));
+          this.t(x.on ? `${x.name} paused` : `${x.name} is running`);
+        },
         copy: () => { try { navigator.clipboard.writeText(x.code); } catch (e) {} this.t(`${x.code} copied`); },
         menu: () => this.setState({ pMenu: st.pMenu === i ? null : i }), menuOpen: st.pMenu === i, dupLabel: x.ended ? "Run again" : "Duplicate",
-        dup: () => { this.setState(s => ({ pMenu: null, promos: [...s.promos.slice(0, i + 1), { ...x, name: x.ended ? x.name : x.name + " (copy)", conds: x.ended ? [["calendar", "Always on"]] : x.conds, used: 0, sales: 0, on: !!x.ended, ended: false }, ...s.promos.slice(i + 1)] })); this.t(x.ended ? `${x.name} is running again` : "Promotion duplicated"); },
-        del: () => { if (x.id) fetch('/api/manager/promotions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id }) }).catch(() => {}); this.setState(s => ({ pMenu: null, promos: s.promos.filter((_, j) => j !== i) })); this.t("Promotion deleted"); } })),
+        dup: async () => {
+          const newTitle = x.ended ? x.name : x.name + " (copy)";
+          const newCode = x.code ? (x.code + "2") : "";
+          try {
+            const r = await fetch('/api/manager/promotions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: newTitle, sub: x.ended ? "Always on" : x.sub, kind: x.rawKind ?? 0, value: x.rawValue ?? '10', code: newCode, productIds: x.productIds || [], minOrder: x.minOrder || 0, types: x.types || [], from: x.from || '', to: x.to || '', on: true })
+            });
+            if (!r.ok) return this.t("Could not duplicate promotion");
+            const created = await r.json();
+            const mapped = mapPromoRecord(created);
+            this.setState(s => ({ pMenu: null, promos: [...s.promos.slice(0, i + 1), mapped, ...s.promos.slice(i + 1)] }));
+            this.t(x.ended ? `${x.name} is running again` : "Promotion duplicated");
+          } catch (_) { this.t("Could not duplicate promotion"); }
+        },
+        del: async () => {
+          if (x.id) {
+            try {
+              const r = await fetch('/api/manager/promotions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.id }) });
+              if (!r.ok) return this.t("Could not delete promotion");
+            } catch (_) { return this.t("Could not delete promotion"); }
+          }
+          this.setState(s => ({ pMenu: null, promos: s.promos.filter((_, j) => j !== i) }));
+          this.t("Promotion deleted");
+        } })),
       promo: p ? this.promoVals(p, setP) : null,
       closePromo: () => this.setState({ promo: null }), stop: (e) => e.stopPropagation(),
       cq: st.cq, onCq: (e) => this.setState({ cq: e.target.value }), custCols: SORTCOLS([["name", "Customer", "left", "asc"], ["phone", "Phone", "left", "asc"], ["orders", "Orders", "right"], ["spent", "Spent", "right"], ["last", "Last order", "left"]], st.sort, st.sdir || "desc", (sort, sdir) => this.setState({ sort, sdir }), "16px"),
       viewCols: SORTCOLS([["name", "Product", "left", "asc"], ["views", "Views", "right"], ["pct", "Ordered", "right"]], st.vSort, st.vDir, (vSort, vDir) => this.setState({ vSort, vDir }), "20px"),
-      customers: cs.map(x => ({ name: x[0], phone: x[1], ini: ini(x[0]), orders: x[2], spent: money(x[3]), last: x[4], open: () => this.setState({ cust: x[0] }) })),
-      cust: c ? { name: c[0], phone: c[1], ini: ini(c[0]), orders: c[2], spent: money(c[3]), first: c[5], recent: [[1047, c[4] + " · 19:12", 52], [1019, "28 Oct · 13:40", 27.5], [988, "13 Oct · 20:05", 36]].map(([id, when, t]) => ({ id, when, total: money(t) })) } : null,
+      customers: cs.map(x => ({ name: x.name, phone: x.phone, ini: ini(x.name), orders: x.orders, spent: money(x.spent), last: x.lastStr, open: () => this.setState({ cust: x.name }) })),
+      cust: c ? {
+        name: c.name,
+        phone: c.phone,
+        ini: ini(c.name),
+        orders: c.orders,
+        spent: money(c.spent),
+        first: c.firstStr,
+        recent: (c.recentOrders || []).map(ro => ({
+          id: ro.orderNo || String(ro.id || '').slice(-4),
+          when: ro.createdAt ? new Date(ro.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' + new Date(ro.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : '—',
+          total: money(ro.total || 0),
+        })),
+      } : null,
       closeCust: () => this.setState({ cust: null }), goHistory: go("history"), goProducts: go("products"),
       ...this.analysisVals(st, go),
     };

@@ -276,9 +276,8 @@ export default function RestaurantDetailPage() {
   };
 
   useEffect(() => {
-    if (id) {
-      fetchDetails();
-    }
+    if (!id) return;
+    Promise.resolve().then(() => fetchDetails());
   }, [id]);
 
   const handleTierChange = (newTierVal) => {
@@ -631,7 +630,7 @@ export default function RestaurantDetailPage() {
               <Pause className="ic" />
               <div className="sb-main">
                 <div className="sb-t">This store is suspended</div>
-                <div className="sb-s">Customers see a "temporarily unavailable" notice. Menu &amp; data are preserved. You can reactivate or permanently delete it.</div>
+                <div className="sb-s">Customers see a &quot;temporarily unavailable&quot; notice. Menu &amp; data are preserved. You can reactivate or permanently delete it.</div>
               </div>
               <button
                 className="btn btn-sm"
@@ -1103,7 +1102,7 @@ export default function RestaurantDetailPage() {
               </div>
               <div>
                 <h3>Manager password</h3>
-                <p>For {name}'s Dinelabs Manager login.</p>
+                <p>For {name}&apos;s Dinelabs Manager login.</p>
               </div>
             </div>
             <div className="modal-body" style={{ paddingBottom: '8px' }}>
@@ -1282,7 +1281,7 @@ export default function RestaurantDetailPage() {
               </div>
               <div className="masq-warn" style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                 <ShieldAlert className="ic" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <span>You'll be acting <b>on behalf of this store</b>. Actions are logged to the audit trail. You can exit masquerade at any time.</span>
+                <span>You&apos;ll be acting <b>on behalf of this store</b>. Actions are logged to the audit trail. You can exit masquerade at any time.</span>
               </div>
             </div>
             <div className="modal-foot">
@@ -1365,7 +1364,7 @@ export default function RestaurantDetailPage() {
             <div className="modal-body" style={{ paddingBottom: '8px' }}>
               <div className="masq-warn" style={{ background: 'var(--neg-bg)', color: '#9b3b40', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                 <Info className="ic" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <span>Customers will see a <b>"temporarily unavailable"</b> notice. No new orders are accepted. Menu, settings and data are kept safe and restored on reactivation. A suspended store can then be permanently deleted.</span>
+                <span>Customers will see a <b>&quot;temporarily unavailable&quot;</b> notice. No new orders are accepted. Menu, settings and data are kept safe and restored on reactivation. A suspended store can then be permanently deleted.</span>
               </div>
             </div>
             <div className="modal-foot">

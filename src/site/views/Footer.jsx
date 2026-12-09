@@ -1,5 +1,6 @@
 // Generated from the Claude Design template. Edit freely; it is plain React now.
 import React from 'react';
+import Link from 'next/link';
 import { tr, val, S, css, arr, dflt, Btn } from '../../i18n/runtime';
 
 // v: the page's values from SiteApp.renderVals(); AR: render in Arabic
@@ -391,7 +392,7 @@ export default function Footer({ v, AR }) {
                 <div style={{ fontSize: '13px', fontWeight: '600', color: '#0c0a09', marginBottom: '8px' }}>
                   {tr('Legal', AR)}
                 </div>
-                <a
+                <Link
                   href="/terms"
                   style={{
                     display: 'block',
@@ -406,8 +407,8 @@ export default function Footer({ v, AR }) {
                   className="dlha"
                 >
                   {tr('Terms & Conditions', AR)}
-                </a>
-                <a
+                </Link>
+                <Link
                   href="/privacy"
                   style={{
                     display: 'block',
@@ -422,7 +423,7 @@ export default function Footer({ v, AR }) {
                   className="dlha"
                 >
                   {tr('Privacy Policy', AR)}
-                </a>
+                </Link>
               </div>
               {'\n        '}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '0' }}>
@@ -436,14 +437,14 @@ export default function Footer({ v, AR }) {
                   style={{ padding: '4px 0', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}
                   className="dlha"
                 >
-                  <bdi dir={'ltr'}>{'+961 71 407 202'}</bdi>
+                  <bdi dir={'ltr'}>{'+961 76 821 669'}</bdi>
                 </a>
                 <a
-                  href={'mailto:info@dinelabs.co'}
+                  href={'mailto:team@dinelabs.co'}
                   style={{ padding: '4px 0', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}
                   className="dlha"
                 >
-                  {tr('info@dinelabs.co', AR)}
+                  {tr('team@dinelabs.co', AR)}
                 </a>
                 <span style={{ padding: '4px 0', fontSize: '15px', color: '#4e4e4e' }}>
                   {tr('BDD, Bechara El Khoury, Beirut', AR)}
@@ -503,9 +504,9 @@ export default function Footer({ v, AR }) {
                 {val(v['langSwitchLabel'], AR)}
               </Btn>
               <span aria-hidden={'true'}>{'·'}</span>
-              <a href="/privacy" style={{ color: '#777169', textDecoration: 'none' }} className="dlha">{tr('Privacy Policy', AR)}</a>
+              <Link href="/privacy" style={{ color: '#777169', textDecoration: 'none' }} className="dlha">{tr('Privacy Policy', AR)}</Link>
               <span aria-hidden={'true'}>{'·'}</span>
-              <a href="/terms" style={{ color: '#777169', textDecoration: 'none' }} className="dlha">{tr('Terms & Conditions', AR)}</a>
+              <Link href="/terms" style={{ color: '#777169', textDecoration: 'none' }} className="dlha">{tr('Terms & Conditions', AR)}</Link>
             </div>
             {'\n      '}
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
@@ -708,10 +709,10 @@ export default function Footer({ v, AR }) {
                 {tr('Contact', AR)}
               </div>
               <a href={v['waGeneral']} target="_blank" rel="noopener" style={{ display: 'flex', alignItems: 'center', height: '36px', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}>
-                <bdi dir="ltr">+961 71 407 202</bdi>
+                <bdi dir="ltr">+961 76 821 669</bdi>
               </a>
-              <a href="mailto:info@dinelabs.co" style={{ display: 'flex', alignItems: 'center', height: '36px', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}>
-                info@dinelabs.co
+              <a href="mailto:team@dinelabs.co" style={{ display: 'flex', alignItems: 'center', height: '36px', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}>
+                team@dinelabs.co
               </a>
               <span style={{ display: 'flex', alignItems: 'center', minHeight: '36px', fontSize: '15px', color: '#4e4e4e' }}>
                 {tr('BDD, Bechara El Khoury, Beirut', AR)}

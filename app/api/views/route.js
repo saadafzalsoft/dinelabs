@@ -1,47 +1,26 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getAuthorizedTenantId } from '@/lib/auth';
 
 export async function GET(request) {
   try {
-    const session = getSessionFromRequest(request);
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    let tenantId = session.tenantId;
-
-    // Check if masquerading
-    if (session.role === 'superadmin') {
-      const masqueradeData = getMasqueradeFromRequest(request);
-      if (masqueradeData) {
-        tenantId = masqueradeData.tenantId;
-      }
-    } else if (!tenantId) {
-      try {
-        const db = await getDb();
-        const user = await db.collection('users').findOne({ email: session.email });
-        if (user && user.tenantId) {
-          tenantId = user.tenantId;
-        }
-      } catch (e) {
-        console.error('Dynamic tenant lookup failed, falling back:', e);
-      }
-    }
-
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
-      return NextResponse.json({ error: 'No tenant context found for session' }, { status: 400 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const db = await getDb();
     const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
     const views = await db.collection('page_views')
-      .find({
-        tenantId: tenantId.toString(),
-        createdAt: { $gte: sixtyDaysAgo }
-      })
+      .find(
+        {
+          tenantId: tenantId.toString(),
+          createdAt: { $gte: sixtyDaysAgo }
+        },
+        { projection: { _id: 1, tenantId: 1, path: 1, productId: 1, createdAt: 1 } }
+      )
       .sort({ createdAt: -1 })
+      .limit(5000)
       .toArray();
 
     return NextResponse.json(views);

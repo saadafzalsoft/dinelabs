@@ -14,7 +14,6 @@
 <link href="assets/fonts/lucide.css" rel="stylesheet">
 <script src="countries.js"></script>
 <script src="languages.js"></script>
-<script src="super-data.js"></script>
 <style>
 @font-face{font-family:"Parkinsans";font-weight:300 800;font-display:swap;src:url("assets/fonts/Parkinsans.woff2") format("woff2")}
 html,body{margin:0;background:#FAFAFA;color:#14110F;font-family:"Parkinsans","Helvetica Neue",Arial,sans-serif;font-feature-settings:"tnum" 1,"lnum" 1;-webkit-font-smoothing:antialiased}
@@ -1099,72 +1098,145 @@ class Component extends DCLogic {
     document.addEventListener('scroll', this._ddScroll, true);
     const load = async () => {
       try {
-        const res = await fetch('/api/super/tenants');
+        const [res, tiersRes, stateRes] = await Promise.all([
+          fetch('/api/super/tenants'),
+          fetch('/api/super/tiers').catch(() => null),
+          fetch('/api/super/state').catch(() => null),
+        ]);
         if (res.ok) {
           const data = await res.json();
+          const tiersData = tiersRes && tiersRes.ok ? await tiersRes.json().catch(() => null) : null;
+          const stateData = stateRes && stateRes.ok ? await stateRes.json().catch(() => null) : null;
           const tenants = Array.isArray(data) ? data : (Array.isArray(data?.tenants) ? data.tenants : []);
-          if (tenants.length > 0 || (data && Array.isArray(data.tenants))) {
-            const stores = tenants.map(t => {
-              const tierStr = String(t.tier ?? '0').toLowerCase();
-              const isFree = tierStr === '0' || tierStr === 't0' || tierStr === 'free';
-              const isActive = t.status === 'active';
-              const modes = Object.entries(t.enabledModes || {}).filter(([, v]) => v).map(([k]) => k === 'dineIn' ? 'Dine-in' : k === 'pickup' ? 'Pickup' : 'Delivery');
-              const langsArr = Array.isArray(t.languages) && t.languages.length ? t.languages : ['en'];
-              const ownerStr = t.managerEmail || t.ownerEmail || '—';
-              const cur = String(t.baseCurrency || t.currency || 'USD').toUpperCase();
-              const rawRev = Number(t.totalRevenue ?? t.revenue ?? 0);
-              const lbpRate = (+String(this.state.rates?.LBP || '89500').replace(/\D/g, '')) || 89500;
-              const toUsd = (amt, c) => c === 'LBP' ? amt / lbpRate : c === 'AED' ? amt / 3.6725 : c === 'SAR' ? amt / 3.75 : c === 'EUR' ? amt / 0.921 : c === 'GBP' ? amt / 0.79 : amt;
-              const gmvUsd = toUsd(rawRev, cur);
-              return {
-                id: t.slug || t._id,
-                rawId: t._id,
-                slug: t.slug || t._id,
-                logoUrl: t.logoUrl || '',
-                name: t.name || t.restaurantName || t.slug,
-                brand: t.name || t.restaurantName || t.slug,
-                country: t.country || 'LB',
-                currency: cur,
-                area: t.address || '—',
-                type: t.businessType || 'Restaurant',
-                plan: isFree ? 'Free' : 'Premium',
-                status: t.status === 'demo' ? 'demo' : t.status === 'onboarding' ? 'onboarding' : isActive ? 'live' : t.status === 'archived' ? 'archived' : 'suspended',
-                health: (isActive || t.status === 'demo') ? 'good' : 'at-risk',
-                bill: isFree ? null : { st: isActive ? 'paid' : 'suspended', due: t.billing?.renewal || '—', dueNote: '' },
-                created: t.createdAt ? String(t.createdAt).slice(0, 10) : '2026-01-01',
-                last: t.lastOrderTime && t.lastOrderTime !== 'No orders yet' ? new Date(t.lastOrderTime).toLocaleDateString() : 'Never',
-                orders30: Number(t.totalOrders ?? t.ordersCount ?? 0),
-                gmv30: gmvUsd,
-                rawGmv30: rawRev,
-                sales30: gmvUsd,
-                products: Number(t.productsCount ?? 0),
-                cats: Number(t.categoriesCount ?? 0),
-                langs: langsArr.length,
-                langList: langsArr.join(', '),
-                types: modes,
-                hours: Array.isArray(t.openingHours) && t.openingHours.length ? 'Configured' : 'Not set',
-                ownerName: ownerStr,
-                ownerEmail: ownerStr,
-                email: ownerStr,
-                managerPassword: t.managerPassword || t.managerPasswordPlain || '',
-                phone: t.whatsappNumber || t.phone || '—',
-                storePhone: t.whatsappNumber || t.phone || '—',
-                acct: 'Super Admin',
-                heard: 'Direct signup',
-                open: isActive ? 'Open' : 'Paused',
-                cycle: t.billing?.cycle || 'monthly',
+          const nextNotes = {};
+          const stores = tenants.map(t => {
+            const tierStr = String(t.tier ?? '0').toLowerCase();
+            const isFree = tierStr === '0' || tierStr === 't0' || tierStr === 'free';
+            const isActive = t.status === 'active';
+            const modes = Object.entries(t.enabledModes || {}).filter(([, v]) => v).map(([k]) => k === 'dineIn' ? 'Dine-in' : k === 'pickup' ? 'Pickup' : 'Delivery');
+            const langsArr = Array.isArray(t.languages) && t.languages.length ? t.languages : ['en'];
+            const ownerStr = t.managerEmail || t.ownerEmail || '—';
+            const cur = String(t.baseCurrency || t.currency || 'USD').toUpperCase();
+            const rawRev = Number(t.totalRevenue ?? t.revenue ?? 0);
+            const lbpRate = (+String(this.state.rates?.LBP || '89500').replace(/\D/g, '')) || 89500;
+            const toUsd = (amt, c) => c === 'LBP' ? amt / lbpRate : c === 'AED' ? amt / 3.6725 : c === 'SAR' ? amt / 3.75 : c === 'EUR' ? amt / 0.921 : c === 'GBP' ? amt / 0.79 : amt;
+            const gmvUsd = toUsd(rawRev, cur);
+            const stId = t.slug || t._id;
+            if (t.notes) {
+              nextNotes[stId] = Array.isArray(t.notes) ? t.notes : String(t.notes).split('\n').filter(Boolean).map(line => ({ t: line, by: 'Admin', when: '' }));
+            }
+            return {
+              id: stId,
+              rawId: t._id,
+              slug: t.slug || t._id,
+              logoUrl: t.logoUrl || '',
+              name: t.name || t.restaurantName || t.slug,
+              brand: t.brandName || t.name || t.restaurantName || t.slug,
+              country: t.country || '',
+              currency: cur,
+              area: t.address || '—',
+              type: t.businessType || 'Restaurant',
+              plan: isFree ? 'Free' : 'Premium',
+              status: t.status === 'demo' ? 'demo' : t.status === 'onboarding' ? 'onboarding' : isActive ? 'live' : t.status === 'archived' ? 'archived' : 'suspended',
+              health: (isActive || t.status === 'demo') ? 'good' : 'at-risk',
+              bill: isFree ? null : { st: isActive ? (t.billing?.st || 'paid') : 'suspended', due: t.billing?.renewal || t.billing?.due || '—', dueNote: t.billing?.dueNote || '', last: t.billing?.last || '', m: t.billing?.m || '' },
+              created: t.createdAt ? String(t.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
+              last: t.lastOrderTime && t.lastOrderTime !== 'No orders yet' ? new Date(t.lastOrderTime).toLocaleDateString() : 'Never',
+              orders30: Number(t.totalOrders ?? t.ordersCount ?? 0),
+              gmv30: gmvUsd,
+              rawGmv30: rawRev,
+              sales30: gmvUsd,
+              products: Number(t.productsCount ?? 0),
+              cats: Number(t.categoriesCount ?? 0),
+              langs: langsArr.length,
+              langList: langsArr.join(', '),
+              types: modes,
+              hours: Array.isArray(t.openingHours) && t.openingHours.length ? 'Configured' : 'Not set',
+              ownerName: t.ownerName || ownerStr,
+              ownerEmail: ownerStr,
+              email: ownerStr,
+              managerPassword: '',
+              phone: t.ownerPhone || t.whatsappNumber || t.phone || '—',
+              storePhone: t.whatsappNumber || t.phone || '—',
+              acct: 'Super Admin',
+              heard: t.heard || 'Direct signup',
+              open: isActive ? 'Open' : 'Paused',
+              cycle: t.billing?.cycle || 'monthly',
+            };
+          });
+
+          const nextPlans = { ...this.state.plans };
+          if (Array.isArray(tiersData?.tiers)) {
+            const freeT = tiersData.tiers.find(x => x._id === 't0' || x.lv === 0);
+            const premT = tiersData.tiers.find(x => x._id === 't2' || x.lv === 2) || tiersData.tiers.find(x => x.lv > 0);
+            if (freeT) {
+              nextPlans.Free = {
+                ...nextPlans.Free,
+                price: Number(freeT.price) || 0,
+                products: freeT.caps?.maxProducts ? String(freeT.caps.maxProducts) : 'Unlimited',
+                langs: freeT.caps?.maxTranslations ? String(freeT.caps.maxTranslations) : '2',
+                delivery: !!freeT.caps?.modes?.delivery,
+                dineIn: !!freeT.caps?.modes?.dinein,
+                pickup: freeT.caps?.modes?.pickup !== 0,
               };
-            });
-            this.setState({
-              ready: true,
-              authed: true,
-              stores,
-              ...(data.realStats ? { realStats: data.realStats } : {}),
-              ...(data.currentAdmin ? { currentAdmin: data.currentAdmin } : {}),
-              ...(Array.isArray(data.members) ? { members: data.members } : {}),
-            });
-            return;
+            }
+            if (premT) {
+              nextPlans.Premium = {
+                ...nextPlans.Premium,
+                price: Number(premT.price) || nextPlans.Premium.price,
+                yearly: Number(premT.priceAnnual) || nextPlans.Premium.yearly,
+                products: premT.caps?.maxProducts ? String(premT.caps.maxProducts) : 'Unlimited',
+                langs: premT.caps?.maxTranslations ? String(premT.caps.maxTranslations) : 'Unlimited',
+                delivery: !!premT.caps?.modes?.delivery,
+                dineIn: !!premT.caps?.modes?.dinein,
+                pickup: premT.caps?.modes?.pickup !== 0,
+              };
+            }
           }
+
+          const mappedAct = Array.isArray(stateData?.activity) ? stateData.activity.map(a => {
+            const d = a.createdAt ? new Date(a.createdAt) : new Date();
+            const isToday = d.toDateString() === new Date().toDateString();
+            return {
+              day: isToday ? 'Today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+              time: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+              who: a.actor || 'Super Admin',
+              verb: a.action || 'updated',
+              obj: a.target || '',
+              change: '',
+              sub: a.detail || '',
+              ttype: 'Store',
+            };
+          }) : [];
+
+          const mappedPays = Array.isArray(stateData?.payments) ? stateData.payments.map(p => ({
+            store: p.brand || p.store || p.tenantId || 'Store',
+            date: p.date ? new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
+            m: p.method || p.description || 'Card',
+            amt: Number(p.amount) || 0,
+            by: p.actor || 'Admin',
+          })) : [];
+
+          const srvSet = stateData?.settings || {};
+          this.setState({
+            ready: true,
+            authed: true,
+            stores,
+            plans: nextPlans,
+            notes: nextNotes,
+            activity: mappedAct,
+            payments: mappedPays,
+            ...(stateData?.brandsMeta ? { brandsMeta: stateData.brandsMeta } : {}),
+            ...(srvSet.rules ? { rules: { ...this.state.rules, ...srvSet.rules } } : {}),
+            ...(srvSet.thresholds ? { thresholds: { ...this.state.thresholds, ...srvSet.thresholds } } : {}),
+            ...(srvSet.payMethods ? { payMethods: { ...this.state.payMethods, ...srvSet.payMethods } } : {}),
+            ...(srvSet.rates ? { rates: { ...this.state.rates, ...srvSet.rates } } : {}),
+            ...(srvSet.tmpl ? { tmpl: { ...this.state.tmpl, ...srvSet.tmpl } } : {}),
+            ...(data.realStats ? { realStats: data.realStats } : {}),
+            ...(data.currentAdmin ? { currentAdmin: data.currentAdmin } : {}),
+            ...(Array.isArray(data.members) ? { members: data.members } : {}),
+          });
+          return;
         }
       } catch (e) {}
       this.setState({ ready: true, authed: false });
@@ -1194,7 +1266,15 @@ class Component extends DCLogic {
     this.toast('Exported ' + (list || []).length + ' stores to CSV');
   }
   now() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  log(verb, obj, change = '', sub = '', ttype = 'Store') { this.setState(s => ({ activity: [{ day: 'Today', time: this.now(), who: 'Super Admin', verb, obj, change, sub, ttype }, ...s.activity] })); }
+  log(verb, obj, change = '', sub = '', ttype = 'Store') {
+    const who = (this.state.currentAdmin && this.state.currentAdmin.name) || 'Super Admin';
+    this.setState(s => ({ activity: [{ day: 'Today', time: this.now(), who, verb, obj, change, sub, ttype }, ...s.activity] }));
+    fetch('/api/super/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ activity: { action: verb, target: obj, detail: [change, sub].filter(Boolean).join(' · ') } })
+    }).catch(() => {});
+  }
   slugify(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   updStore(id, fn) { this.setState(s => ({ stores: s.stores.map(x => x.id === id ? { ...x, ...fn(x) } : x) })); }
   openNew(brand, mode) {
@@ -1369,7 +1449,23 @@ class Component extends DCLogic {
     const selIds = rows.map(r => r.id).filter(id => sel[id]), selN = selIds.length, allOn = rows.length > 0 && selN === rows.length;
     const L = { onboarding: ['Setting up', 'Signed up, no orders yet.'], live: ['Live', 'Taking orders.'], demo: ['Demo', 'Our showcase store.'], suspended: ['Suspended', 'Unpaid Premium. Storefront stays open, Premium features off.'], archived: ['Archived', 'Storefront offline. Owner sees "This store is closed".'] };
     delete L.suspended;
-    const bst = this.dd('bulk-st', null, Object.keys(L).map(k => ({ v: k, l: L[k][0], d: L[k][1] })), v => { const ids = Object.keys(this.state.sel || {}).filter(k => this.state.sel[k]); this.setState(st => ({ stores: st.stores.map(q => ids.includes(q.id) ? { ...q, status: v } : q), sel: {} })); this.log('changed status of', ids.length + ' stores', '→ ' + L[v][0]); this.toast(ids.length + (ids.length === 1 ? ' store' : ' stores') + ' set to ' + L[v][0]); });
+    const bst = this.dd('bulk-st', null, Object.keys(L).map(k => ({ v: k, l: L[k][0], d: L[k][1] })), async v => {
+      const ids = Object.keys(this.state.sel || {}).filter(k => this.state.sel[k]);
+      const apiStatus = v === 'live' ? 'active' : v;
+      const targets = stores.filter(q => ids.includes(q.id));
+      for (const t of targets) {
+        if (t.rawId) {
+          await fetch('/api/super/tenants', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: t.rawId, status: apiStatus })
+          }).catch(() => {});
+        }
+      }
+      this.setState(st => ({ stores: st.stores.map(q => ids.includes(q.id) ? { ...q, status: v } : q), sel: {} }));
+      this.log('changed status of', ids.length + ' stores', '→ ' + L[v][0]);
+      this.toast(ids.length + (ids.length === 1 ? ' store' : ' stores') + ' set to ' + L[v][0]);
+    });
     return {
       selAll: ck(allOn, () => this.setState({ sel: allOn ? {} : Object.fromEntries(rows.map(r => [r.id, true])), bulkDel: false }), selN > 0 && !allOn),
       bulk: { on: selN > 0, normal: !s.bulkDel, confirm: !!s.bulkDel, label: selN + ' selected', st: { ...bst, opts: bst.opts.map((o, i) => ({ ...o, dot: (k => ({ demo: '#8A8A86', archived: '#B5B5B1' })[k] || V.statusB({ status: k }).dot)(Object.keys(L)[i]) })), toggle: e => { this.setState({ bulkDel: false }); bst.toggle(e); } }, exportSel: () => { const target = stores.filter(q => selIds.includes(q.id)); this.downloadCsv(target); }, askDelete: () => this.setState({ bulkDel: true, dd: null }), cancelDelete: () => this.setState({ bulkDel: false }), confirmTitle: 'Delete ' + selN + (selN === 1 ? ' store?' : ' stores?'), confirmBtn: 'Delete ' + selN, clear: () => this.setState({ sel: {}, bulkDel: false, dd: null }),
@@ -1431,7 +1527,20 @@ class Component extends DCLogic {
         t: it, tabs: V.utab(tabs, s.storeTab, 'storeTab', {})
       },
       noteDraft: s.noteDraft, onNoteDraft: e => this.setState({ noteDraft: e.target.value }),
-      addNote: () => { const t = s.noteDraft.trim(); if (!t) return; this.setState(st => ({ noteDraft: '', notes: { ...st.notes, [x.id]: [{ t, by: 'Admin', when: 'Just now' }, ...(st.notes[x.id] || [])] } })); this.log('added a note to', x.name, '', t.slice(0, 60)); this.toast('Note added · shared with ' + x.brand); },
+      addNote: async () => {
+        const t = s.noteDraft.trim(); if (!t) return;
+        const nextList = [{ t, by: (s.currentAdmin && s.currentAdmin.name) || 'Admin', when: 'Just now' }, ...(s.notes[x.id] || [])];
+        if (x.rawId) {
+          await fetch('/api/super/tenants', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: x.rawId, notes: nextList.map(n => n.t).join('\n') })
+          }).catch(() => {});
+        }
+        this.setState(st => ({ noteDraft: '', notes: { ...st.notes, [x.id]: nextList } }));
+        this.log('added a note to', x.name, '', t.slice(0, 60));
+        this.toast('Note added · shared with ' + x.brand);
+      },
       openBrandOfStore: () => this.openBrand(x.brand),
       copyLink: () => { try { navigator.clipboard.writeText('https://dinelabs.co/' + x.slug); } catch (e) { } this.toast('Store link copied'); },
       copyPhone: () => { try { navigator.clipboard.writeText(x.phone); } catch (e) { } this.toast('Phone number copied'); },
@@ -1440,7 +1549,15 @@ class Component extends DCLogic {
       changePlan: () => this.setState({ modal: { type: 'plan', storeId: x.id, plan: x.plan } }),
       recordForStore: () => this.setState({ modal: { type: 'record', storeId: x.id, method: 'Cash' } }),
       customLimit: () => this.toast('Only an owner can set a custom limit'),
-      sendReset: () => { this.log('sent a reset link to', x.name, '', 'Reset link sent to ' + x.email); this.toast('Reset link sent to ' + x.email); },
+      sendReset: async () => {
+        if (!x.email || x.email === '—') return this.toast('No owner email on file');
+        try {
+          const r = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send_code', email: x.email }) });
+          if (!r.ok) return this.toast('Could not send reset code');
+          this.log('sent a reset link to', x.name, '', 'Reset code sent to ' + x.email);
+          this.toast('Verification reset code sent to ' + x.email);
+        } catch (_) { this.toast('Could not send reset code'); }
+      },
       copyPass: () => { try { navigator.clipboard.writeText(x.managerPassword || ''); } catch (e) {} this.toast('Password copied'); },
       callOwner: () => { if (!x.phone || x.phone === '—') return this.toast('No phone number'); window.open('tel:' + x.phone.replace(/\s+/g, ''), '_self'); },
       waOwner: () => { if (!x.phone || x.phone === '—') return this.toast('No WhatsApp number'); window.open('https://wa.me/' + x.phone.replace(/\D/g, ''), '_blank'); },
@@ -1453,7 +1570,7 @@ class Component extends DCLogic {
   brandsVals(V) {
     const s = this.state, stores = s.stores.filter(x => x.status !== 'archived');
     const meta = s.brandsMeta || {};
-    const stub = n => meta[n] ? { ownerName: meta[n].ownerName, phone: meta[n].phone || '—', email: meta[n].email || 'Not set yet', type: meta[n].type, acct: 'Mariam K.', heard: 'Added by the team', created: meta[n].created, status: '' } : null;
+    const stub = n => meta[n] ? { ownerName: meta[n].ownerName, phone: meta[n].phone || '—', email: meta[n].email || 'Not set yet', type: meta[n].type, acct: (s.currentAdmin && s.currentAdmin.name) || 'Admin', heard: 'Added by the team', created: meta[n].created, status: '' } : null;
     const names = [...new Set([...stores.map(x => x.brand), ...Object.keys(meta)])];
     const sev = { 'at-risk': 0, overdue: 1, suspended: 2, 'due-soon': 3, new: 4, paid: 5 };
     const brands = names.map(n => {
@@ -1476,8 +1593,8 @@ class Component extends DCLogic {
     const bpays = s.payments.filter(p => br.some(x => x.name === p.store)).map(p => ({ ...p, amount: V.money2(V.price) }));
     const prem = br.filter(x => x.plan === 'Premium' && x.status !== 'demo');
     const bacts = s.activity.filter(a => a.obj === bn || br.some(x => x.name.startsWith(a.obj) || a.obj === x.name)).map(a => ({ ...a, ini: V.ini(a.who), when: a.day + ' · ' + a.time }));
-    const seen = {}; const contacts = br.filter(x => !seen[x.ownerName] && (seen[x.ownerName] = 1)).map(x => ({ name: x.ownerName, ini: V.ini(x.ownerName), role: 'Owner · ' + br.filter(y => y.ownerName === x.ownerName).map(y => y.name).join(', '), reach: x.phone + ' · ' + x.email, external: true, onCall: () => this.toast('Calling ' + x.phone), onWa: () => this.toast('WhatsApp opened for ' + x.ownerName) }));
-    if (!br.length && meta[bn]) contacts.push({ name: f.ownerName, ini: V.ini(f.ownerName), role: 'Owner', reach: f.phone, external: true, onCall: () => this.toast('Calling ' + f.phone), onWa: () => this.toast('WhatsApp opened for ' + f.ownerName) });
+    const seen = {}; const contacts = br.filter(x => !seen[x.ownerName] && (seen[x.ownerName] = 1)).map(x => ({ name: x.ownerName, ini: V.ini(x.ownerName), role: 'Owner · ' + br.filter(y => y.ownerName === x.ownerName).map(y => y.name).join(', '), reach: x.phone + ' · ' + x.email, external: true, onCall: () => { if (x.phone && x.phone !== '—') window.open('tel:' + x.phone.replace(/\s+/g, ''), '_self'); }, onWa: () => { if (x.phone && x.phone !== '—') window.open('https://wa.me/' + x.phone.replace(/\D/g, ''), '_blank'); } }));
+    if (!br.length && meta[bn]) contacts.push({ name: f.ownerName, ini: V.ini(f.ownerName), role: 'Owner', reach: f.phone, external: true, onCall: () => { if (f.phone && f.phone !== '—') window.open('tel:' + f.phone.replace(/\s+/g, ''), '_self'); }, onWa: () => { if (f.phone && f.phone !== '—') window.open('https://wa.me/' + f.phone.replace(/\D/g, ''), '_blank'); } });
     contacts.push({ name: f.acct, ini: V.ini(f.acct), role: 'Account owner · Dinelabs', reach: 'Handles sales and renewals for this brand', external: false });
     return {
       brandRows: V.sortBy(shown, 'brands', { name: r => r.name, count: r => r.count, country: r => r.countries, type: r => r.type, contact: r => r.contact, billing: r => r.urg, mrr: r => r.mrrN, last: r => r.lastN }), brandHeads: V.heads('brands', [['name', 'Brand', 'l'], ['type', 'Business type', 'l'], ['count', 'Branches', 'l', 1], ['country', 'Country', 'l'], ['contact', 'Owner', 'l'], ['billing', 'Billing', 'l'], ['mrr', 'Monthly revenue', 'r', 1], ['last', 'Last active', 'l']]), brandsWide: s.vw >= 1100, brandsNarrow: s.vw < 1100, brandsTotal: String(brands.length), brandsShown: shown.length + ' of ' + brands.length + ' brands · ' + stores.length + ' branches',
@@ -1495,7 +1612,21 @@ class Component extends DCLogic {
         t: bt, tabs: V.utab(btabs, s.brandTab, 'brandTab', { Contacts: contacts.length, Notes: bnotes.length })
       },
       noteDraft: s.noteDraft || '', onNoteDraft: e => this.setState({ noteDraft: e.target.value }),
-      addBrandNote: () => { const t = (s.noteDraft || '').trim(); if (!t || !br[0]) return; const id = br[0].id; this.setState(st => ({ noteDraft: '', notes: { ...st.notes, [id]: [{ t, by: 'Mariam K.', when: 'Just now' }, ...(st.notes[id] || [])] } })); this.log('added a note to', bn, '', t.slice(0, 60)); this.toast('Note added · shared with ' + bn); },
+      addBrandNote: async () => {
+        const t = (s.noteDraft || '').trim(); if (!t || !br[0]) return;
+        const id = br[0].id;
+        const nextList = [{ t, by: (s.currentAdmin && s.currentAdmin.name) || 'Admin', when: 'Just now' }, ...(s.notes[id] || [])];
+        if (br[0].rawId) {
+          await fetch('/api/super/tenants', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: br[0].rawId, notes: nextList.map(n => n.t).join('\n') })
+          }).catch(() => {});
+        }
+        this.setState(st => ({ noteDraft: '', notes: { ...st.notes, [id]: nextList } }));
+        this.log('added a note to', bn, '', t.slice(0, 60));
+        this.toast('Note added · shared with ' + bn);
+      },
       addContact: () => this.setState({ modal: { type: 'contact', brand: bn, name: '', role: 'Manager', cc: '+961', phone: '', email: '', scope: 'All branches', pick: {}, invite: true, err: '' } }),
       addBranch: () => this.openNew(bn)
     };
@@ -1533,7 +1664,14 @@ class Component extends DCLogic {
       payRows: V.sortBy(s.payments.filter(p => !(s.payQ || '') || (p.store + ' ' + p.m + ' ' + p.by).toLowerCase().includes(s.payQ.toLowerCase())), 'pays', { store: p => p.store, date: p => dv(p.date), m: p => p.m, by: p => p.by, amount: p => p.amt != null ? p.amt : /1 year/.test(p.m) ? V.yearP : V.price }).map(p => { const st = stores.find(x => x.name === p.store); return { ...p, ini: V.ini(p.store), amount: V.money2(p.amt != null ? p.amt : /1 year/.test(p.m) ? V.yearP : V.price), onClick: () => st && this.openStore(st.id) }; }),
       payHeads: V.heads('pays', [['store', 'Store', 'l'], ['date', 'Date', 'l', 1], ['m', 'Method', 'l'], ['by', 'Recorded by', 'l'], ['amount', 'Amount', 'r', 1]]), payQ: s.payQ || '', onPayQ: e => this.setState({ payQ: e.target.value }), payShown: s.payments.length + ' payments',
       recordAny: () => { const f = all.find(x => x.bill.st !== 'paid'); this.setState({ modal: { type: 'record', storeId: f && f.id, method: 'Cash', pick: true } }); },
-      exportBill: () => this.toast('Export started · ' + rows.length + ' subscriptions as CSV'),
+      exportBill: () => {
+        const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const hdr = ['Store', 'Slug', 'Plan', 'Cycle', 'Status', 'Next Due', 'Last Payment', 'Owner'];
+        const csv = [hdr.join(','), ...rows0.map(r => [r.name, 'dinelabs.co/' + r.slug, r.plan, V.cyc(r), r.bill?.st || '', r.bill?.due || '', r.bill?.last || '', r.ownerName].map(esc).join(','))].join('\r\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dinelabs-subscriptions.csv'; document.body.appendChild(a); a.click(); a.remove();
+        this.toast('Downloaded ' + rows.length + ' subscriptions as CSV');
+      },
       goOutstanding: () => this.setState({ billAttn: true, billStF: [], billView: 'Subscriptions' }), goPayments: () => this.setState({ billView: 'Payments' })
     };
   }
@@ -1573,7 +1711,14 @@ class Component extends DCLogic {
       personChipBg: s.actPerson !== 'Everyone' ? '#14110F' : '#fff', personChipFg: s.actPerson !== 'Everyone' ? '#fff' : '#14110F', personChipBd: s.actPerson !== 'Everyone' ? '#14110F' : '#DADAD7',
       togglePersonMenu: () => this.setState({ menu: s.menu === 'person' ? null : 'person' }), personMenuOpen: s.menu === 'person',
       personOpts: people.map(p => ({ label: p, on: p === s.actPerson, onClick: () => this.setState({ actPerson: p, menu: null }) })),
-      exportAct: () => this.toast('Export started · ' + list.length + ' entries as CSV')
+      exportAct: () => {
+        const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const hdr = ['Day', 'Time', 'Actor', 'Action', 'Target', 'Detail'];
+        const csv = [hdr.join(','), ...list.map(a => [a.day, a.time, a.who, a.verb, a.obj, a.change || a.sub || ''].map(esc).join(','))].join('\r\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dinelabs-activity.csv'; document.body.appendChild(a); a.click(); a.remove();
+        this.toast('Downloaded ' + list.length + ' entries as CSV');
+      }
     };
   }
   settingsVals() {
@@ -1586,7 +1731,26 @@ class Component extends DCLogic {
       setTmpls: [['remind', 'Payment reminder']].map(([k, t], i) => ({ t, v: s.tmpl[k], bt: i ? '1px solid #EAEAE8' : '0', on: e => this.setState({ tmpl: { ...this.state.tmpl, [k]: e.target.value } }) })),
       setMethods: Object.keys(s.payMethods).map(k => { const on = !!s.payMethods[k]; return { l: k, soon: false, bd: on ? '#14110F' : '#DADAD7', box: on ? '#14110F' : '#fff', ic: on ? 'icon-check' : '', fg: '#14110F', cur: 'pointer', onClick: () => { this.setState({ payMethods: { ...this.state.payMethods, [k]: !on } }); } }; }),
       setRates: [{ l: '1 USD in Lebanese pounds (LBP)', sub: 'Market rate · you set this one', v: s.rates.LBP, edit: true, auto: false, on: e => this.setState({ rates: { ...this.state.rates, LBP: e.target.value.replace(/[^\d,]/g, '') } }), bt: '0' }, ...s.autoRates.map(([c, v]) => ({ l: '1 USD in ' + c, sub: 'Updated automatically today', v, edit: false, auto: true, bt: '1px solid #EAEAE8' }))],
-      saveSettings: () => { this.log('changed', 'Settings', '', '', 'Settings'); this.toast('Settings saved · recorded in the Activity log'); }
+      saveSettings: async () => {
+        try {
+          const r = await fetch('/api/super/state', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              settings: {
+                rules: s.rules,
+                thresholds: s.thresholds,
+                payMethods: s.payMethods,
+                rates: s.rates,
+                tmpl: s.tmpl,
+              }
+            })
+          });
+          if (!r.ok) return this.toast('Could not save settings');
+          this.log('changed', 'Settings', '', '', 'Settings');
+          this.toast('Settings saved · recorded in the Activity log');
+        } catch (_) { this.toast('Could not save settings'); }
+      }
     };
   }
   statusDD(V, x) {
@@ -1644,7 +1808,9 @@ class Component extends DCLogic {
       else { if (!a.oName.trim()) er.oName = "Enter the owner's name."; if (!/^[\d\s]{6,}$/.test(a.phone.trim())) er.phone = 'Enter the number without the country code.'; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.oEmail.trim())) er.oEmail = 'Enter the email they will sign in with.'; else if (s.stores.some(q => (q.email || '').toLowerCase() === a.oEmail.trim().toLowerCase())) er.oEmail = 'This email already has a login. Pick them under Existing owner.'; if (a.oPw.length < 8) er.oPw = 'At least 8 characters.'; }
       if (Object.keys(er).length) return set({ errs: er });
       if (isBrand) {
-        this.setState(st => ({ brandsMeta: { ...(st.brandsMeta || {}), [brand]: { type: a.biz, country: a.country, ownerName: person.name, phone: person.phone, email: person.email, created: '15 Nov 2026' } }, add: null }));
+        const nextMeta = { ...(s.brandsMeta || {}), [brand]: { type: a.biz, country: a.country, ownerName: person.name, phone: person.phone, email: person.email, created: new Date().toISOString().slice(0, 10) } };
+        fetch('/api/super/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brandsMeta: nextMeta }) }).catch(() => {});
+        this.setState({ brandsMeta: nextMeta, add: null });
         this.openBrand(brand);
         this.log('created brand', brand, a.biz, 'Owner ' + person.name, 'Brand');
         this.toast(brand + ' created · add its first store next');
@@ -1657,10 +1823,15 @@ class Component extends DCLogic {
         body: JSON.stringify({
           slug,
           name: storeName,
+          brand,
+          businessType: a.biz,
+          ownerName: person.name,
+          phone: person.phone,
           managerEmail: person.email,
           managerPassword: a.oPw || this.genPw(),
           tier: plan.startsWith('Premium') ? 2 : 0,
-          country: a.country || 'Germany',
+          country: a.country || 'United States',
+          copyFromId: src?.rawId || null,
         })
       }).then(async r => {
         const resData = await r.json().catch(() => ({}));
@@ -1717,10 +1888,10 @@ class Component extends DCLogic {
       const st = s.stores.find(q => q.id === m.storeId) || opts.find(q => q.bill.st !== 'paid') || opts[0];
       const method = m.method || 'Cash', per = m.per || (st ? V.cyc(st) : 'monthly'), isC = per === 'custom', clen = Math.max(0, parseInt(m.clen ?? '1', 10) || 0), cunit = m.cunit || 'months', camtN = parseFloat(m.camt ?? '') || 0;
       const amtN = isC ? camtN : per === 'yearly' ? V.yearP : V.price, amt = V.money2(amtN), lenL = isC ? clen + ' ' + (clen === 1 ? cunit.slice(0, -1) : cunit) : per === 'yearly' ? '1 year' : '1 month', bad = isC && (!camtN || !clen);
-      const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], T0 = new Date(2026, 10, 16);
-      const pd = d => { const mm = /^(\d+) (\w{3})(?: (\d{4}))?/.exec(d || ''); return mm ? new Date(+(mm[3] || 2026), MON.indexOf(mm[2]), +mm[1]) : new Date(T0); };
-      const fd = d => d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() !== 2026 ? ' ' + d.getFullYear() : '');
-      const base = st && st.bill && st.bill.due ? pd(st.bill.due) : new Date(T0), nd = new Date(base); if (isC) { if (cunit === 'days') nd.setDate(nd.getDate() + clen); else if (cunit === 'years') nd.setFullYear(nd.getFullYear() + clen); else nd.setMonth(nd.getMonth() + clen); } else if (per === 'yearly') nd.setFullYear(nd.getFullYear() + 1); else nd.setMonth(nd.getMonth() + 1);
+      const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], T0 = new Date();
+      const pd = d => { const mm = /^(\d+) (\w{3})(?: (\d{4}))?/.exec(d || ''); return mm ? new Date(+(mm[3] || T0.getFullYear()), MON.indexOf(mm[2]), +mm[1]) : new Date(T0); };
+      const fd = d => d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() !== T0.getFullYear() ? ' ' + d.getFullYear() : '');
+      const base = st && st.bill && st.bill.due && st.bill.due !== '—' ? pd(st.bill.due) : new Date(T0), nd = new Date(base); if (isC) { if (cunit === 'days') nd.setDate(nd.getDate() + clen); else if (cunit === 'years') nd.setFullYear(nd.getFullYear() + clen); else nd.setMonth(nd.getMonth() + clen); } else if (per === 'yearly') nd.setFullYear(nd.getFullYear() + 1); else nd.setMonth(nd.getMonth() + 1);
       const days = Math.round((nd - T0) / 864e5);
       x = { title: st && st.bill && ['paid', 'due-soon', 'new'].includes(st.bill.st) ? 'Renew Premium' : 'Record payment', noOpts: !st, hasStore: !!st, pick: !!m.pick && opts.length > 1, storeId: st ? st.id : '', onStore: e => setM({ storeId: e.target.value }),
         storeDD: this.dd('pay-store', st ? st.id : '', opts.map(q => ({ v: q.id, l: q.name, d: V.billB(q).label + ' · ' + V.cyc(q) })), v => setM({ storeId: v, per: null })),
@@ -1729,13 +1900,13 @@ class Component extends DCLogic {
         unitDD: this.dd('pay-unit', cunit, [['days', 'Days'], ['months', 'Months'], ['years', 'Years']].map(([v, l]) => ({ v, l })), v => setM({ cunit: v })), confirmL: bad ? 'Enter amount and length' : 'Record ' + amt, confirmBg: bad ? '#DADAD7' : '#C2300B',
         pers: [['monthly', '1 month', V.money2(V.price)], ['yearly', '1 year', V.money2(V.yearP)], ['custom', 'Custom', 'Any amount']].map(([k, l, p]) => { const on = per === k; return { l, p, bd: on ? '#14110F' : '#DADAD7', bg: on ? '#14110F' : '#fff', fg: on ? '#fff' : '#14110F', sub: on ? '#fff' : '#5A5A57', onClick: () => setM({ per: k }) }; }),
         methods: Object.keys(s.payMethods).filter(k => s.payMethods[k]).map(k => [k, ({ Cash: 'icon-banknote', Card: 'icon-credit-card' })[k] || 'icon-wallet']).map(([k, icon]) => { const on = method === k; return { k, icon, bd: on ? '#14110F' : '#DADAD7', bg: on ? '#14110F' : '#fff', fg: on ? '#fff' : '#14110F', onClick: () => setM({ method: k }) }; }),
-        onConfirm: async () => { if (!st || bad) return; const wasPaused = st.bill.st === 'suspended'; const nowD = new Date(); const todayStr = nowD.getDate() + ' ' + MON[nowD.getMonth()] + ' ' + nowD.getFullYear(); const nextBill = { st: 'paid', due: fd(nd), dueNote: 'in ' + days + ' days', last: todayStr, m: method, renewal: fd(nd), cycle: isC ? st.cycle : per }; try { const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, status: wasPaused ? 'active' : undefined, billing: nextBill }) }); if (!r.ok) { this.toast('Could not record payment'); return; } } catch (_) { this.toast('Could not record payment'); return; } this.updStore(st.id, q => ({ cycle: isC ? q.cycle : per, bill: nextBill, status: wasPaused ? 'live' : q.status, health: q.health === 'at-risk' ? 'good' : q.health })); this.setState(ss => ({ modal: null, payments: [{ store: st.name, date: todayStr, m: method + ' · ' + lenL, amt: amtN, by: (ss.currentAdmin && ss.currentAdmin.name) || 'Admin' }, ...ss.payments] })); this.log('recorded a payment for', st.name, amt + ' · ' + lenL + ' · ' + method, 'Next due ' + fd(nd), 'Store'); this.toast(amt + ' recorded for ' + st.name + ' · next due ' + fd(nd) + (wasPaused ? ' · store back on' : '')); } };
+        onConfirm: async () => { if (!st || bad) return; const wasPaused = st.bill.st === 'suspended'; const nowD = new Date(); const todayStr = nowD.getDate() + ' ' + MON[nowD.getMonth()] + ' ' + nowD.getFullYear(); const nextBill = { st: 'paid', due: fd(nd), dueNote: 'in ' + days + ' days', last: todayStr, m: method, renewal: fd(nd), cycle: isC ? st.cycle : per }; try { const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, status: wasPaused ? 'active' : undefined, billing: nextBill, paymentEntry: { amount: amtN, method: method + ' · ' + lenL, description: 'Subscription renewal · ' + lenL, status: 'Paid', date: nowD.toISOString() } }) }); if (!r.ok) { this.toast('Could not record payment'); return; } } catch (_) { this.toast('Could not record payment'); return; } this.updStore(st.id, q => ({ cycle: isC ? q.cycle : per, bill: nextBill, status: wasPaused ? 'live' : q.status, health: q.health === 'at-risk' ? 'good' : q.health })); this.setState(ss => ({ modal: null, payments: [{ store: st.name, date: todayStr, m: method + ' · ' + lenL, amt: amtN, by: (ss.currentAdmin && ss.currentAdmin.name) || 'Admin' }, ...ss.payments] })); this.log('recorded a payment for', st.name, amt + ' · ' + lenL + ' · ' + method, 'Next due ' + fd(nd), 'Store'); this.toast(amt + ' recorded for ' + st.name + ' · next due ' + fd(nd) + (wasPaused ? ' · store back on' : '')); } };
     }
     if (m.type === 'plan') {
       const st = s.stores.find(q => q.id === m.storeId);
       const curK = st ? (st.plan === 'Premium' ? 'Premium ' + V.cyc(st) : st.plan === 'Free' ? 'Free' : 'Premium trial') : '', pick = m.plan === 'Premium' && st ? curK : (m.plan || curK);
       x = { title: 'Change plan', body: st ? st.name + ' is on ' + V.planLabel(st) + '. The change applies right away.' : '', planOpts: [['Free', 'Free', 'Pickup only, ' + s.plans.Free.products + ' products'], ['Premium monthly', 'Premium · monthly', V.money2(V.price) + ' a month per branch'], ['Premium yearly', 'Premium · yearly', V.money2(V.yearP) + ' a year per branch']].map(([k, p, d]) => { const on = pick === k; return { p, d, bd: on ? '#14110F' : '#EAEAE8', dot: on ? '#14110F' : 'transparent', onClick: () => setM({ plan: k }) }; }),
-        onConfirm: async () => { if (!st || pick === curK) return this.setState({ modal: null }); const prem = pick.startsWith('Premium '), cy = pick === 'Premium yearly' ? 'yearly' : 'monthly'; try { const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, tier: prem ? 2 : 0, billingCycle: prem ? cy : 'monthly' }) }); if (!r.ok) { this.toast('Could not update plan'); return; } } catch (_) { this.toast('Could not update plan'); return; } this.updStore(st.id, () => ({ plan: prem ? 'Premium' : pick, cycle: prem ? cy : st.cycle, status: (st.status === 'trial' ? 'live' : st.status), trialLeft: undefined, bill: prem ? (st.bill || { st: 'new', due: '16 Dec', dueNote: 'in 30 days', last: 'None yet', m: '' }) : null })); this.setState({ modal: null }); const nl = prem ? 'Premium · ' + cy : pick; this.log('changed the plan of', st.name, 'from ' + V.planLabel(st) + ' to ' + nl, '', 'Store'); this.toast(st.name + ' is now on ' + nl); } };
+        onConfirm: async () => { if (!st || pick === curK) return this.setState({ modal: null }); const prem = pick.startsWith('Premium '), cy = pick === 'Premium yearly' ? 'yearly' : 'monthly'; const nextDue = new Date(Date.now() + (cy === 'yearly' ? 365 : 30) * 864e5).toISOString().slice(0, 10); try { const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, tier: prem ? 2 : 0, billingCycle: prem ? cy : 'monthly' }) }); if (!r.ok) { this.toast('Could not update plan'); return; } } catch (_) { this.toast('Could not update plan'); return; } this.updStore(st.id, () => ({ plan: prem ? 'Premium' : pick, cycle: prem ? cy : st.cycle, status: (st.status === 'trial' ? 'live' : st.status), trialLeft: undefined, bill: prem ? (st.bill || { st: 'new', due: nextDue, dueNote: 'in 30 days', last: 'None yet', m: '' }) : null })); this.setState({ modal: null }); const nl = prem ? 'Premium · ' + cy : pick; this.log('changed the plan of', st.name, 'from ' + V.planLabel(st) + ' to ' + nl, '', 'Store'); this.toast(st.name + ' is now on ' + nl); } };
     }
     if (m.type === 'loginAs') {
       const st = s.stores.find(q => q.id === m.storeId) || {};
@@ -1745,7 +1916,7 @@ class Component extends DCLogic {
       x = { title: 'Invite member', name: m.name || '', onName: e => setM({ name: e.target.value, err: '' }), email: m.email, onEmail: e => setM({ email: e.target.value, err: '' }), err: m.err, hasErr: !!m.err, btnL: m.saving ? 'Sending...' : 'Send invite',
         roles: ['Admin'].map(r => { const on = m.role === r; return { r, bd: on ? '#14110F' : '#DADAD7', bg: on ? '#14110F' : '#fff', fg: on ? '#fff' : '#14110F', onClick: () => setM({ role: r }) }; }),
         twoStep: false,
-        onConfirm: async () => { if (m.saving) return; const e = (m.email || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return setM({ err: 'Enter an email, for example name@example.com.' }); setM({ saving: true, err: '' }); try { const res = await fetch('/api/super/members', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: (m.name || '').trim(), role: m.role }) }); const data = await res.json(); if (!res.ok) return setM({ saving: false, err: data.error || 'Could not invite member.' }); const mem = data.member; this.setState(ss => ({ modal: null, members: [...ss.members, { ...mem, brands: ss.stores.length }] })); this.log('invited', mem.n, '', 'Invite sent to ' + e, 'Team member'); this.toast(data.tempPassword ? ('Invited ' + e + ' · temp pw: ' + data.tempPassword) : ('Invite sent to ' + e)); } catch (err) { setM({ saving: false, err: 'Network error while inviting member.' }); } } };
+        onConfirm: async () => { if (m.saving) return; const e = (m.email || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return setM({ err: 'Enter an email, for example name@example.com.' }); setM({ saving: true, err: '' }); try { const res = await fetch('/api/super/members', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, name: (m.name || '').trim(), role: m.role }) }); const data = await res.json(); if (!res.ok) return setM({ saving: false, err: data.error || 'Could not invite member.' }); const mem = data.member; this.setState(ss => ({ modal: null, members: [...ss.members, { ...mem, brands: ss.stores.length }] })); this.log('invited', mem.n, '', 'Invite sent to ' + e, 'Team member'); this.toast(data.emailSent ? ('Invite sent to ' + e) : (data.warning || ('Invited ' + e))); } catch (err) { setM({ saving: false, err: 'Network error while inviting member.' }); } } };
     }
     if (m.type === 'editPlan') {
       const d = m.draft || {}, prem = m.key === 'Premium';
@@ -1755,14 +1926,42 @@ class Component extends DCLogic {
         fields: [...(prem ? [fld('price', 'Price a month ($)', 'decimal'), fld('yearly', 'Price a year ($)', 'decimal')] : []), fld('products', 'Products', 'text'), fld('langs', 'Menu languages', 'text'), fld('analysis', 'Menu analysis', 'text'), fld('branding', 'Branding', 'text')],
         feats: [['pickup', 'Pickup, hours, tips, email alerts'], ['customers', 'Customers'], ['translation', 'Order translation'], ['delivery', 'Delivery'], ['dineIn', 'Dine-in and table QR codes'], ['addons', 'Add-ons'], ['payments', 'Online payments'], ['promotions', 'Promotions'], ['labels', 'Custom menu labels']].map(([k, l]) => { const on = !!d[k]; return { l, bd: on ? '#14110F' : '#DADAD7', box: on ? '#14110F' : '#fff', ic: on ? 'icon-check' : '', onClick: () => setD({ [k]: !on }) }; }),
         note: prem ? "Applies to every branch on Premium and the Premium trial right away. A new price is charged from each branch's next payment." : 'Applies to every store on Free right away. Nothing is deleted when a limit goes down.',
-        onConfirm: () => { const old = s.plans[m.key]; const nd = { ...d, price: prem ? (parseFloat(d.price) || old.price) : 0, ...(prem ? { yearly: parseFloat(d.yearly) || old.yearly } : {}) }; const changed = Object.keys(nd).filter(k => String(nd[k]) !== String(old[k])); this.setState(ss => ({ modal: null, plans: { ...ss.plans, [m.key]: nd } })); if (changed.length) this.log('edited plan', m.key, changed.length + (changed.length === 1 ? ' change' : ' changes'), '', 'Plan'); this.toast(m.key + ' saved · applies to every store on it'); } };
+        onConfirm: async () => {
+          const old = s.plans[m.key];
+          const nd = { ...d, price: prem ? (parseFloat(d.price) || old.price) : 0, ...(prem ? { yearly: parseFloat(d.yearly) || old.yearly } : {}) };
+          const maxProd = /unlimited/i.test(String(nd.products)) ? 0 : (parseInt(nd.products, 10) || 0);
+          const maxTrans = /unlimited/i.test(String(nd.langs)) ? 8 : (parseInt(nd.langs, 10) || 2);
+          const tierId = prem ? 't2' : 't0';
+          try {
+            const r = await fetch(`/api/super/tiers/${tierId}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                price: nd.price,
+                ...(prem ? { priceAnnual: nd.yearly } : {}),
+                caps: {
+                  maxProducts: maxProd,
+                  maxTables: nd.dineIn ? (prem ? 0 : 3) : 0,
+                  maxTranslations: maxTrans,
+                  modes: { delivery: nd.delivery ? 1 : 0, pickup: nd.pickup ? 1 : 0, dinein: nd.dineIn ? 1 : 0 },
+                  channels: { email: 1, telegram: prem ? 1 : 0 },
+                }
+              })
+            });
+            if (!r.ok) return this.toast('Could not save plan');
+          } catch (_) { return this.toast('Could not save plan'); }
+          const changed = Object.keys(nd).filter(k => String(nd[k]) !== String(old[k]));
+          this.setState(ss => ({ modal: null, plans: { ...ss.plans, [m.key]: nd } }));
+          if (changed.length) this.log('edited plan', m.key, changed.length + (changed.length === 1 ? ' change' : ' changes'), '', 'Plan');
+          this.toast(m.key + ' saved · applies to every store on it');
+        } };
     }
     if (m.type === 'member') {
       const mem = s.members[m.i] || {};
       const deact = mem.status === 'Deactivated';
       x = { title: mem.n, body: mem.e + ' · ' + mem.role, you: !!mem.you, canAct: !mem.you, canRemove: deact && !m.rm, confirmRemove: deact && !!m.rm, askRemove: () => setM({ rm: true }), cancelRemove: () => setM({ rm: false }),
         doRemove: async () => { try { const q = mem.id ? ('id=' + encodeURIComponent(mem.id)) : ('email=' + encodeURIComponent(mem.e)); await fetch('/api/super/members?' + q, { method: 'DELETE' }); } catch (e) {} this.setState(ss => ({ modal: null, members: ss.members.filter((q, i) => i !== m.i) })); this.log('removed', mem.n, 'from the team', '', 'Team member'); this.toast(mem.n + ' removed · history kept'); }, deactL: deact ? 'Reactivate' : 'Deactivate', isDeact: deact,
-        reset: async () => { try { const r = await fetch('/api/super/members', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: mem.id, email: mem.e, action: 'reset' }) }); const d = await r.json(); this.setState({ modal: null }); this.log('sent a password reset to', mem.n, '', '', 'Team member'); this.toast(d.tempPassword ? ('Reset pw for ' + mem.e + ': ' + d.tempPassword) : ('Reset link sent to ' + mem.e)); } catch (e) { this.setState({ modal: null }); this.toast('Could not reset password'); } },
+        reset: async () => { try { const r = await fetch('/api/super/members', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: mem.id, email: mem.e, action: 'reset' }) }); const d = await r.json().catch(() => ({})); this.setState({ modal: null }); if (!r.ok) return this.toast(d.error || 'Could not reset password'); this.log('sent a password reset to', mem.n, '', '', 'Team member'); this.toast(d.emailSent ? ('Password reset sent to ' + mem.e) : 'Password reset updated; email failed to send'); } catch (e) { this.setState({ modal: null }); this.toast('Could not reset password'); } },
         toggle: async () => { try { await fetch('/api/super/members', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: mem.id, email: mem.e, action: 'toggle' }) }); } catch (e) {} this.setState(ss => ({ modal: null, members: ss.members.map((q, i) => i === m.i ? { ...q, status: deact ? 'Active' : 'Deactivated' } : q) })); this.log(deact ? 'reactivated' : 'deactivated', mem.n, deact ? 'from Deactivated to Active' : 'from Active to Deactivated', '', 'Team member'); this.toast(mem.n + (deact ? ' reactivated' : ' deactivated · history kept')); } };
     }
     if (m.type === 'storeMore') {
@@ -1779,7 +1978,17 @@ class Component extends DCLogic {
       const st = s.stores.find(q => q.id === m.storeId) || {}, ok = (m.pw || '').length >= 8;
       x = { title: 'Set new password', owner: st.ownerName + ' · ' + st.name, pw: m.pw || '', onPw: e => setM({ pw: e.target.value }), pwType: m.show ? 'text' : 'password', pwToggle: m.show ? 'Hide' : 'Show', togglePw: () => setM({ show: !m.show }),
         genPw: () => setM({ pw: this.genPw(), show: true }), pwHintC: m.pw && !ok ? '#C2300B' : '#5A5A57', pwBg: ok ? '#C2300B' : '#DADAD7',
-        onConfirm: () => { if (!ok) return; fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, managerPassword: m.pw }) }).catch(() => {}); try { navigator.clipboard.writeText(m.pw); } catch (e) {} this.setState({ modal: null }); this.log('set a new password for', st.name, '', 'Password updated', 'Store'); this.toast('Password saved and copied to clipboard'); } };
+        onConfirm: async () => {
+          if (!ok) return;
+          try {
+            const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, managerPassword: m.pw }) });
+            if (!r.ok) return this.toast('Could not update password');
+            try { navigator.clipboard.writeText(m.pw); } catch (e) {}
+            this.setState({ modal: null });
+            this.log('set a new password for', st.name, '', 'Password updated', 'Store');
+            this.toast('Password saved and copied to clipboard');
+          } catch (_) { this.toast('Could not update password'); }
+        } };
     }
     if (m.type === 'importMenu') {
       const st = s.stores.find(q => q.id === m.storeId) || {};

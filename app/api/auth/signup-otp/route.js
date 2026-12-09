@@ -6,14 +6,20 @@ import { signToken } from '@/lib/auth';
 import { sendNotificationEmail } from '@/lib/notifications';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 
-const OTP_SECRET = process.env.JWT_SECRET || 'dinelabs_secret_key_123456789_super_secure';
+function getOtpSecret() {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be configured in production');
+  }
+  return 'dinelabs_dev_only_secret_change_in_prod';
+}
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const RESEND_COOLDOWN_MS = 30 * 1000; // 30 seconds
 const MAX_OTP_ATTEMPTS = 5;
 
 function hashOtp(email, code) {
   return crypto
-    .createHmac('sha256', OTP_SECRET)
+    .createHmac('sha256', getOtpSecret())
     .update(`${email}:${code}`)
     .digest('hex');
 }

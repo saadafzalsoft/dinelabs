@@ -1,12 +1,6 @@
 import { NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/auth';
+import { getAuthorizedSuperAdmin } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-
-async function checkSuperAdmin(request) {
-  const sessionCookie = request.cookies.get('dinelabs_session')?.value;
-  const session = verifyToken(sessionCookie);
-  return session && session.role === 'superadmin';
-}
 
 const TIERS_SEED = [
   { _id: 't0', name: 'Tier 0', tag: 'Free', price: 0, priceAnnual: 0, lv: 0,
@@ -25,7 +19,7 @@ const TIERS_SEED = [
 
 export async function GET(request) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    if (!await getAuthorizedSuperAdmin(request, getDb)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -77,7 +71,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    if (!await getAuthorizedSuperAdmin(request, getDb)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -88,14 +82,15 @@ export async function POST(request) {
     }
 
     const db = await getDb();
-    
+
+    const parsedLv = Number.isFinite(Number(lv)) ? parseInt(lv, 10) : 1;
     const newTier = {
       _id: 't_' + Date.now().toString(36),
       name,
       tag: tag || 'Custom',
       price: parseFloat(price) || 0,
       priceAnnual: parseFloat(priceAnnual) || 0,
-      lv: parseInt(lv) || 1,
+      lv: parsedLv,
       caps: caps || {
         maxProducts: 30,
         maxTables: 10,

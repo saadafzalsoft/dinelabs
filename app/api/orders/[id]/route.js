@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getSessionFromRequest, getAuthorizedTenantId } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 import { sendOrderStatusUpdateNotification } from '@/lib/notifications';
+
+const VALID_TRANSITIONS = {
+  pending: ['pending', 'accepted', 'ready', 'shipped', 'completed', 'declined'],
+  accepted: ['accepted', 'ready', 'shipped', 'completed', 'declined'],
+  ready: ['ready', 'shipped', 'completed', 'declined'],
+  shipped: ['shipped', 'completed', 'declined'],
+  completed: ['completed'],
+  declined: ['declined'],
+};
 
 // GET handler: fetch a single order by ID (public access for guest tracking)
 export async function GET(request, { params }) {
@@ -24,7 +33,11 @@ export async function GET(request, { params }) {
     }
 
     const session = getSessionFromRequest(request);
-    const isAuthorized = session && (session.role === 'superadmin' || String(session.tenantId) === String(order.tenantId));
+    const authTenantId = await getAuthorizedTenantId(request, getDb);
+    const isAuthorized = Boolean(
+      (session && session.role === 'superadmin') ||
+      (authTenantId && String(authTenantId) === String(order.tenantId))
+    );
     if (!isAuthorized) {
       const safeOrder = {
         _id: order._id,
@@ -60,7 +73,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { status, deliveryMinutes } = body;
+    const { status, deliveryMinutes, cancellationReason } = body;
 
     if (!id || !status) {
       return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
@@ -71,37 +84,13 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: 'Invalid order status' }, { status: 400 });
     }
 
-    // Authenticate session
-    const session = getSessionFromRequest(request);
-
-    if (!session) {
+    const tenantId = await getAuthorizedTenantId(request, getDb);
+    if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    let tenantId = session.tenantId;
-    if (session.role === 'superadmin') {
-      const masqueradeData = getMasqueradeFromRequest(request);
-      if (masqueradeData) {
-        tenantId = masqueradeData.tenantId;
-      }
-    } else {
-      try {
-        const db = await getDb();
-        const user = await db.collection('users').findOne({ email: session.email });
-        if (user && user.tenantId) {
-          tenantId = user.tenantId;
-        }
-      } catch (e) {
-        console.error('Dynamic tenant lookup failed, falling back:', e);
-      }
-    }
-
-    if (!tenantId) {
-      return NextResponse.json({ error: 'Unauthorized tenant access' }, { status: 403 });
-    }
-
     const db = await getDb();
-    
+
     // Find order first to verify it belongs to this tenant
     const matchIds = [id.toString()];
     try {
@@ -117,13 +106,28 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: 'Unauthorized tenant access to order' }, { status: 403 });
     }
 
+    const currentStatus = order.status || 'pending';
+    const nextAllowed = VALID_TRANSITIONS[currentStatus] || allowedStatuses;
+    if (!nextAllowed.includes(status)) {
+      return NextResponse.json(
+        { error: `Cannot transition order from '${currentStatus}' to '${status}'` },
+        { status: 400 }
+      );
+    }
+
     // Build update object
     const updateFields = { status, updatedAt: new Date() };
     if (deliveryMinutes !== undefined && deliveryMinutes !== null) {
-      updateFields.deliveryMinutes = parseInt(deliveryMinutes);
+      const mins = parseInt(deliveryMinutes, 10);
+      if (Number.isFinite(mins)) {
+        updateFields.deliveryMinutes = Math.max(1, Math.min(300, mins));
+      }
+    }
+    if (cancellationReason !== undefined) {
+      updateFields.cancellationReason = String(cancellationReason || '').trim().slice(0, 300);
     }
 
-    const result = await db.collection('orders').updateOne(
+    await db.collection('orders').updateOne(
       { _id: { $in: matchIds } },
       { $set: updateFields }
     );

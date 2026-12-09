@@ -278,7 +278,7 @@
     <div onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="Table QR code" style="position:relative;width:100%;max-width:380px;background:#fff;border-radius:{{ ui.radius }};padding:24px;display:flex;flex-direction:column;align-items:stretch;gap:16px;animation:{{ ui.anim }};max-height:92dvh;overflow-y:auto">
       <button onClick="{{ closeQr }}" aria-label="Close" style="position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:12px;border:0;background:none;cursor:pointer;display:grid;place-items:center" style-hover="background:#F4F4F3"><i class="icon-x" style="font-size:18px"></i></button>
       <div style="flex-shrink:0;display:flex;flex-direction:column;gap:2px;padding-inline-end:40px"><b style="font-size:18px;font-weight:600;white-space:nowrap">Table {{ qr }}</b><span style="font-size:13px;color:#5A5A57">Print it and place it on the table.</span></div>
-      <div style="flex-shrink:0;align-self:center;padding:16px;border-radius:16px;border:1px solid #EAEAE8;background:#fff"><img src="assets/qr-code.svg" alt="QR code for table {{ qr }}" style="width:180px;height:180px;display:block"></div>
+      <div style="flex-shrink:0;align-self:center;padding:16px;border-radius:16px;border:1px solid #EAEAE8;background:#fff"><img src="{{ tableQrUrl }}" alt="QR code for table {{ qr }}" style="width:180px;height:180px;display:block"></div>
       <span style="flex-shrink:0;align-self:center;font-size:13px;color:#5A5A57;white-space:nowrap">dinelabs.co/{{ storeSlug }}?table={{ qr }}</span>
       <div style="flex-shrink:0;display:flex;gap:8px;width:100%"><button onClick="{{ printQr }}" style="flex:1;height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-hover="border-color:#5A5A57"><i class="icon-printer" style="font-size:15px"></i>Print</button><button onClick="{{ dlQr }}" style="flex:1;height:44px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="icon-download" style="font-size:15px"></i>Download</button></div>
     </div>
@@ -531,7 +531,20 @@ class Component extends DCLogic {
             }
             if (added.length) { this.setState(s => ({ tables: [...s.tables, ...added] })); this.t(`${added.length} tables added, each with its own QR code`); }
           },
-          printAll: () => { window.print && window.print(); },
+          printAll: () => {
+            const origin = typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co";
+            const slug = window.__dlTenant?.slug || "store";
+            const store = (window.__dlTenant?.name || "Menu").replace(/</g, "&lt;");
+            const cards = (st.tables || []).map(t => {
+              const link = `${origin}/${slug}?table=${encodeURIComponent(t.n)}`;
+              return `<div style="border:1px solid #EAEAE8;border-radius:12px;padding:18px;text-align:center;page-break-inside:avoid"><h3 style="margin:0 0 8px">Table ${String(t.n).replace(/</g, "&lt;")}</h3><img src="/api/qr?text=${encodeURIComponent(link)}" style="width:150px;height:150px"/><div style="font-size:11px;color:#5A5A57;margin-top:6px">${store}</div></div>`;
+            }).join("");
+            const w = window.open("", "_blank", "width=760,height=900");
+            if (w) {
+              w.document.write(`<!doctype html><html><body style="font-family:system-ui,sans-serif;padding:24px"><h1 style="margin:0 0 16px">${store} — Table QR Codes</h1><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">${cards}</div><script>setTimeout(()=>window.print(),350)<\/script></body></html>`);
+              w.document.close();
+            }
+          },
         }; })(),
       tableCount: st.tables.length,
       dineTabs: ["Tables", "Floor plan"].map((label, i) => ({ label, pick: () => this.setState({ tab: i }), bg: st.tab === i ? "#fff" : "transparent", color: st.tab === i ? "#14110F" : "#14110F", shadow: st.tab === i ? "0 1px 3px rgba(0,0,0,.08)" : "none" })),
@@ -554,7 +567,34 @@ class Component extends DCLogic {
         if (!r.ok) return this.t(d.error || "Could not add table");
         if (d.table) { this.setState(s => ({ tables: [...s.tables, { id: d.table._id, n: d.table.name, seats: d.table.chairs || 4 }] })); this.t(`Table ${d.table.name} added`); }
       },
-      qr: st.qr, closeQr: () => this.setState({ qr: null }), printQr: () => { this.t(`Printing table ${st.qr} QR code`); this.setState({ qr: null }); }, dlQr: () => { this.t(`Table ${st.qr} QR code downloaded`); this.setState({ qr: null }); }, stop: (e) => e.stopPropagation(),
+      qr: st.qr,
+      tableQrUrl: st.qr ? `/api/qr?text=${encodeURIComponent((typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (window.__dlTenant?.slug || "store") + "?table=" + encodeURIComponent(st.qr))}` : "",
+      closeQr: () => this.setState({ qr: null }),
+      printQr: () => {
+        if (!st.qr) return;
+        const origin = typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co";
+        const slug = window.__dlTenant?.slug || "store";
+        const link = `${origin}/${slug}?table=${encodeURIComponent(st.qr)}`;
+        const tblName = String(st.qr).replace(/</g, "&lt;");
+        const w = window.open("", "_blank", "width=460,height=580");
+        if (w) {
+          w.document.write(`<!doctype html><html><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px"><h1>Table ${tblName}</h1><p>Scan to view menu &amp; order</p><img src="/api/qr?text=${encodeURIComponent(link)}" style="width:240px;height:240px;margin:16px auto;display:block"/><p style="font-size:12px;color:#5A5A57">${link.replace(/</g, "&lt;")}</p><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+          w.document.close();
+        }
+      },
+      dlQr: () => {
+        if (!st.qr) return;
+        const origin = typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co";
+        const slug = window.__dlTenant?.slug || "store";
+        const link = `${origin}/${slug}?table=${encodeURIComponent(st.qr)}`;
+        const a = document.createElement("a");
+        a.href = `/api/qr?text=${encodeURIComponent(link)}&download=1`;
+        a.download = `${slug}-table-${st.qr}-qr.svg`;
+        document.body.appendChild(a); a.click(); a.remove();
+        this.t(`Table ${st.qr} QR code downloaded`);
+        this.setState({ qr: null });
+      },
+      stop: (e) => e.stopPropagation(),
     };
   }
 }

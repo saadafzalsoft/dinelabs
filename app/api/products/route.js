@@ -1,38 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getAuthorizedTenantId } from '@/lib/auth';
+import { isSafeImageUrl } from '@/lib/security';
 import { createTranslationMap } from '@/lib/translate';
 import { ObjectId } from 'mongodb';
 
-async function getAuthorizedTenantId(request) {
-  const session = getSessionFromRequest(request);
-
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masqueradeData = getMasqueradeFromRequest(request);
-    return masqueradeData ? masqueradeData.tenantId : null;
+function extractTextName(val, lang = 'en') {
+  if (!val) return '';
+  if (typeof val === 'object') {
+    return String(val[lang] || val.en || Object.values(val).find(Boolean) || '').trim();
   }
-
-  if (session.tenantId) {
-    return session.tenantId;
-  }
-
-  try {
-    const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
-    if (user && user.tenantId) {
-      return user.tenantId;
-    }
-  } catch (e) {
-    console.error('Dynamic tenant lookup failed, falling back:', e);
-  }
-
-  return session.tenantId;
+  return String(val).trim();
 }
 
 export async function GET(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -56,21 +39,31 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, description, price, discountedPrice, imageUrl, categories, modifierGroups, isFeatured, variations, addons, removals, lang = 'en' } = await request.json();
+    const body = await request.json();
+    const {
+      name, description, price, discountedPrice, imageUrl, categories,
+      modifierGroups, isFeatured, isAvailable, variations, addons, removals,
+      labels, tags, availability, keep, lang = 'en'
+    } = body;
 
-    if (!name || !price) {
-      return NextResponse.json({ error: 'Name and price are required' }, { status: 400 });
+    const cleanNameStr = extractTextName(name, lang);
+    if (!cleanNameStr || price === undefined || price === null || Number.isNaN(Number(price))) {
+      return NextResponse.json({ error: 'Name and valid price are required' }, { status: 400 });
+    }
+
+    if (imageUrl && !isSafeImageUrl(String(imageUrl).trim())) {
+      return NextResponse.json({ error: 'Invalid imageUrl' }, { status: 400 });
     }
 
     const db = await getDb();
 
     // Check for duplicate product names (case-insensitive across all languages)
-    const nameLower = name.trim().toLowerCase();
+    const nameLower = cleanNameStr.toLowerCase();
     const escapeRegex = (str) => str.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
     const escapedName = escapeRegex(nameLower);
 
@@ -104,8 +97,13 @@ export async function POST(request) {
     const tenantLangs = tenant?.languages || ['en', 'ar'];
 
     // Auto translate text on creation
-    const nameMap = await createTranslationMap(name, tenantLangs, lang);
-    const descMap = await createTranslationMap(description || '', tenantLangs, lang);
+    const nameMap = (typeof name === 'object' && name !== null)
+      ? name
+      : await createTranslationMap(cleanNameStr, tenantLangs, lang);
+    const descStr = extractTextName(description, lang);
+    const descMap = (typeof description === 'object' && description !== null)
+      ? description
+      : await createTranslationMap(descStr, tenantLangs, lang);
 
     const processOptionsWithTranslations = async (optionsList) => {
       if (!optionsList || !Array.isArray(optionsList)) return [];
@@ -129,12 +127,12 @@ export async function POST(request) {
       }
       return processed;
     };
-    if (tenant) {
+    if (tenant && tenant.tier !== undefined && tenant.tier !== null) {
       const tierObj = await db.collection('tiers').findOne({
         $or: [
           { _id: 't' + tenant.tier },
-          { _id: tenant.tier },
-          { lv: parseInt(tenant.tier) },
+          { _id: String(tenant.tier) },
+          { lv: Number(tenant.tier) },
           { lv: tenant.tier }
         ]
       });
@@ -151,11 +149,14 @@ export async function POST(request) {
       tenantId: tenantId.toString(),
       name: nameMap,
       description: descMap,
-      price: parseFloat(price),
-      imageUrl: imageUrl || '',
-      categories: categories || [],
-      modifierGroups: modifierGroups || [],
-      isAvailable: true,
+      price: Math.max(0, parseFloat(price) || 0),
+      imageUrl: imageUrl ? String(imageUrl).trim() : '',
+      categories: Array.isArray(categories) ? categories : [],
+      modifierGroups: Array.isArray(modifierGroups) ? modifierGroups : [],
+      labels: Array.isArray(labels) ? labels : (Array.isArray(tags) ? tags : []),
+      availability: availability || 'always',
+      keep: Boolean(keep),
+      isAvailable: isAvailable !== undefined ? Boolean(isAvailable) : true,
       isFeatured: !!isFeatured,
       variations: await processOptionsWithTranslations(variations),
       addons: await processOptionsWithTranslations(addons),
@@ -175,7 +176,7 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -290,45 +291,66 @@ export async function PUT(request) {
     const updateObj = {};
     if (body.name !== undefined) {
       // Check for duplicate product names (case-insensitive across all languages)
-      const nameLower = body.name.trim().toLowerCase();
+      const nameStr = extractTextName(body.name, lang);
+      const nameLower = nameStr.toLowerCase();
       const escapeRegex = (str) => str.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
       const escapedName = escapeRegex(nameLower);
 
-      const existingProduct = await db.collection('products').findOne({
-        _id: { $nin: matchIds }, // Exclude the product being edited
-        tenantId: tenantId.toString(),
-        $or: [
-          { "name.en": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.ar": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.ru": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.es": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.fr": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.de": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.it": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
-          { "name.ka": { $regex: new RegExp(`^${escapedName}$`, 'i') } }
-        ]
-      });
+      if (escapedName) {
+        const existingProduct = await db.collection('products').findOne({
+          _id: { $nin: matchIds }, // Exclude the product being edited
+          tenantId: tenantId.toString(),
+          $or: [
+            { "name.en": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.ar": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.ru": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.es": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.fr": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.de": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.it": { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+            { "name.ka": { $regex: new RegExp(`^${escapedName}$`, 'i') } }
+          ]
+        });
 
-      if (existingProduct) {
-        return NextResponse.json({ error: 'A product with this name already exists' }, { status: 400 });
+        if (existingProduct) {
+          return NextResponse.json({ error: 'A product with this name already exists' }, { status: 400 });
+        }
       }
 
-      updateObj.name = await createTranslationMap(body.name, tenantLangs, lang);
+      updateObj.name = (typeof body.name === 'object' && body.name !== null)
+        ? body.name
+        : await createTranslationMap(nameStr, tenantLangs, lang);
     }
     if (body.description !== undefined) {
-      updateObj.description = await createTranslationMap(body.description || '', tenantLangs, lang);
+      const descStr = extractTextName(body.description, lang);
+      updateObj.description = (typeof body.description === 'object' && body.description !== null)
+        ? body.description
+        : await createTranslationMap(descStr, tenantLangs, lang);
     }
     if (body.price !== undefined) {
-      updateObj.price = parseFloat(body.price);
+      updateObj.price = Math.max(0, parseFloat(body.price) || 0);
     }
     if (body.imageUrl !== undefined) {
-      updateObj.imageUrl = body.imageUrl;
+      const img = String(body.imageUrl || '').trim();
+      if (img && !isSafeImageUrl(img)) {
+        return NextResponse.json({ error: 'Invalid imageUrl' }, { status: 400 });
+      }
+      updateObj.imageUrl = img;
     }
     if (body.isAvailable !== undefined) {
-      updateObj.isAvailable = body.isAvailable;
+      updateObj.isAvailable = Boolean(body.isAvailable);
     }
     if (body.isFeatured !== undefined) {
       updateObj.isFeatured = !!body.isFeatured;
+    }
+    if (body.labels !== undefined || body.tags !== undefined) {
+      updateObj.labels = Array.isArray(body.labels) ? body.labels : (Array.isArray(body.tags) ? body.tags : []);
+    }
+    if (body.availability !== undefined) {
+      updateObj.availability = body.availability;
+    }
+    if (body.keep !== undefined) {
+      updateObj.keep = Boolean(body.keep);
     }
     if (body.variations !== undefined) {
       updateObj.variations = await processOptionsWithTranslations(body.variations);
@@ -346,10 +368,10 @@ export async function PUT(request) {
       updateObj.modifierGroups = body.modifierGroups;
     }
     if (body.order !== undefined) {
-      updateObj.order = parseInt(body.order);
+      updateObj.order = parseInt(body.order, 10) || 0;
     }
     if (body.discountedPrice !== undefined) {
-      updateObj.discountedPrice = parseFloat(body.discountedPrice) || 0;
+      updateObj.discountedPrice = body.discountedPrice === null || body.discountedPrice === '' ? 0 : Math.max(0, parseFloat(body.discountedPrice) || 0);
     }
 
     await db.collection('products').updateOne(
@@ -366,7 +388,7 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

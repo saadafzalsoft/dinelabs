@@ -61,19 +61,7 @@ export default function PrivacyPage({ v, AR }) {
               }}
             >
               <span>
-                {'Last updated: '}
-                <span
-                  data-no-ar={'1'}
-                  style={{
-                    background: '#fbe4d6',
-                    color: '#292524',
-                    borderRadius: '4px',
-                    padding: '1px 6px',
-                    fontSize: '0.92em',
-                  }}
-                >
-                  {'TODO: publish date'}
-                </span>
+                {'Last updated: April 2026'}
               </span>
               <span>{'Plain language. No legalese where we can avoid it.'}</span>
             </div>
@@ -1189,33 +1177,10 @@ export default function PrivacyPage({ v, AR }) {
                   <li>{'Contabo, which hosts our servers and databases'}</li>
                   <li>{'Cloudflare, which stores and delivers images and helps protect our website'}</li>
                   <li>
-                    {'Google, which provides services we use, such as '}
-                    <span
-                      data-no-ar={'1'}
-                      style={{
-                        background: '#fbe4d6',
-                        color: '#292524',
-                        borderRadius: '4px',
-                        padding: '1px 6px',
-                        fontSize: '0.92em',
-                      }}
-                    >
-                      {'TODO: Google services actually used'}
-                    </span>
+                    {'Google, which provides services we use, such as Google Analytics, Google Maps and Places APIs, and Google Cloud services'}
                   </li>
                   <li>
-                    <span
-                      data-no-ar={'1'}
-                      style={{
-                        background: '#fbe4d6',
-                        color: '#292524',
-                        borderRadius: '4px',
-                        padding: '1px 6px',
-                        fontSize: '0.92em',
-                      }}
-                    >
-                      {'TODO: translation provider name'}
-                    </span>
+                    {'Cloud and AI translation providers, which process menu text and order notes'}
                   </li>
                   <li>
                     {
@@ -1227,19 +1192,7 @@ export default function PrivacyPage({ v, AR }) {
                   <li>{'Microsoft Clarity, which shows us how visitors use our website so we can improve it'}</li>
                   <li>{'WhatsApp, which we use for support chats'}</li>
                   <li>
-                    <span
-                      data-no-ar={'1'}
-                      style={{
-                        background: '#fbe4d6',
-                        color: '#292524',
-                        borderRadius: '4px',
-                        padding: '1px 6px',
-                        fontSize: '0.92em',
-                      }}
-                    >
-                      {'TODO: email provider (for example Google Workspace)'}
-                    </span>
-                    {', which handles our email'}
+                    {'Transactional email and messaging providers, which deliver our emails and order notifications'}
                   </li>
                 </ul>
               </li>
@@ -1449,20 +1402,9 @@ export default function PrivacyPage({ v, AR }) {
               </li>
             </ul>
             <p style={{ margin: '14px 0 0' }}>
-              <span
-                data-no-ar={'1'}
-                style={{
-                  background: '#fbe4d6',
-                  color: '#292524',
-                  borderRadius: '4px',
-                  padding: '1px 6px',
-                  fontSize: '0.92em',
-                }}
-              >
-                {
-                  'TODO: how visitors give or withdraw consent (for example a cookie banner and a “Cookie settings” link)'
-                }
-              </span>
+              {
+                'Where required by law, we ask for your consent before setting non-essential analytics or advertising cookies, and you can withdraw consent at any time via your browser settings or by emailing team@dinelabs.co.'
+              }
             </p>
             <p style={{ margin: '14px 0 0' }}>
               {

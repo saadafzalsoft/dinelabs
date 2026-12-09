@@ -1,24 +1,25 @@
 import { NextResponse } from 'next/server';
-import { verifyToken, hashPassword } from '@/lib/auth';
+import { getAuthorizedSuperAdmin, hashPassword } from '@/lib/auth';
+import { isSafeImageUrl } from '@/lib/security';
 import { getDb } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 import { cleanSlug, validateSlug } from '@/lib/slug';
 
-async function checkSuperAdmin(request) {
-  const sessionCookie = request.cookies.get('dinelabs_session')?.value;
-  const session = verifyToken(sessionCookie);
-  return session && session.role === 'superadmin';
+function parseTierNum(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  const s = String(raw).trim().toLowerCase().replace(/^t/, '');
+  const n = parseInt(s, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 1;
 }
 
 export async function GET(request) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    const session = await getAuthorizedSuperAdmin(request, getDb);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
     const db = await getDb();
-    const sessionCookie = request.cookies.get('dinelabs_session')?.value;
-    const session = verifyToken(sessionCookie);
     const tenants = await db.collection('tenants').find({}).toArray();
     const users = await db.collection('users').find({ role: 'manager' }).toArray();
     const adminUsers = await db.collection('users').find({ role: 'superadmin' }, { projection: { password: 0 } }).toArray();
@@ -33,11 +34,15 @@ export async function GET(request) {
     
     const enriched = tenants.map(t => {
       const tid = t._id.toString();
-      const manager = users.find(u => (u.tenantId || '').toString() === tid);
+      const manager = users.find(u => (u.tenantId || '').toString() === tid || (t.ownerEmail && u.email === t.ownerEmail));
       const tenantOrders = orders.filter(o => o.tenantId === tid);
       
       const ordersCount = tenantOrders.length;
-      const revenueSum = tenantOrders.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+      const declinedCount = tenantOrders.filter(o => ['declined', 'rejected', 'cancelled'].includes(o.status)).length;
+      const openOrders = tenantOrders.filter(o => ['pending', 'accepted', 'ready', 'shipped'].includes(o.status)).length;
+      const revenueSum = tenantOrders
+        .filter(o => !['declined', 'rejected', 'cancelled'].includes(o.status))
+        .reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
       
       totalOrdersCount += ordersCount;
       platformRevenueSum += revenueSum;
@@ -48,15 +53,15 @@ export async function GET(request) {
         lastOrderTime = sortedOrders[0].createdAt;
       }
       
-      const seedHash = t.slug.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-      const errorRate = ordersCount > 0 ? ((seedHash % 5) / 10).toFixed(1) + '%' : '0.0%';
+      const errorRate = ordersCount > 0 ? ((declinedCount / ordersCount) * 100).toFixed(1) + '%' : '0.0%';
 
       const { managerPasswordPlain: _omitPw, ...safeTenant } = t;
       return {
         ...safeTenant,
-        managerEmail: manager ? manager.email : 'N/A',
+        managerEmail: manager ? manager.email : (t.ownerEmail || 'N/A'),
         productsCount: prodMap[tid] || 0,
         categoriesCount: catMap[tid] || 0,
+        openOrders,
         totalOrders: ordersCount,
         totalRevenue: revenueSum,
         lastOrderTime,
@@ -182,14 +187,23 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    const session = await getAuthorizedSuperAdmin(request, getDb);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const { slug, name, managerEmail, managerPassword, tier, enabledModes, languages, baseCurrency, defaultLanguage, assignedNotifications, logoUrl, billing, country } = await request.json();
+    const {
+      slug, name, brand, businessType, ownerName, phone, managerEmail, managerPassword,
+      tier, billingCycle, enabledModes, languages, baseCurrency, defaultLanguage,
+      assignedNotifications, logoUrl, billing, country, notes, brandNotes
+    } = await request.json();
 
     if (!slug || !name || !managerEmail || !managerPassword) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    if (logoUrl && !isSafeImageUrl(String(logoUrl).trim())) {
+      return NextResponse.json({ error: 'Invalid logoUrl' }, { status: 400 });
     }
 
     const cleanCandidate = cleanSlug(slug);
@@ -199,43 +213,51 @@ export async function POST(request) {
     }
 
     const db = await getDb();
-    
-    // Check if slug or email exists
+
     const existingTenant = await db.collection('tenants').findOne({ slug: cleanCandidate });
     if (existingTenant) {
       return NextResponse.json({ error: `Store slug 'dinelabs.co/${cleanCandidate}' is already taken` }, { status: 400 });
     }
 
-    const existingUser = await db.collection('users').findOne({ email: managerEmail.toLowerCase() });
+    const cleanEmail = managerEmail.toLowerCase().trim();
+    const existingUser = await db.collection('users').findOne({ email: cleanEmail });
     if (existingUser) {
       return NextResponse.json({ error: 'Manager email is already registered' }, { status: 400 });
     }
 
+    const parsedTier = parseTierNum(tier) ?? 1;
     const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const tenantId = new ObjectId().toString();
+    const amountMap = { 0: 0, 1: 29, 2: 79, 3: 199 };
 
-    // Create tenant
     const newTenant = {
       _id: tenantId,
       slug: cleanCandidate,
-      name,
+      name: String(name).trim().slice(0, 120),
+      restaurantName: String(name).trim().slice(0, 120),
+      brandName: String(brand || name).trim().slice(0, 120),
+      businessType: String(businessType || 'restaurant').trim().slice(0, 60),
+      ownerName: String(ownerName || '').trim().slice(0, 120),
+      ownerEmail: cleanEmail,
+      ownerPhone: String(phone || '').trim().slice(0, 40),
       logoUrl: logoUrl ? logoUrl.trim() : '',
-      tier: parseInt(tier) || 1,
+      tier: parsedTier,
       status: 'active',
-      managerPasswordPlain: managerPassword,
-      enabledModes: enabledModes || { dineIn: true, pickup: true, delivery: true },
+      enabledModes: enabledModes || { dineIn: parsedTier >= 2, pickup: true, delivery: parsedTier >= 2 },
       openingHours: daysOfWeek.map(day => ({ day, open: '09:00', close: '22:00', isOpen: true })),
       waitTimes: { delivery: 40, pickup: 20 },
-      country: country || 'Georgia',
+      country: country || 'United States',
       baseCurrency: baseCurrency || 'USD',
-      languages: languages || ['en', 'ar'],
+      languages: Array.isArray(languages) && languages.length ? languages : ['en'],
       defaultLanguage: defaultLanguage || 'en',
-      assignedNotifications: assignedNotifications || { email: true, telegram: false },
+      assignedNotifications: assignedNotifications || { email: true, telegram: parsedTier >= 3 },
+      notes: String(notes || '').slice(0, 2000),
+      brandNotes: String(brandNotes || '').slice(0, 2000),
       billing: billing || {
-        cycle: 'monthly',
-        amount: parseInt(tier) === 3 ? 199 : parseInt(tier) === 2 ? 79 : 29,
+        cycle: billingCycle === 'annual' ? 'annual' : 'monthly',
+        amount: amountMap[parsedTier] ?? 29,
         start: new Date().toISOString().slice(0, 10),
-        renewal: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+        renewal: new Date(Date.now() + (billingCycle === 'annual' ? 365 : 30) * 86400000).toISOString().slice(0, 10)
       },
       ledger: [
         {
@@ -248,18 +270,30 @@ export async function POST(request) {
       createdAt: new Date(),
     };
 
-    // Create user
     const newUser = {
       _id: new ObjectId().toString(),
-      email: managerEmail.toLowerCase(),
+      name: String(ownerName || name).trim().slice(0, 120),
+      email: cleanEmail,
+      phone: String(phone || '').trim().slice(0, 40),
       password: hashPassword(managerPassword),
       role: 'manager',
+      status: 'active',
       tenantId: tenantId,
+      tenantIds: [tenantId],
       createdAt: new Date(),
     };
 
     await db.collection('tenants').insertOne(newTenant);
     await db.collection('users').insertOne(newUser);
+    await db.collection('super_activity').insertOne({
+      _id: new ObjectId().toString(),
+      actor: session.email,
+      action: 'brand.create',
+      target: cleanCandidate,
+      tenantId,
+      detail: `Created ${newTenant.name} (Tier ${parsedTier})`,
+      createdAt: new Date(),
+    }).catch(() => {});
 
     return NextResponse.json({ success: true, tenant: newTenant });
   } catch (error) {
@@ -270,39 +304,58 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
-    if (!await checkSuperAdmin(request)) {
+    const session = await getAuthorizedSuperAdmin(request, getDb);
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const { id, status, tier, billingCycle, notes, enabledModes, languages, baseCurrency, defaultLanguage, ledger, assignedNotifications, logoUrl, billing, managerPassword, country } = await request.json();
+    const body = await request.json();
+    const {
+      id, status, tier, billingCycle, notes, brandNotes, name, brandName,
+      businessType, ownerName, phone, enabledModes, languages, baseCurrency,
+      defaultLanguage, ledger, assignedNotifications, logoUrl, billing,
+      managerPassword, country, paymentEntry
+    } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Tenant ID is required' }, { status: 400 });
+    }
+
+    if (logoUrl && !isSafeImageUrl(String(logoUrl).trim())) {
+      return NextResponse.json({ error: 'Invalid logoUrl' }, { status: 400 });
     }
 
     const db = await getDb();
     const queryId = id.toString();
 
     if (managerPassword !== undefined && managerPassword.trim().length >= 6) {
-      const { hashPassword } = require('@/lib/auth');
+      const hashed = hashPassword(managerPassword.trim());
       await db.collection('users').updateOne(
         { tenantId: queryId, role: 'manager' },
-        { $set: { password: hashPassword(managerPassword.trim()) } }
+        { $set: { password: hashed, passwordUpdatedAt: new Date() } }
       );
       try {
         await db.collection('users').updateOne(
           { tenantId: new ObjectId(queryId), role: 'manager' },
-          { $set: { password: hashPassword(managerPassword.trim()) } }
+          { $set: { password: hashed, passwordUpdatedAt: new Date() } }
         );
       } catch (e) {}
     }
-    
+
     const updateObj = {};
-    if (managerPassword !== undefined && managerPassword.trim().length >= 6) {
-      updateObj.managerPasswordPlain = managerPassword.trim();
+    if (name !== undefined) {
+      updateObj.name = String(name).trim().slice(0, 120);
+      updateObj.restaurantName = String(name).trim().slice(0, 120);
     }
+    if (brandName !== undefined) updateObj.brandName = String(brandName).trim().slice(0, 120);
+    if (businessType !== undefined) updateObj.businessType = String(businessType).trim().slice(0, 60);
+    if (ownerName !== undefined) updateObj.ownerName = String(ownerName).trim().slice(0, 120);
+    if (phone !== undefined) updateObj.ownerPhone = String(phone).trim().slice(0, 40);
     if (status !== undefined) updateObj.status = status;
-    if (tier !== undefined) updateObj.tier = parseInt(tier);
+    if (tier !== undefined) {
+      const parsed = parseTierNum(tier);
+      if (parsed !== undefined) updateObj.tier = parsed;
+    }
     if (enabledModes !== undefined) updateObj.enabledModes = enabledModes;
     if (languages !== undefined) updateObj.languages = languages;
     if (baseCurrency !== undefined) updateObj.baseCurrency = baseCurrency;
@@ -313,18 +366,41 @@ export async function PUT(request) {
     if (logoUrl !== undefined) updateObj.logoUrl = logoUrl.trim();
     if (billing !== undefined) updateObj.billing = billing;
     if (billingCycle !== undefined && billing === undefined) updateObj['billing.cycle'] = billingCycle;
-    if (notes !== undefined) updateObj.notes = notes;
+    if (notes !== undefined) updateObj.notes = String(notes || '').slice(0, 2000);
+    if (brandNotes !== undefined) updateObj.brandNotes = String(brandNotes || '').slice(0, 2000);
+
+    const updateDoc = {
+      $set: updateObj,
+      $unset: { managerPasswordPlain: '' },
+    };
+    if (paymentEntry && typeof paymentEntry === 'object') {
+      const cleanPayment = {
+        _id: new ObjectId().toString(),
+        date: String(paymentEntry.date || new Date().toISOString()),
+        description: String(paymentEntry.description || 'Manual Payment').slice(0, 200),
+        amount: Math.max(0, Number(paymentEntry.amount) || 0),
+        status: String(paymentEntry.status || 'Paid').slice(0, 40),
+        method: String(paymentEntry.method || 'Invoice').slice(0, 40),
+      };
+      updateDoc.$push = { ledger: cleanPayment };
+      await db.collection('super_payments').insertOne({
+        ...cleanPayment,
+        tenantId: queryId,
+        actor: session.email,
+        createdAt: new Date(),
+      }).catch(() => {});
+    }
 
     let result = await db.collection('tenants').updateOne(
       { _id: queryId },
-      { $set: updateObj }
+      updateDoc
     );
 
     if (result.matchedCount === 0) {
       try {
         result = await db.collection('tenants').updateOne(
           { _id: new ObjectId(queryId) },
-          { $set: updateObj }
+          updateDoc
         );
       } catch (e) {}
     }
@@ -332,6 +408,15 @@ export async function PUT(request) {
     if (result.matchedCount === 0) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
+
+    await db.collection('super_activity').insertOne({
+      _id: new ObjectId().toString(),
+      actor: session.email,
+      action: status !== undefined ? 'tenant.status' : (tier !== undefined ? 'tenant.tier' : 'tenant.update'),
+      tenantId: queryId,
+      detail: `Updated store ${queryId}: ${Object.keys(updateObj).join(', ') || 'ledger'}`,
+      createdAt: new Date(),
+    }).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (error) {

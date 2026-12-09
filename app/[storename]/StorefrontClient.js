@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { WORLD_LANGUAGES } from '../../lib/constants';
-import { checkIfStoreOpen } from '../../lib/timezone';
-import { getThemeCss, resolveTenantTheme } from '../../lib/theme';
+import { checkIfStoreOpen, getStoreLocalTime } from '../../lib/timezone';
+import { getThemeCss, resolveTenantTheme, sanitizeHref } from '../../lib/theme';
 import {
   Menu,
   X,
@@ -40,8 +40,9 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      document.documentElement.dir = 'ltr';
-      document.body.dir = 'ltr';
+      const dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.dir = dir;
+      document.body.dir = dir;
     }
   }, [lang]);
 
@@ -60,7 +61,6 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
   const [modalRemovals, setModalRemovals] = useState([]);
   const [modalQty, setModalQty] = useState(1);
   const [modalNotes, setModalNotes] = useState('');
-  const [modalPrice, setModalPrice] = useState(0);
 
   // Set dynamic favicon based on store logo
   useEffect(() => {
@@ -86,52 +86,61 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
 
   // Load cart and details from localStorage on mount
   useEffect(() => {
-    const savedLang = localStorage.getItem(`dinelabs_lang_${tenant.slug}`);
-    if (savedLang) {
-      setLang(savedLang);
-    }
-    const savedCart = localStorage.getItem(`dinelabs_cart_${tenant.slug}`);
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error('Error loading cart', e);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const savedLang = localStorage.getItem(`dinelabs_lang_${tenant.slug}`);
+      if (savedLang) {
+        setLang(savedLang);
       }
-    }
+      const savedCart = localStorage.getItem(`dinelabs_cart_${tenant.slug}`);
+      if (savedCart) {
+        try {
+          setCart(JSON.parse(savedCart));
+        } catch (e) {
+          console.error('Error loading cart', e);
+        }
+      }
 
-    // Table registration
-    let currentTable = '';
-    if (tableParam) {
-      try {
-        currentTable = decodeURIComponent(tableParam);
-      } catch (e) {
-        currentTable = tableParam;
-      }
-      setTableNo(currentTable);
-      localStorage.setItem(`dinelabs_table_${tenant.slug}`, currentTable);
-    } else {
-      const savedTable = localStorage.getItem(`dinelabs_table_${tenant.slug}`);
-      if (savedTable) {
-        currentTable = savedTable;
-        setTableNo(savedTable);
+      // Table registration
+      let currentTable = '';
+      if (tableParam) {
+        try {
+          currentTable = decodeURIComponent(tableParam);
+        } catch (e) {
+          currentTable = tableParam;
+        }
+        setTableNo(currentTable);
+        localStorage.setItem(`dinelabs_table_${tenant.slug}`, currentTable);
       } else {
-        setTableNo('');
+        const savedTable = localStorage.getItem(`dinelabs_table_${tenant.slug}`);
+        if (savedTable) {
+          currentTable = savedTable;
+          setTableNo(savedTable);
+        } else {
+          setTableNo('');
+        }
       }
-    }
 
-    // Set mode from local storage or pick default
-    const savedMode = localStorage.getItem(`dinelabs_mode_${tenant.slug}`);
-    if (currentTable) {
-      setMode(savedMode && ['dine-in', 'pickup', 'delivery'].includes(savedMode) ? savedMode : 'dine-in');
-    } else {
-      // If no QR code scanned, dine-in is disabled! Pick pickup or delivery.
-      if (savedMode && savedMode !== 'dine-in') {
+      // Set mode from local storage or pick enabled default
+      const savedMode = localStorage.getItem(`dinelabs_mode_${tenant.slug}`);
+      const modes = tenant.enabledModes || { dineIn: true, pickup: true, delivery: true };
+      const isModeEnabled = (m) => (m === 'dine-in' ? !!modes.dineIn : m === 'pickup' ? !!modes.pickup : m === 'delivery' ? !!modes.delivery : false);
+      if (currentTable && modes.dineIn) {
+        setMode(savedMode && isModeEnabled(savedMode) ? savedMode : 'dine-in');
+      } else if (savedMode && savedMode !== 'dine-in' && isModeEnabled(savedMode)) {
         setMode(savedMode);
-      } else {
-        if (tenant.enabledModes.pickup) setMode('pickup');
-        else if (tenant.enabledModes.delivery) setMode('delivery');
+      } else if (modes.pickup) {
+        setMode('pickup');
+      } else if (modes.delivery) {
+        setMode('delivery');
+      } else if (modes.dineIn && currentTable) {
+        setMode('dine-in');
+      } else if (modes.dineIn) {
+        setMode('dine-in');
       }
-    }
+    });
+    return () => { active = false; };
   }, [tableParam, tenant.slug, tenant.enabledModes]);
 
   // Persist cart to localStorage
@@ -427,7 +436,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
       removalLabel: "Zutaten entfernen",
       chooseMandatory: "Pflichtfeld",
       addedToCart: "In den Warenkorb gelegt!",
-      tableNoPlaceholder: "Tischnummer автоматически gescannt",
+      tableNoPlaceholder: "Tischnummer automatisch gescannt",
       free: "Kostenlos",
       noFooter: "Keine Fußzeile",
       followShare: "Folgen & teilen",
@@ -543,8 +552,9 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
     }
   });
 
-  // Check if store is open in store's local timezone
-  const isClosed = !checkIfStoreOpen(tenant.openingHours, tenant.country);
+  // Check if store is paused or closed in store's local timezone
+  const isPaused = Boolean(tenant.pausedUntil && new Date(tenant.pausedUntil) > new Date());
+  const isClosed = isPaused || !checkIfStoreOpen(tenant.openingHours, tenant.country, tenant.timezone, tenant.specialDates);
 
   // Filter products based on search query
   const filteredProducts = initialProducts.filter(product => {
@@ -573,11 +583,12 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
     setModalQty(1);
 
     // Initialise Modifiers
-    const sizeMod = initialModifierGroups.find(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'variations' && product.modifierGroups?.includes(m._id));
+    const optKey = (o) => (typeof o?.name === 'string' ? o.name : (o?.name?.en || Object.values(o?.name || {})[0] || ''));
+    const sizeMod = initialModifierGroups.find(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'variations' || m.type === 'single') && product.modifierGroups?.includes(m._id));
     if (product.variations && product.variations.length > 0) {
-      setModalSize(product.variations[0].name?.en || product.variations[0].name); // Default to first product-level size
-    } else if (sizeMod && sizeMod.options.length > 0) {
-      setModalSize(sizeMod.options[0].name.en); // Default to first global size
+      setModalSize(optKey(product.variations[0])); // Default to first product-level size
+    } else if (sizeMod && sizeMod.options?.length > 0) {
+      setModalSize(optKey(sizeMod.options[0])); // Default to first global size
     } else {
       setModalSize('');
     }
@@ -588,23 +599,24 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
   };
 
   // Real-time customizer item price calculation
-  useEffect(() => {
-    if (!selectedProduct) return;
+  const modalPrice = useMemo(() => {
+    if (!selectedProduct) return 0;
 
     let price = (selectedProduct.discountedPrice && selectedProduct.discountedPrice > 0) ? selectedProduct.discountedPrice : selectedProduct.price;
 
+    const optKey = (o) => (typeof o?.name === 'string' ? o.name : (o?.name?.en || Object.values(o?.name || {})[0] || ''));
     // Size impact
     if (selectedProduct.variations && selectedProduct.variations.length > 0) {
-      const selectedOption = selectedProduct.variations.find(o => (o.name?.en || o.name) === modalSize);
+      const selectedOption = selectedProduct.variations.find(o => optKey(o) === modalSize);
       if (selectedOption) {
         price = selectedOption.price; // OVERRIDES the base price!
       }
     } else {
-      const sizeMod = initialModifierGroups.find(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'variations' && selectedProduct.modifierGroups?.includes(m._id));
+      const sizeMod = initialModifierGroups.find(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'variations' || m.type === 'single') && selectedProduct.modifierGroups?.includes(m._id));
       if (sizeMod && modalSize) {
-        const selectedOption = sizeMod.options.find(o => o.name.en === modalSize);
+        const selectedOption = sizeMod.options?.find(o => optKey(o) === modalSize);
         if (selectedOption) {
-          price += selectedOption.price;
+          price += Number(selectedOption.price) || 0;
         }
       }
     }
@@ -612,25 +624,26 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
     // Addons impact (Product-Level)
     if (selectedProduct.addons) {
       modalAddons.forEach(addonName => {
-        const option = selectedProduct.addons.find(o => (o.name?.en || o.name) === addonName);
+        const option = selectedProduct.addons.find(o => optKey(o) === addonName);
         if (option) {
-          price += option.price;
+          price += Number(option.price) || 0;
         }
       });
     }
 
     // Addons impact (Global Modifier Groups)
-    const addonsMod = initialModifierGroups.find(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'addons' && selectedProduct.modifierGroups?.includes(m._id));
-    if (addonsMod) {
-      modalAddons.forEach(addonName => {
-        const option = addonsMod.options.find(o => o.name.en === addonName);
-        if (option) {
-          price += option.price;
-        }
+    initialModifierGroups
+      .filter(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'addons' || m.type === 'multiple') && selectedProduct.modifierGroups?.includes(m._id))
+      .forEach(addonsMod => {
+        modalAddons.forEach(addonName => {
+          const option = addonsMod.options?.find(o => optKey(o) === addonName);
+          if (option) {
+            price += Number(option.price) || 0;
+          }
+        });
       });
-    }
 
-    setModalPrice(price * modalQty);
+    return price * modalQty;
   }, [selectedProduct, modalSize, modalAddons, modalQty, initialModifierGroups, tenant._id]);
 
   // Adding item to cart
@@ -638,7 +651,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
     if (!selectedProduct) return;
 
     // Validate size selection if sizes modifier group or variations are present
-    const sizeMod = initialModifierGroups.find(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'variations' && selectedProduct.modifierGroups?.includes(m._id));
+    const sizeMod = initialModifierGroups.find(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'variations' || m.type === 'single') && selectedProduct.modifierGroups?.includes(m._id));
     const hasVariations = (selectedProduct.variations && selectedProduct.variations.length > 0) || sizeMod;
     if (hasVariations && !modalSize) {
       alert(dict[lang].chooseMandatory);
@@ -664,7 +677,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
       if (pa && typeof pa.name === 'object') {
         return pa.name;
       }
-      for (const group of initialModifierGroups.filter(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'addons' && selectedProduct.modifierGroups?.includes(m._id))) {
+      for (const group of initialModifierGroups.filter(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'addons' || m.type === 'multiple') && selectedProduct.modifierGroups?.includes(m._id))) {
         const opt = group.options?.find(o => (typeof o.name === 'object' ? (o.name.en || Object.values(o.name)[0]) === addonName : o.name === addonName));
         if (opt && typeof opt.name === 'object') {
           return opt.name;
@@ -732,7 +745,10 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
 
   // Calculations
   const subtotal = cart.reduce((acc, item) => acc + item.totalPrice, 0);
-  const deliveryFee = mode === 'delivery' ? (tenant.deliveryFee || 0) : 0.00;
+  const customMinFee = (tenant.deliveryMode === 'custom' && Array.isArray(tenant.deliveryZones) && tenant.deliveryZones.length > 0)
+    ? Math.min(...tenant.deliveryZones.map(z => Number(z.fee) || 0))
+    : (tenant.deliveryFee || 0);
+  const deliveryFee = mode === 'delivery' ? customMinFee : 0.00;
   const total = subtotal + deliveryFee;
 
   return (
@@ -1261,7 +1277,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                     <ShoppingBag style={{ width: '14px', height: '14px' }} />
                     <span>{dict[lang].pickup}</span>
                   </div>
-                  <div className="toggle-desc">{dict[lang].pickupDesc}</div>
+                  <div className="toggle-desc">{tenant.waitTimes?.pickup ? `${tenant.waitTimes.pickup} min` : dict[lang].pickupDesc}</div>
                 </div>
               )}
               {tenant.enabledModes.delivery && (
@@ -1273,7 +1289,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                     <Bike style={{ width: '14px', height: '14px' }} />
                     <span>{dict[lang].delivery}</span>
                   </div>
-                  <div className="toggle-desc">{dict[lang].deliveryDesc}</div>
+                  <div className="toggle-desc">{tenant.waitTimes?.delivery ? `${tenant.waitTimes.delivery} min` : dict[lang].deliveryDesc}</div>
                 </div>
               )}
             </div>
@@ -1455,28 +1471,31 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                 ) : (
                   /* Modifier Group 1: Sizes variations (Mandatory!) */
                   initialModifierGroups
-                    .filter(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'variations' && selectedProduct.modifierGroups?.includes(m._id))
+                    .filter(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'variations' || m.type === 'single') && selectedProduct.modifierGroups?.includes(m._id))
                     .map(group => (
                       <div key={group._id} className="modal-modifier-section">
                         <h4 className="modal-section-title">{t(group.name)} ({dict[lang].chooseMandatory})</h4>
                         <div className="modal-options-list">
-                          {group.options.map((option, idx) => (
-                            <label key={idx} className="option-row">
-                              <div className="option-row-left">
-                                <input
-                                  type="radio"
-                                  name="pizza-size"
-                                  value={option.name.en}
-                                  checked={modalSize === option.name.en}
-                                  onChange={() => setModalSize(option.name.en)}
-                                />
-                                <span>{t(option.name)}</span>
-                              </div>
-                              {option.price > 0 && (
-                                <span className="option-row-price">+{formatPrice(option.price)}</span>
-                              )}
-                            </label>
-                          ))}
+                          {(group.options || []).map((option, idx) => {
+                            const optKey = typeof option.name === 'string' ? option.name : (option.name?.en || Object.values(option.name || {})[0] || '');
+                            return (
+                              <label key={idx} className="option-row">
+                                <div className="option-row-left">
+                                  <input
+                                    type="radio"
+                                    name="pizza-size"
+                                    value={optKey}
+                                    checked={modalSize === optKey}
+                                    onChange={() => setModalSize(optKey)}
+                                  />
+                                  <span>{t(option.name)}</span>
+                                </div>
+                                {option.price > 0 && (
+                                  <span className="option-row-price">+{formatPrice(option.price)}</span>
+                                )}
+                              </label>
+                            );
+                          })}
                         </div>
                       </div>
                     ))
@@ -1516,13 +1535,14 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
 
                 {/* Modifier Group 2: Global Addons checkboxes (Optional) */}
                 {initialModifierGroups
-                  .filter(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'addons' && selectedProduct.modifierGroups?.includes(m._id))
+                  .filter(m => m.tenantId?.toString() === tenant._id?.toString() && (m.type === 'addons' || m.type === 'multiple') && selectedProduct.modifierGroups?.includes(m._id))
                   .map(group => (
                     <div key={group._id} className="modal-modifier-section">
                       <h4 className="modal-section-title">{t(group.name)}</h4>
                       <div className="modal-options-list">
-                        {group.options.map((option, idx) => {
-                          const isChecked = modalAddons.includes(option.name.en);
+                        {(group.options || []).map((option, idx) => {
+                          const optKey = typeof option.name === 'string' ? option.name : (option.name?.en || Object.values(option.name || {})[0] || '');
+                          const isChecked = modalAddons.includes(optKey);
                           return (
                             <label key={idx} className="option-row">
                               <div className="option-row-left">
@@ -1531,9 +1551,9 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                                   checked={isChecked}
                                   onChange={(e) => {
                                     if (e.target.checked) {
-                                      setModalAddons([...modalAddons, option.name.en]);
+                                      setModalAddons([...modalAddons, optKey]);
                                     } else {
-                                      setModalAddons(modalAddons.filter(a => a !== option.name.en));
+                                      setModalAddons(modalAddons.filter(a => a !== optKey));
                                     }
                                   }}
                                 />
@@ -1584,13 +1604,14 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
 
                 {/* Modifier Group 3: Global Ingredient removals checkboxes (Optional, Zero cost) */}
                 {initialModifierGroups
-                  .filter(m => m.tenantId.toString() === tenant._id.toString() && m.type === 'removals' && selectedProduct.modifierGroups?.includes(m._id))
+                  .filter(m => m.tenantId?.toString() === tenant._id?.toString() && m.type === 'removals' && selectedProduct.modifierGroups?.includes(m._id))
                   .map(group => (
                     <div key={group._id} className="modal-modifier-section">
                       <h4 className="modal-section-title">{t(group.name)}</h4>
                       <div className="modal-options-list">
-                        {group.options.map((option, idx) => {
-                          const isRemoved = modalRemovals.includes(option.name.en);
+                        {(group.options || []).map((option, idx) => {
+                          const optKey = typeof option.name === 'string' ? option.name : (option.name?.en || Object.values(option.name || {})[0] || '');
+                          const isRemoved = modalRemovals.includes(optKey);
                           return (
                             <label
                               key={idx}
@@ -1602,9 +1623,9 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                                   checked={isRemoved}
                                   onChange={(e) => {
                                     if (e.target.checked) {
-                                      setModalRemovals([...modalRemovals, option.name.en]);
+                                      setModalRemovals([...modalRemovals, optKey]);
                                     } else {
-                                      setModalRemovals(modalRemovals.filter(r => r !== option.name.en));
+                                      setModalRemovals(modalRemovals.filter(r => r !== optKey));
                                     }
                                   }}
                                 />
@@ -1781,6 +1802,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
             </h4>
             <div style={{ display: 'flex', gap: '12px' }}>
               {/* WhatsApp */}
+              {(tenant.whatsappNumber || tenant.notifications?.whatsappNumber) && (
               <a
                 href={`https://wa.me/${(tenant.whatsappNumber || (tenant.notifications && tenant.notifications.whatsappNumber) || '').replace(/\D/g, '')}`}
                 target="_blank"
@@ -1800,10 +1822,11 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
               >
                 <i className="fa-brands fa-whatsapp"></i>
               </a>
+              )}
               {/* Instagram */}
-              {tenant.instagram && (
+              {tenant.instagram && sanitizeHref(tenant.instagram.startsWith('http') ? tenant.instagram : `https://instagram.com/${tenant.instagram}`) && (
                 <a
-                  href={tenant.instagram.startsWith('http') ? tenant.instagram : `https://instagram.com/${tenant.instagram}`}
+                  href={sanitizeHref(tenant.instagram.startsWith('http') ? tenant.instagram : `https://instagram.com/${tenant.instagram}`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -1823,9 +1846,9 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
                 </a>
               )}
               {/* TikTok */}
-              {tenant.tiktok && (
+              {tenant.tiktok && sanitizeHref(tenant.tiktok.startsWith('http') ? tenant.tiktok : `https://tiktok.com/@${tenant.tiktok}`) && (
                 <a
-                  href={tenant.tiktok.startsWith('http') ? tenant.tiktok : `https://tiktok.com/@${tenant.tiktok}`}
+                  href={sanitizeHref(tenant.tiktok.startsWith('http') ? tenant.tiktok : `https://tiktok.com/@${tenant.tiktok}`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -1919,8 +1942,7 @@ export default function StorefrontClient({ tenant, initialProducts, initialCateg
             }}>
               {(() => {
                 const daysOrder = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-                const currentDayIndex = new Date().getDay();
-                const currentDayName = daysOrder[currentDayIndex];
+                const currentDayName = getStoreLocalTime(tenant.country, tenant.timezone).day;
 
                 return daysOrder.map(day => {
                   const hours = tenant.openingHours?.find(h => h.day === day) || { isOpen: false, open: '', close: '' };

@@ -21,7 +21,7 @@ export function proxy(request) {
     pathname === '/manager-v2/Dinelabs%20Manager.dc.html' ||
     pathname === '/manager-v2/Dinelabs Manager.dc.html'
   ) {
-    return NextResponse.redirect(new URL('/manager' + search, request.url));
+    return applySecurityHeaders(NextResponse.redirect(new URL('/manager' + search, request.url)));
   }
   if (
     pathname === '/super-v2' ||
@@ -30,7 +30,7 @@ export function proxy(request) {
     pathname === '/super-v2/Dinelabs%20Super%20v3.dc.html' ||
     pathname === '/super-v2/Dinelabs Super v3.dc.html'
   ) {
-    return NextResponse.redirect(new URL('/super' + search, request.url));
+    return applySecurityHeaders(NextResponse.redirect(new URL('/super' + search, request.url)));
   }
 
   // Serve Manager and Super internally via rewrite so the browser keeps clean /manager and /super URLs

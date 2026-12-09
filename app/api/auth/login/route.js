@@ -21,7 +21,7 @@ export async function POST(request) {
       );
     }
 
-    const { email, password, portal } = await request.json();
+    const { email, password, portal = 'manager' } = await request.json();
 
     if (!email || !password) {
       return NextResponse.json(

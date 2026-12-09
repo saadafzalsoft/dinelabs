@@ -239,11 +239,10 @@ const STEPS = [
   ["Share your link", "Send your storefront to customers.", "Share", "share"],
   ["Get the mobile app", "Get an alert on your phone for every new order.", "Get the app", "app"],
 ];
-const DONE = { established: [1,1,1,1,1,1,1,1], few: [1,1,1,1,1,1,0,0], none: [0,0,1,0,0,0,0,0] };
 const SEV = { red: ["#FFE6DE", "#C2300B"], amber: ["#FFF0C2", "#7A5300"], grey: ["#F4F4F3", "#14110F"] };
 class Component extends DCLogic {
-  state = { period: "week", test: false, shared: false, menuTab: "top", liveStats: null, liveOrders: null, liveProducts: null };
-  componentDidMount() {
+  state = { period: "week", test: false, shared: false, gotApp: false, menuTab: "top", liveStats: null, liveOrders: null, liveProducts: null };
+  loadHomeData() {
     Promise.all([
       fetch('/api/manager/stats').then(r => r.ok ? r.json() : null).catch(() => null),
       fetch('/api/orders').then(r => r.ok ? r.json() : null).catch(() => null),
@@ -256,26 +255,76 @@ class Component extends DCLogic {
       });
     });
   }
+  componentDidMount() {
+    this.loadHomeData();
+  }
   renderVals() {
     const st = this.state, mob = !!this.props.mobile;
-    const ds = ["few", "none"].includes(this.props.dataState) ? this.props.dataState : "established";
-    const est = ds === "established", few = ds === "few", none = ds === "none";
+    const tnt = window.__dlTenant || {};
     const ls = st.liveStats?.stats?.[st.period];
+    const totalAllOrders = Array.isArray(st.liveOrders) ? st.liveOrders.length : (ls?.orders || 0);
+    const ds = totalAllOrders === 0 ? "none" : (totalAllOrders < 5 ? "few" : "established");
+    const est = ds === "established", few = ds === "few", none = ds === "none";
+    const splitObj = st.liveStats?.split || { delivery: 0, pickup: 0, dinein: 0 };
+    const custObj = st.liveStats?.cust || { total: 0, returning: 0 };
     const p = ls ? {
       ...P[st.period],
       sales: ls.sales ?? 0,
       orders: ls.orders ?? 0,
       avg: ls.avg ?? 0,
+      prep: ls.prep ?? (tnt.prepMinutes || 15),
       views: ls.views ?? 0,
+      d: ls.ch ? [ls.ch.sales || 0, ls.ch.orders || 0, ls.ch.avg || 0, ls.ch.prep || 0, ls.ch.views || 0] : [0, 0, 0, 0, 0],
       pts: Array.isArray(ls.bars) && ls.bars.length > 1 ? ls.bars : P[st.period].pts,
       x: Array.isArray(ls.labels) && ls.labels.length > 1 ? ls.labels : P[st.period].x,
+      split: [splitObj.delivery || 0, splitObj.pickup || 0, splitObj.dinein || 0],
+      cust: [custObj.total || 0, custObj.returning || 0],
       top: Array.isArray(ls.top) ? ls.top : [],
-    } : P[st.period];
+    } : { ...P[st.period], sales: 0, orders: 0, avg: 0, prep: tnt.prepMinutes || 15, views: 0, d: [0,0,0,0,0], split: [0,0,0], cust: [0,0], top: [] };
     const go = (s) => () => this.props.go && this.props.go(s);
     const toast = (m) => this.props.toast && this.props.toast(m);
-    const share = () => { this.setState({ shared: true }); this.props.openShare && this.props.openShare(); };
-    const testOrder = () => { this.setState({ test: true }); toast("Test order #1001 sent to your Orders board"); };
-    const nOrders = est ? p.orders : few ? FEW.orders : 0;
+    const share = () => {
+      this.setState({ shared: true });
+      fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ onboardingDone: true }) }).catch(() => {});
+      this.props.openShare && this.props.openShare();
+    };
+    const testOrder = async () => {
+      const slug = tnt.slug;
+      const firstProd = Array.isArray(st.liveProducts) ? st.liveProducts.find(x => x.isAvailable !== false) : null;
+      if (!slug || !firstProd) {
+        toast("Add at least 1 available product first to place a test order");
+        go("products")();
+        return;
+      }
+      const mode = tnt.enabledModes?.pickup ? "pickup" : (tnt.enabledModes?.delivery ? "delivery" : (tnt.enabledModes?.dineIn ? "dine-in" : ""));
+      if (!mode) { toast("Enable at least one ordering mode first"); return; }
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantSlug: slug,
+            type: mode,
+            customer: {
+              name: (tnt.ownerName || 'Test Customer').trim(),
+              phone: tnt.ownerPhone || tnt.whatsappNumber || '00000000',
+              ...(mode === 'delivery' ? { address: tnt.address || 'Test address' } : {}),
+              ...(mode === 'dine-in' ? { tableNo: 'T1' } : {}),
+            },
+            items: [{ productId: firstProd._id, name: firstProd.name, quantity: 1 }],
+            notes: '[Test order]',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) { toast(data.error || "Could not place test order"); return; }
+        this.setState({ test: true });
+        this.loadHomeData();
+        toast(`Test order #${data.order?.orderNo || ''} sent to your Orders board`);
+      } catch (e) {
+        toast("Network error placing test order");
+      }
+    };
+    const nOrders = p.orders;
 
     const top = Math.max(...p.pts) * 1.15 || 1;
     const stepV = Math.pow(10, Math.floor(Math.log10(top / 4))), nice = [1, 2, 2.5, 5, 10].map(m => m * stepV).find(s => s * 4 >= top);
@@ -291,21 +340,30 @@ class Component extends DCLogic {
     let d = `M${xy[0][0]},${xy[0][1]}`;
     for (let i = 1; i < xy.length; i++) { const [ax, ay] = xy[i - 1], [bx, by] = xy[i], mx = (ax + bx) / 2; d += ` C${mx},${ay} ${mx},${by} ${bx},${by}`; }
 
-    const done = DONE[ds].map((x, i) => !!x || (i === 5 && st.test) || (i === 6 && st.shared) || (i === 7 && st.gotApp));
+    const done = [
+      Boolean(tnt.logoUrl),
+      Array.isArray(st.liveProducts) && st.liveProducts.length > 0,
+      Boolean(tnt.address || (tnt.lat && tnt.lng)),
+      Array.isArray(tnt.openingHours) && tnt.openingHours.some(h => h && h.isOpen),
+      Boolean(tnt.enabledModes?.pickup || tnt.enabledModes?.delivery || tnt.enabledModes?.dineIn),
+      Boolean(st.test || (st.liveOrders || []).length > 0),
+      Boolean(st.shared || tnt.onboardingDone),
+      Boolean(st.gotApp || (Array.isArray(tnt.pushTokens) && tnt.pushTokens.length > 0)),
+    ];
     const nDone = done.filter(Boolean).length;
     const [a, b] = p.split;
-    const channels = [["Delivery", "#FF4A1C", a], ["Pickup", "#FFC52E", b], ["Dine-in", "#1F7A4D", 100 - a - b]].map(([label, color, pc]) => ({ label, color, pc: pc + "%", sub: `${Math.round((p.orders * pc) / 100)} orders · ${pc}%`, money: compactMoney((p.sales * pc) / 100) }));
+    const channels = [["Delivery", "#FF4A1C", a], ["Pickup", "#FFC52E", b], ["Dine-in", "#1F7A4D", Math.max(0, 100 - a - b)]].map(([label, color, pc]) => ({ label, color, pc: pc + "%", sub: `${Math.round((p.orders * pc) / 100)} orders · ${pc}%`, money: compactMoney((p.sales * pc) / 100) }));
     const paused = this.props.paused;
     const prog = (k) => ({ prog: true, progW: Math.min(100, (k / NEED) * 100) + "%", progLabel: `${k} of ${NEED} orders` });
 
-    const KD = [["Total sales", "banknote", "history", compactMoney(est ? p.sales : few ? FEW.sales : 0), "Your first sale shows here"], ["Orders", "receipt-text", "history", String(nOrders), "Waiting for your first order"],
-      ["Average order", "tag", "analysis", est ? compactMoney(p.avg) : few ? compactMoney(FEW.avg) : "—", "Shows after your first order"], ["Average prep time", "timer", "orders", est ? p.prep + " min" : few ? FEW.prep + " min" : "—", "Shows after your first order"],
-      ["Menu views", "eye", "analysis", (est ? p.views : few ? FEW.views : 0).toLocaleString("en-US"), "Share your link to get views"]];
+    const KD = [["Total sales", "banknote", "history", compactMoney(p.sales), "Your first sale shows here"], ["Orders", "receipt-text", "history", String(nOrders), "Waiting for your first order"],
+      ["Average order", "tag", "analysis", nOrders > 0 ? compactMoney(p.avg) : "—", "Shows after your first order"], ["Average prep time", "timer", "orders", nOrders > 0 ? p.prep + " min" : "—", "Shows after your first order"],
+      ["Menu views", "eye", "analysis", (p.views || 0).toLocaleString("en-US"), "Share your link to get views"]];
     const kpis = KD.map(([label, icon, to, value, emptyNote], i) => {
-      const dv = p.d[i], good = i === 3 ? dv < 0 : dv > 0;
+      const dv = p.d[i] || 0, good = i === 3 ? dv < 0 : dv > 0;
       return { label, icon, value, go: go(to), color: none && value !== "—" && (value === "0" || value === "$0.00") ? "#5A5A57" : "#14110F",
         hasDelta: est, dIcon: dv >= 0 ? "trending-up" : "trending-down", dInk: good ? "#1F7A4D" : "#C2300B",
-        delta: i === 3 ? `${dv > 0 ? "+" : "−"}${Math.abs(dv)} min` : `${dv > 0 ? "+" : "−"}${Math.abs(dv)}%`, vs: p.vs,
+        delta: i === 3 ? `${dv >= 0 ? "+" : "−"}${Math.abs(dv)} min` : `${dv >= 0 ? "+" : "−"}${Math.abs(dv)}%`, vs: p.vs,
         note: est ? "" : few ? "Too early to compare" : emptyNote };
     });
 
@@ -339,14 +397,15 @@ class Component extends DCLogic {
     const menuRows = !menuReady ? [] : isTop ? mtop.map(([name, n, photo], i) => ({ rank: i + 1, name, n, unit: "sold", sub: "", photo }))
       : mview.map(([name, n, photo, c], i) => ({ rank: i + 1, name, n, unit: "views", sub: c ? c + "% ordered it" : "", photo }));
     const [cTot, cRet] = p.cust;
-    const storeName = window.__dlTenant?.name || window.__dlTenant?.restaurantName || "your store";
-    const ownerFirst = window.__dlTenant?.ownerEmail ? window.__dlTenant.ownerEmail.split("@")[0] : (storeName || "Manager");
+    const storeName = tnt.name || tnt.restaurantName || "your store";
+    const ownerFirst = (tnt.ownerName || "").trim().split(" ")[0] || (tnt.ownerEmail ? tnt.ownerEmail.split("@")[0] : (storeName || "Manager"));
+    const openedSince = tnt.createdAt ? new Date(tnt.createdAt).toLocaleDateString(this.props.lang === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric" }) : "recently";
 
     return {
       ui: null, mobile: mob, lay12: mob ? "minmax(0,1fr)" : "minmax(0,1fr) minmax(0,2fr)", lay21: mob ? "minmax(0,1fr)" : "minmax(0,2fr) minmax(0,1fr)", kpiFs: mob ? 22 : 28, kpiPad: mob ? "14px" : "16px 20px",
       greeting: (new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening") + ", " + ownerFirst,
       subline: est ? `Here's how ${storeName} is doing ${p.word}.` : few ? "Your first few orders are in. Numbers get more useful as more come through." : "Welcome to Dinelabs. Let's get your first order in.",
-      showPeriods: est, showSince: !est, sinceLabel: few ? "Since you opened · Nov 12" : "Opened today",
+      showPeriods: est, showSince: !est, sinceLabel: few ? `Since you opened · ${openedSince}` : "Opened recently",
       periodLabel: est ? p.label : "Since you opened",
       periods: Object.entries(P).map(([k]) => { const on = k === st.period; return { label: k === "week" ? "Week" : k === "month" ? "Month" : "Today", pick: () => this.setState({ period: k, hi: null }), bg: on ? "#fff" : "transparent", weight: on ? 600 : 500, shadow: on ? "0 1px 3px rgba(0,0,0,.08)" : "none" }; }),
       trial: !!this.props.trial, trialLeft: this.props.trial ? this.props.trial.left : "", trialEnds: this.props.trial ? this.props.trial.ends : "", goPlan: go("plan"),
@@ -354,19 +413,21 @@ class Component extends DCLogic {
       steps: STEPS.map(([title, sub, cta, to], i) => ({ title, sub, cta: done[i] ? "" : cta, dotBg: done[i] ? "#FF4A1C" : "#fff", dotBorder: done[i] ? "0" : "1.5px solid #DADAD7", checkOp: done[i] ? 1 : 0,
         titleColor: done[i] ? "#5A5A57" : "#14110F", deco: done[i] ? "line-through" : "none", act: to === "test" ? testOrder : to === "share" ? share : to === "app" ? () => { this.setState({ gotApp: true }); this.props.openApp && this.props.openApp(); } : go(to) })),
       ...(() => {
-        const oh = Array.isArray(window.__dlTenant?.openingHours) ? window.__dlTenant.openingHours : [];
+        const oh = Array.isArray(tnt.openingHours) ? tnt.openingHours : [];
         const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-        const todayName = dayNames[new Date().getDay()];
+        const nowD = new Date();
+        const todayName = dayNames[nowD.getDay()];
         const th = oh.find(h => h.day === todayName);
         const is24 = th && (th.is24Hours || th.mode === '24h' || ((th.open === '00:00' || th.open === '00:01') && (th.close === '23:59' || th.close === '24:00' || th.close === '00:00')));
         const fmt12 = (hhmm) => { const [h, m] = String(hhmm || "00:00").split(":").map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
         const hoursSub = !th ? "Open today" : !th.isOpen ? "Closed today" : is24 ? "Today · Open 24 hours" : `Today ${fmt12(th.open || "09:00")} – ${fmt12(th.close || "22:00")}`;
-        const openNow = !paused && (!th || (th.isOpen && (is24 || true)));
+        const curHHMM = String(nowD.getHours()).padStart(2, "0") + ":" + String(nowD.getMinutes()).padStart(2, "0");
+        const inHours = !th || (th.isOpen && (is24 || (th.open <= th.close ? (curHHMM >= th.open && curHHMM <= th.close) : (curHHMM >= th.open || curHHMM <= th.close))));
         return {
-          stTitle: paused ? "Paused" : (th && !th.isOpen ? "Closed" : "Open"),
+          stTitle: paused ? "Paused" : (!inHours ? "Closed" : "Open"),
           stSub: paused ? `New orders paused · ${paused}` : hoursSub,
-          stDot: paused ? "#FFC52E" : (th && !th.isOpen ? "#9A9A96" : "#1F7A4D"),
-          stHalo: paused ? "#FFF0C2" : (th && !th.isOpen ? "#F4F4F3" : "#D5EEDD"),
+          stDot: paused ? "#FFC52E" : (!inHours ? "#9A9A96" : "#1F7A4D"),
+          stHalo: paused ? "#FFF0C2" : (!inHours ? "#F4F4F3" : "#D5EEDD"),
         };
       })(),
       stBtn: paused ? "Resume orders" : "Pause orders", stBtnIcon: paused ? "play" : "pause", openPause: () => this.props.openPause && this.props.openPause(),
@@ -375,7 +436,7 @@ class Component extends DCLogic {
       kpiCols: mob ? "repeat(2,minmax(0,1fr))" : "repeat(auto-fit,minmax(min(170px,100%),1fr))", kpiGap: mob ? "12px" : "16px",
       kpis: kpis.map((k, i) => ({ ...k, span: mob && kpis.length % 2 && i === kpis.length - 1 ? "1 / -1" : "auto" })),
       goHours: go("hours"), goOrders: go("orders"), goHistory: go("history"), goAnalysis: go("analysis"), goCustomers: go("customers"), share, testOrder,
-      salesCaption: est ? p.label + " · " + compactMoney(p.sales) : few ? compactMoney(FEW.sales) + " so far" : "",
+      salesCaption: p.orders > 0 ? p.label + " · " + compactMoney(p.sales) : "",
       chartReady: p.orders > 0,
       chartE: p.orders > 0 ? null : { icon: "chart-line", title: "Your first sale will show up here", sub: "Once orders come in, you'll see how sales move day by day.", cta: "Share your storefront", act: share },
       linePath: d, areaPath: d + ` L100,100 L0,100 Z`,
@@ -395,15 +456,16 @@ class Component extends DCLogic {
       },
       donutLeave: () => st.ch && this.setState({ ch: null }),
       ...(() => {
-        const active = (Array.isArray(st.liveOrders) ? st.liveOrders : []).filter(o => !['completed','cancelled','delivered'].includes((o.status || '').toLowerCase())).slice(0, 5);
+        const active = (Array.isArray(st.liveOrders) ? st.liveOrders : []).filter(o => !['completed','declined','rejected','cancelled','delivered'].includes((o.status || '').toLowerCase())).slice(0, 5);
         const live = active.map(o => {
-          const ot = (o.orderType || 'pickup').toLowerCase();
-          const isDel = ot === 'delivery', isDine = ot === 'dine-in';
+          const ot = (o.type || o.orderType || 'pickup').toLowerCase();
+          const isDel = ot === 'delivery', isDine = ot === 'dine-in' || ot === 'dinein';
+          const cName = o.customer?.name || o.customerName || 'Guest';
           return {
-            id: o.orderNumber || String(o._id || '').slice(-4),
-            status: o.status || 'New',
+            id: o.orderNo || o.orderNumber || String(o._id || '').slice(-4),
+            status: o.status || 'Pending',
             dot: (o.status || '').toLowerCase() === 'pending' ? '#FF4A1C' : '#14110F',
-            sub: `${o.customerName || 'Guest'} · ${(o.items || []).length} items · ${o.orderType || 'Pickup'}`,
+            sub: `${cName} · ${(o.items || []).length} items · ${o.type || o.orderType || 'Pickup'}`,
             total: money(o.total || 0),
             ago: o.createdAt ? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : 'now',
             icon: isDel ? 'bike' : isDine ? 'utensils' : 'shopping-bag',

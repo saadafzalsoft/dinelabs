@@ -46,12 +46,16 @@ function AddonsPageContent() {
   const [savingGroup, setSavingGroup] = useState(false);
 
   useEffect(() => {
-    setModifierGroups(contextModifierGroups);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setModifierGroups(contextModifierGroups);
+    });
+    return () => { active = false; };
   }, [contextModifierGroups]);
 
   useEffect(() => {
-    refreshModifierGroups();
-  }, []);
+    Promise.resolve().then(() => refreshModifierGroups());
+  }, [refreshModifierGroups]);
 
   const fetchModifierGroups = () => {
     refreshModifierGroups();

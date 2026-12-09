@@ -1,38 +1,34 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getAuthorizedTenantId } from '@/lib/auth';
 import { createTranslationMap } from '@/lib/translate';
 import { ObjectId } from 'mongodb';
 
-async function getAuthorizedTenantId(request) {
-  const session = getSessionFromRequest(request);
-
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masqueradeData = getMasqueradeFromRequest(request);
-    return masqueradeData ? masqueradeData.tenantId : null;
-  }
-
-  if (session.tenantId) {
-    return session.tenantId;
-  }
-
-  try {
-    const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
-    if (user && user.tenantId) {
-      return user.tenantId;
+async function translateOptions(options, tenantLangs, lang) {
+  const translatedOptions = [];
+  for (const opt of options) {
+    const rawName = typeof opt === 'string' ? opt : opt?.name;
+    let optNameMap;
+    if (typeof rawName === 'object' && rawName !== null && (rawName[lang] || rawName.en || rawName.ar)) {
+      optNameMap = rawName;
+    } else {
+      optNameMap = await createTranslationMap(String(rawName || '').trim(), tenantLangs, lang);
     }
-  } catch (e) {
-    console.error('Dynamic tenant lookup failed, falling back:', e);
+    const avail = opt?.isAvailable !== undefined ? Boolean(opt.isAvailable) : (opt?.available !== undefined ? Boolean(opt.available) : true);
+    translatedOptions.push({
+      id: String(opt?.id || opt?._id || new ObjectId().toString()),
+      name: optNameMap,
+      price: Math.max(0, parseFloat(opt?.price) || 0),
+      isAvailable: avail,
+      available: avail,
+    });
   }
-
-  return session.tenantId;
+  return translatedOptions;
 }
 
 export async function GET(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -55,15 +51,15 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, type, options, lang = 'en' } = await request.json();
+    const { name, type = 'multiple', options, required, minSelections, maxSelections, description, lang = 'en' } = await request.json();
 
-    if (!name || !type || !options || !Array.isArray(options)) {
-      return NextResponse.json({ error: 'Name, type, and options are required' }, { status: 400 });
+    if (!name || !options || !Array.isArray(options)) {
+      return NextResponse.json({ error: 'Name and options are required' }, { status: 400 });
     }
 
     const db = await getDb();
@@ -76,21 +72,20 @@ export async function POST(request) {
     }
     const tenantLangs = tenant?.languages || ['en', 'ar'];
 
-    // Auto-translate name and option names
-    const nameMap = await createTranslationMap(name, tenantLangs, lang);
-    const translatedOptions = [];
-    for (const opt of options) {
-      const optNameMap = await createTranslationMap(opt.name, tenantLangs, lang);
-      translatedOptions.push({
-        name: optNameMap,
-        price: parseFloat(opt.price) || 0.00
-      });
-    }
+    const nameMap = (typeof name === 'object' && name !== null)
+      ? name
+      : await createTranslationMap(String(name).trim(), tenantLangs, lang);
+    const translatedOptions = await translateOptions(options, tenantLangs, lang);
+
     const newGroup = {
       _id: new ObjectId().toString(),
       tenantId: tenantId.toString(),
       name: nameMap,
-      type,
+      type: type || 'multiple',
+      required: Boolean(required),
+      minSelections: Math.max(0, parseInt(minSelections, 10) || 0),
+      maxSelections: Math.max(0, parseInt(maxSelections, 10) || 0),
+      description: String(description || '').trim().slice(0, 200),
       options: translatedOptions,
       createdAt: new Date()
     };
@@ -105,13 +100,13 @@ export async function POST(request) {
 
 export async function PUT(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
-    const { id, name, type, options, lang = 'en' } = body;
+    const { id, name, type, options, required, minSelections, maxSelections, description, lang = 'en' } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
@@ -138,28 +133,17 @@ export async function PUT(request) {
 
     const updateObj = {};
     if (name !== undefined) {
-      updateObj.name = await createTranslationMap(name, tenantLangs, lang);
+      updateObj.name = (typeof name === 'object' && name !== null)
+        ? name
+        : await createTranslationMap(String(name).trim(), tenantLangs, lang);
     }
-    if (type !== undefined) {
-      updateObj.type = type;
-    }
+    if (type !== undefined) updateObj.type = type;
+    if (required !== undefined) updateObj.required = Boolean(required);
+    if (minSelections !== undefined) updateObj.minSelections = Math.max(0, parseInt(minSelections, 10) || 0);
+    if (maxSelections !== undefined) updateObj.maxSelections = Math.max(0, parseInt(maxSelections, 10) || 0);
+    if (description !== undefined) updateObj.description = String(description || '').trim().slice(0, 200);
     if (options !== undefined && Array.isArray(options)) {
-      const translatedOptions = [];
-      for (const opt of options) {
-        // Option name might be a map or a plain string
-        let optNameMap;
-        if (typeof opt.name === 'object' && opt.name !== null && (opt.name[lang] || opt.name.en || opt.name.ar)) {
-          // Keep existing translation map or just use it
-          optNameMap = opt.name;
-        } else {
-          optNameMap = await createTranslationMap(opt.name, tenantLangs, lang);
-        }
-        translatedOptions.push({
-          name: optNameMap,
-          price: parseFloat(opt.price) || 0.00
-        });
-      }
-      updateObj.options = translatedOptions;
+      updateObj.options = await translateOptions(options, tenantLangs, lang);
     }
 
     await db.collection('modifierGroups').updateOne(
@@ -176,12 +160,13 @@ export async function PUT(request) {
 
 export async function DELETE(request) {
   try {
-    const tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const id = body.id || new URL(request.url).searchParams.get('id');
 
     if (!id) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });

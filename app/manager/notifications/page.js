@@ -29,13 +29,17 @@ function NotificationsPageContent() {
   const [telegramChatId, setTelegramChatId] = useState('');
 
   useEffect(() => {
-    if (tenantSettings) {
+    if (!tenantSettings) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       setSettings(tenantSettings);
       setEmailEnabled(tenantSettings.notifications?.emailEnabled || false);
       setEmailRecipient(tenantSettings.notifications?.emailRecipient || '');
       setTelegramEnabled(tenantSettings.notifications?.telegramEnabled || false);
       setTelegramChatId(tenantSettings.notifications?.telegramChatId || '');
-    }
+    });
+    return () => { active = false; };
   }, [tenantSettings]);
 
   const triggerToast = (msg) => {

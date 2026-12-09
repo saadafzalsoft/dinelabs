@@ -39,7 +39,11 @@ function CategoriesPageContent() {
   const [draggedId, setDraggedId] = useState(null);
 
   useEffect(() => {
-    setCategories(contextCategories);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setCategories(contextCategories);
+    });
+    return () => { active = false; };
   }, [contextCategories]);
 
   const handleDragStart = (e, id) => {

@@ -187,30 +187,21 @@
           </div>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid #EAEAE8"><button onClick="{{ closeGrp }}" style="height:44px;padding:0 20px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Cancel</button><button onClick="{{ grp.save }}" style="height:44px;padding:0 24px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Save group</button></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:16px 20px;border-top:1px solid #EAEAE8"><sc-if value="{{ grp.canDel }}"><button onClick="{{ grp.del }}" style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #F5B5A3;background:#fff;color:#C2300B;font-size:14px;font-weight:600;cursor:pointer;margin-inline-end:auto">Delete</button></sc-if><button onClick="{{ closeGrp }}" style="height:44px;padding:0 20px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Cancel</button><button onClick="{{ grp.save }}" style="height:44px;padding:0 24px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Save group</button></div>
     </div>
   </div>
 </sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-const C0 = [
-  { name: "Popular", ar: "الأكثر طلباً", count: 2, feat: true, hidden: false },
-  { name: "Pizzas", ar: "بيتزا", count: 7, feat: false, hidden: false },
-  { name: "Crêpes", ar: "كريب", count: 2, feat: false, hidden: false },
-  { name: "Drinks", ar: "مشروبات", count: 2, feat: false, hidden: false },
-  { name: "Late night", ar: "سهرة", count: 0, feat: false, hidden: true },
-];
-const G0 = [
-  { name: "Choose your size", ar: "اختر الحجم", type: 0, req: true, used: 6, opts: [["Small", "صغير", "0"], ["Medium", "وسط", "2"], ["Large", "كبير", "4"]] },
-  { name: "Extras", ar: "إضافات", type: 1, req: false, used: 9, opts: [["Extra cheese", "جبنة إضافية", "2"], ["Mushrooms", "فطر", "1.5"], ["Pepperoni", "بيبروني", "2"], ["Jalapeños", "هالابينو", "1"]] },
-  { name: "Remove", ar: "بدون", type: 2, req: false, used: 6, opts: [["No onion", "بدون بصل", "0"], ["No garlic", "بدون ثوم", "0"], ["No olives", "بدون زيتون", "0"]] },
-];
-const PRODS = ["Pepperoni Party","Philly Steak","Tomato & Cheese","BBQ Chicken","Four Cheese Melt","Margherita","Veggie Supreme","Chicken Ranch","Nutella Crêpe","Strawberry Dream Crêpe","Coca-Cola","Water"];
-const USED = { 0: [0,1,2,3,4,5], 1: [0,1,2,3,4,5,6,7,8], 2: [0,1,2,3,6,7] };
 const LCOL = { red: ["Red", "#FDE8E4", "#B42318"], green: ["Green", "#E2F3E9", "#1F7A4D"], mustard: ["Yellow", "#FFF0C2", "#7A5300"], blue: ["Blue", "#E3EDFA", "#1D4E89"], orange: ["Orange", "#FFE6D6", "#A63A0A"], purple: ["Purple", "#EEE7FA", "#5B3A9E"], pink: ["Pink", "#FBE4EE", "#A3265E"], neutral: ["Neutral", "#F4F4F3", "#14110F"] };
 const LICONS = ["flame","leaf","sprout","star","sparkles","award","crown","chef-hat","thumbs-up","heart","beef","drumstick","fish","shell","egg","nut","wheat-off","milk-off","salad","clock","percent","snowflake"];
 const TYPES = ["Choose one", "Choose several", "Remove"];
 const RULES = ["Choose 1", "Choose up to 3", "Choose any"];
+const DEFAULT_LABELS = [
+  { id: "lbl-spicy", name: "Spicy", ar: "حار", color: "red", icon: "flame", n: 0 },
+  { id: "lbl-veg", name: "Vegetarian", ar: "نباتي", color: "green", icon: "leaf", n: 0 },
+  { id: "lbl-meat", name: "Meat", ar: "لحم", color: "orange", icon: "drumstick", n: 0 },
+];
 const fmt = (p) => +p ? ` · +${window.__dlCurrency || "€"}${(+p).toFixed(2)}` : "";
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
@@ -220,10 +211,12 @@ class Component extends DCLogic {
       fetch('/api/categories').then(r => r.ok ? r.json() : []),
       fetch('/api/products').then(r => r.ok ? r.json() : []),
       fetch('/api/modifier-groups').then(r => r.ok ? r.json() : []),
-    ]).then(([rawCats, rawProds, rawMods]) => {
+      fetch('/api/tenant/settings').then(r => r.ok ? r.json() : null),
+    ]).then(([rawCats, rawProds, rawMods, rawTenant]) => {
       const counts = new Map();
       const modCounts = new Map();
       const modProds = new Map();
+      const labelCounts = new Map();
       if (Array.isArray(rawProds)) {
         rawProds.forEach(p => {
           (p.categories || []).forEach(cid => counts.set(String(cid), (counts.get(String(cid)) || 0) + 1));
@@ -234,6 +227,10 @@ class Component extends DCLogic {
             modCounts.set(k, (modCounts.get(k) || 0) + 1);
             if (!modProds.has(k)) modProds.set(k, []);
             modProds.get(k).push(pName);
+          });
+          (p.labels || p.tags || []).forEach(lb => {
+            const k = String(lb || '').toLowerCase();
+            if (k) labelCounts.set(k, (labelCounts.get(k) || 0) + 1);
           });
         });
       }
@@ -257,7 +254,7 @@ class Component extends DCLogic {
               id: gid,
               name: typeof g.name === 'object' ? (g.name.en || g.name.de || Object.values(g.name)[0] || 'Group') : (g.name || 'Group'),
               ar: typeof g.name === 'object' ? (g.name.ar || '') : '',
-              type: g.type === 'multiple' ? 1 : 0,
+              type: g.type === 'multiple' ? 1 : (g.type === 'remove' ? 2 : 0),
               req: Boolean(g.required || (Number(g.minSelections) || 0) > 0),
               min: Number(g.minSelections) || 0,
               max: Number(g.maxSelections) || 1,
@@ -273,13 +270,32 @@ class Component extends DCLogic {
           })
         });
       }
+      const savedLabels = Array.isArray(rawTenant?.menuLabels) && rawTenant.menuLabels.length > 0 ? rawTenant.menuLabels : DEFAULT_LABELS;
+      this.setState({
+        custom: savedLabels.map(l => ({
+          id: l.id || String(Date.now() + Math.random()),
+          name: l.name || 'Label',
+          ar: l.ar || '',
+          color: LCOL[l.color] ? l.color : 'neutral',
+          icon: l.icon || 'tag',
+          n: labelCounts.get(String(l.name || '').toLowerCase()) || 0,
+        }))
+      });
     }).catch(() => {});
   }
   t(m) { this.props.toast && this.props.toast(m); }
+  persistLabels(list) {
+    const clean = list.filter(l => !l.isNew).map(l => ({ id: l.id, name: l.name, ar: l.ar || '', color: l.color || 'neutral', icon: l.icon || 'tag' }));
+    fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ menuLabels: clean }) }).catch(() => {});
+  }
   openLabel(l) { this.setState(s => ({ custom: s.custom.filter(x => !x.isNew), lEdit: l.id, lDraft: { name: l.name, ar: l.ar, color: l.color, icon: l.icon }, lQuery: "" })); }
   saveLabel() { const d = this.state.lDraft, name = d.name.trim(); if (!name) { this.t("Give the label a name"); return; }
     const isNew = this.state.custom.find(l => l.id === this.state.lEdit)?.isNew;
-    this.setState(s => ({ custom: s.custom.map(l => l.id === s.lEdit ? { ...l, ...d, name, ar: d.ar.trim(), isNew: false } : l), lEdit: null, lDraft: null }));
+    this.setState(s => {
+      const next = s.custom.map(l => l.id === s.lEdit ? { ...l, ...d, name, ar: d.ar.trim(), isNew: false } : l);
+      this.persistLabels(next);
+      return { custom: next, lEdit: null, lDraft: null };
+    });
     this.t(isNew ? `${name} added` : "Label saved"); }
   cancelLabel() { this.setState(s => ({ custom: s.custom.filter(l => !(l.id === s.lEdit && l.isNew)), lEdit: null, lDraft: null })); }
   nameRef = React.createRef();
@@ -311,8 +327,8 @@ class Component extends DCLogic {
       this.setState({ editing: null, draft: null });
     } }
   cancelCat() { const id = this.state.editing; this.setState(s => ({ cats: s.cats.filter(c => !(c.id === id && c.isNew)), editing: null, draft: null })); }
-  moveCat(id, dir) { this.setState(s => { const a = [...s.cats], i = a.findIndex(c => c.id === id), j = i + dir; if (j < 0 || j >= a.length) return { cmenu: null }; [a[i], a[j]] = [a[j], a[i]]; return { cats: a, cmenu: null }; }); }
-  dropCat(dragId, targetId, pos) { this.setState(s => { const a = s.cats.filter(c => c.id !== dragId), d = s.cats.find(c => c.id === dragId); let i = a.findIndex(c => c.id === targetId); if (pos === "after") i++; a.splice(i, 0, d); return { cats: a, dragging: null, armed: null, over: null, overPos: null }; }); }
+  moveCat(id, dir) { this.setState(s => { const a = [...s.cats], i = a.findIndex(c => c.id === id), j = i + dir; if (j < 0 || j >= a.length) return { cmenu: null }; [a[i], a[j]] = [a[j], a[i]]; fetch('/api/categories', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reorderedIds: a.map(c => c.id) }) }).catch(() => {}); return { cats: a, cmenu: null }; }); }
+  dropCat(dragId, targetId, pos) { this.setState(s => { const a = s.cats.filter(c => c.id !== dragId), d = s.cats.find(c => c.id === dragId); let i = a.findIndex(c => c.id === targetId); if (pos === "after") i++; a.splice(i, 0, d); fetch('/api/categories', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reorderedIds: a.map(c => c.id) }) }).catch(() => {}); return { cats: a, dragging: null, armed: null, over: null, overPos: null }; }); }
   renderVals() {
     const st = this.state, scr = this.props.screen || "categories";
     const setG = (patch) => this.setState(s => ({ grp: { ...s.grp, ...patch } }));
@@ -342,8 +358,17 @@ class Component extends DCLogic {
         drop: (e) => { e.preventDefault(); if (st.dragging == null || st.dragging === c.id) return; this.dropCat(st.dragging, c.id, st.overPos || "before"); },
         dropLine: st.over === c.id ? (st.overPos === "before" ? "inset 0 2px 0 #14110F" : "inset 0 -2px 0 #14110F") : "none",
         swBg: c.feat ? "#14110F" : "#DADAD7", swJ: c.feat ? "flex-end" : "flex-start", hideIcon: c.hidden ? "eye-off" : "eye", hideLabel: c.hidden ? "Show" : "Hide",
-        toggleFeat: () => this.setState(s => ({ cats: s.cats.map((x, j) => j === i ? { ...x, feat: !x.feat } : x) })),
-        toggleHide: () => { this.setState(s => ({ cats: s.cats.map((x, j) => j === i ? { ...x, hidden: !x.hidden } : x) })); this.t(c.hidden ? `${c.name} is visible` : `${c.name} is hidden from your storefront`); } })),
+        toggleFeat: () => {
+          const nextFeat = !c.feat;
+          this.setState(s => ({ cats: s.cats.map((x, j) => j === i ? { ...x, feat: nextFeat } : x) }));
+          fetch('/api/categories', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, isFeatured: nextFeat }) }).catch(() => {});
+        },
+        toggleHide: () => {
+          const nextHidden = !c.hidden;
+          this.setState(s => ({ cats: s.cats.map((x, j) => j === i ? { ...x, hidden: nextHidden } : x) }));
+          fetch('/api/categories', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, isVisible: !nextHidden, hidden: nextHidden }) }).catch(() => {});
+          this.t(c.hidden ? `${c.name} is visible` : `${c.name} is hidden from your storefront`);
+        } })),
       featuredName: (st.cats.find(c => c.feat) || { name: "No featured category" }).name,
       chips: st.cats.filter(c => !c.hidden).slice(0, 4).map((c, i) => ({ name: c.name, bg: i === 0 ? "#14110F" : "#F4F4F3", color: i === 0 ? "#fff" : "#14110F" })),
       addCategory: () => { if (st.editing != null) this.cancelCat(); const id = Date.now(); this.setState(s => ({ cats: [...s.cats.filter(c => !c.isNew), { id, name: "", ar: "", count: 0, feat: false, hidden: false, isNew: true }], editing: id, draft: { name: "", ar: "" } })); },
@@ -365,7 +390,17 @@ class Component extends DCLogic {
         previewName: g.name || "Add-on group name", previewRule: RULES[g.type], shape: g.type === 0 ? "99px" : "5px",
         reqTag: g.req ? "Required" : "Optional", reqTagBg: g.req ? "#14110F" : "#F4F4F3", reqTagInk: g.req ? "#fff" : "#14110F",
         preview: g.opts.filter(o => o[0]).map(o => ({ en: o[0], p: +o[2] ? `+${window.__dlCurrency || "€"}${(+o[2]).toFixed(2)}` : "" })),
-        save: async () => { if (!(g.name || "").trim()) { this.t("Give the group a name"); return; } const clean = { ...g, name: g.name.trim(), ar: (g.ar || "").trim(), opts: g.opts.filter(o => (o[0] || "").trim()) }; if (!clean.opts.length) { this.t("Add at least one option"); return; } const payload = { id: clean.id, name: clean.ar ? { en: clean.name, ar: clean.ar } : clean.name, type: clean.type === 0 ? 'single' : 'multiple', required: !!clean.req, minSelections: clean.req ? Math.max(1, Number(clean.min) || 1) : 0, maxSelections: clean.type === 0 ? 1 : (Number(clean.max) || clean.opts.length || 1), options: clean.opts.map(o => ({ name: (o[1] || "").trim() ? { en: o[0].trim(), ar: o[1].trim() } : o[0].trim(), price: Number(o[2]) || 0, isAvailable: o[3] !== false })) }; try { const res = await fetch('/api/modifier-groups', { method: clean.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); const d = await res.json().catch(() => ({})); if (!res.ok) { this.t(d.error || "Could not save add-on group"); return; } const savedId = String(d._id || d.id || clean.id || Date.now()); const savedClean = { ...clean, id: savedId }; this.setState(s => ({ grp: null, groups: g.idx < 0 ? [...s.groups, savedClean] : s.groups.map((x, i) => i === g.idx ? savedClean : x) })); this.t(`${clean.name || "Group"} saved`); } catch (_) { this.t("Could not save add-on group"); } },
+        canDel: g.idx >= 0 && !!g.id,
+        del: async () => {
+          if (!g.id) return;
+          try {
+            const res = await fetch('/api/modifier-groups', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: g.id }) });
+            if (!res.ok) { this.t("Could not delete group"); return; }
+            this.setState(s => ({ grp: null, groups: s.groups.filter((_, idx) => idx !== g.idx) }));
+            this.t(`${g.name} deleted`);
+          } catch (_) { this.t("Could not delete group"); }
+        },
+        save: async () => { if (!(g.name || "").trim()) { this.t("Give the group a name"); return; } const clean = { ...g, name: g.name.trim(), ar: (g.ar || "").trim(), opts: g.opts.filter(o => (o[0] || "").trim()) }; if (!clean.opts.length) { this.t("Add at least one option"); return; } const payload = { id: clean.id, name: clean.ar ? { en: clean.name, ar: clean.ar } : clean.name, type: clean.type === 0 ? 'single' : (clean.type === 2 ? 'remove' : 'multiple'), required: !!clean.req, minSelections: clean.req ? Math.max(1, Number(clean.min) || 1) : 0, maxSelections: clean.type === 0 ? 1 : (Number(clean.max) || clean.opts.length || 1), options: clean.opts.map(o => ({ name: (o[1] || "").trim() ? { en: o[0].trim(), ar: o[1].trim() } : o[0].trim(), price: Number(o[2]) || 0, isAvailable: o[3] !== false })) }; try { const res = await fetch('/api/modifier-groups', { method: clean.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); const d = await res.json().catch(() => ({})); if (!res.ok) { this.t(d.error || "Could not save add-on group"); return; } const savedId = String(d.modifierGroup?._id || d._id || d.id || clean.id || Date.now()); const savedClean = { ...clean, id: savedId }; this.setState(s => ({ grp: null, groups: g.idx < 0 ? [...s.groups, savedClean] : s.groups.map((x, i) => i === g.idx ? savedClean : x) })); this.t(`${clean.name || "Group"} saved`); } catch (_) { this.t("Could not save add-on group"); } },
       } : null,
       closeGrp: () => this.setState({ grp: null }), stop: (e) => e.stopPropagation(),
       labels: st.custom.filter(l => !l.isNew).map((l, i) => ({ name: l.name, ar: l.ar || "Add Arabic name", arInk: l.ar ? "#5A5A57" : "#7A5300", icon: l.icon, bg: LCOL[l.color][1], ink: LCOL[l.color][2], borderTop: i ? "1px solid #EAEAE8" : "0",
@@ -382,7 +417,15 @@ class Component extends DCLogic {
       lSave: () => this.saveLabel(), lCancel: () => this.cancelLabel(),
       lSaveLabel: st.custom.find(l => l.id === st.lEdit)?.isNew ? "Add label" : "Save",
       lCanDelete: !!st.custom.find(l => l.id === st.lEdit && !l.isNew),
-      lDelete: () => { const l = st.custom.find(x => x.id === st.lEdit); this.setState(s => ({ custom: s.custom.filter(x => x.id !== s.lEdit), lEdit: null, lDraft: null })); this.t(`${l.name} deleted`); },
+      lDelete: () => {
+        const l = st.custom.find(x => x.id === st.lEdit);
+        this.setState(s => {
+          const next = s.custom.filter(x => x.id !== s.lEdit);
+          this.persistLabels(next);
+          return { custom: next, lEdit: null, lDraft: null };
+        });
+        this.t(`${l.name} deleted`);
+      },
       addLabel: () => { const id = Date.now(); this.setState(s => ({ custom: [...s.custom.filter(l => !l.isNew), { id, name: "", ar: "", color: "neutral", icon: "tag", n: 0, isNew: true }], lEdit: id, lDraft: { name: "", ar: "", color: "neutral", icon: "tag" }, lQuery: "" })); },
     };
   }

@@ -3803,7 +3803,7 @@ function ManagerLayoutContent({ children }) {
   const [navigating, setNavigating] = useState(false);
   
   useEffect(() => {
-    setNavigating(false);
+    Promise.resolve().then(() => setNavigating(false));
   }, [pathname, searchParams]);
 
   const [session, setSession] = useState(null);
@@ -3814,7 +3814,9 @@ function ManagerLayoutContent({ children }) {
   const [showNotificationBanner, setShowNotificationBanner] = useState(false);
   const prevPendingCountRef = React.useRef(0);
   const sessionRef = React.useRef(session);
-  sessionRef.current = session;
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   // Cache state variables for manager dashboard and subpages
   const [orders, setOrders] = useState([]);
@@ -3985,7 +3987,7 @@ function ManagerLayoutContent({ children }) {
 
   useEffect(() => {
     if (session) {
-      fetchCacheData();
+      Promise.resolve().then(() => fetchCacheData());
     }
   }, [session]);
 
@@ -4049,13 +4051,16 @@ function ManagerLayoutContent({ children }) {
 
   // Load language settings from localStorage
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active || typeof window === 'undefined') return;
       const slug = session?.isMasquerading ? session.masqueradeTenantSlug : session?.tenantSlug;
       const savedLang = slug ? (localStorage.getItem(`dinelabs_lang_${slug}`) || localStorage.getItem('dl_lang')) : localStorage.getItem('dl_lang');
       if (savedLang) {
         setLang(savedLang);
       }
-    }
+    });
+    return () => { active = false; };
   }, [session]);
 
   // Real-time EventSource Stream for instant order push (zero polling delay)
@@ -4100,14 +4105,19 @@ function ManagerLayoutContent({ children }) {
 
   // Handle tracking of pending orders count to show/hide the notification banner
   useEffect(() => {
-    if (pendingOrdersCount > 0) {
-      if (pendingOrdersCount > prevPendingCountRef.current) {
-        setShowNotificationBanner(true);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (pendingOrdersCount > 0) {
+        if (pendingOrdersCount > prevPendingCountRef.current) {
+          setShowNotificationBanner(true);
+        }
+      } else {
+        setShowNotificationBanner(false);
       }
-    } else {
-      setShowNotificationBanner(false);
-    }
-    prevPendingCountRef.current = pendingOrdersCount;
+      prevPendingCountRef.current = pendingOrdersCount;
+    });
+    return () => { active = false; };
   }, [pendingOrdersCount]);
 
   // Handle repeated audio ringing alert when there are active pending orders
@@ -4676,7 +4686,7 @@ function ManagerLayoutContent({ children }) {
                 <div className="support-icon-wrap">
                   <i className="fa-solid fa-life-ring" style={{ fontSize: '24px', color: '#ffffff' }}></i>
                 </div>
-                <h3 className="support-left-title">We're here to help</h3>
+                <h3 className="support-left-title">We&apos;re here to help</h3>
                 <p className="support-left-desc">
                   A real person on the Dinelabs team will read your message and get back to you.
                   No bots, no ticket-juggling — just a quick, human reply.

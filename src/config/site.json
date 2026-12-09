@@ -4,18 +4,18 @@
   "links": {
     "signup": "/manager/signup",
     "login": "/manager",
-    "store": "javascript:void(0)",
+    "store": "/bartartine",
     "privacy": "/privacy",
     "terms": "/terms",
     "instagram": "https://www.instagram.com/dinelabs.co/",
     "linkedin": "https://www.linkedin.com/company/dinelabs/",
-    "waitlist": "https://formsubmit.co/ajax/team@dinelabs.co",
-    "wa": "96171407202"
+    "waitlist": "/api/support",
+    "wa": "96176821669"
   },
   "organization": {
     "name": "Dinelabs",
     "email": "team@dinelabs.co",
-    "phone": "+96171407202",
+    "phone": "+96176821669",
     "city": "Beirut",
     "country": "LB",
     "streetAddress": "BDD, Bechara El Khoury",

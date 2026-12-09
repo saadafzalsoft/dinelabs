@@ -43,10 +43,14 @@ export default function SuperRestaurantsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (tiers && tiers.length > 0) {
+    if (!tiers || tiers.length === 0) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       if (!cTier) setCTier(tiers[0]._id);
       if (!cAmount) setCAmount(tiers[0].price);
-    }
+    });
+    return () => { active = false; };
   }, [tiers, cTier, cAmount]);
 
   // Password Generator

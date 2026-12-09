@@ -61,19 +61,7 @@ export default function TermsPage({ v, AR }) {
               }}
             >
               <span>
-                {'Last updated: '}
-                <span
-                  data-no-ar={'1'}
-                  style={{
-                    background: '#fbe4d6',
-                    color: '#292524',
-                    borderRadius: '4px',
-                    padding: '1px 6px',
-                    fontSize: '0.92em',
-                  }}
-                >
-                  {'TODO: publish date'}
-                </span>
+                {'Last updated: April 2026'}
               </span>
               <span>{'Plain language. No legalese where we can avoid it.'}</span>
             </div>
@@ -757,18 +745,6 @@ export default function TermsPage({ v, AR }) {
             >
               <li>
                 {'The Free plan has no time limit. Premium is billed monthly '}
-                <span
-                  data-no-ar={'1'}
-                  style={{
-                    background: '#fbe4d6',
-                    color: '#292524',
-                    borderRadius: '4px',
-                    padding: '1px 6px',
-                    fontSize: '0.92em',
-                  }}
-                >
-                  {'TODO: add “or yearly” only if a yearly plan exists'}
-                </span>
                 {' at the price shown on our Pricing page.'}
               </li>
               <li>{'We don’t take a commission on your orders.'}</li>
@@ -982,20 +958,7 @@ export default function TermsPage({ v, AR }) {
               {'12. Governing law'}
             </h2>
             <p style={{ margin: '14px 0 0' }}>
-              {'These terms are governed by the laws of Lebanon. Disputes go to the courts of '}
-              <span
-                data-no-ar={'1'}
-                style={{
-                  background: '#fbe4d6',
-                  color: '#292524',
-                  borderRadius: '4px',
-                  padding: '1px 6px',
-                  fontSize: '0.92em',
-                }}
-              >
-                {'TODO: city for legal disputes'}
-              </span>
-              {'.'}
+              {'These terms are governed by the laws of Lebanon. Disputes go to the courts of Beirut.'}
             </p>
             {'\n      '}
             <h2

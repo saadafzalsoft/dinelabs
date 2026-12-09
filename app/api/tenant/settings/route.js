@@ -1,33 +1,22 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyToken, getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
+import { getAuthorizedTenantId } from '@/lib/auth';
+import { isSafeHttpUrl, isSafeImageUrl } from '@/lib/security';
 import { ObjectId } from 'mongodb';
 import { cleanSlug, validateSlug } from '@/lib/slug';
 
-async function getAuthorizedTenantId(request) {
-  const session = getSessionFromRequest(request);
+function sanitizeOptionalHttpUrl(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  return isSafeHttpUrl(s) ? s : null;
+}
 
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masqueradeData = getMasqueradeFromRequest(request);
-    return masqueradeData ? masqueradeData.tenantId : null;
-  }
-
-  if (session.tenantId) {
-    return session.tenantId;
-  }
-
-  try {
-    const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
-    if (user && user.tenantId) {
-      return user.tenantId;
-    }
-  } catch (e) {
-    console.error('Dynamic tenant lookup failed, falling back:', e);
-  }
-
-  return session.tenantId;
+function sanitizeOptionalSocial(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (/^(javascript|data|vbscript):/i.test(s)) return null;
+  if (/^https?:\/\//i.test(s) && !isSafeHttpUrl(s)) return null;
+  return s.slice(0, 300);
 }
 
 export async function GET(request) {
@@ -41,7 +30,7 @@ export async function GET(request) {
     if (tenantSlug) {
       tenant = await db.collection('tenants').findOne({ slug: tenantSlug.toLowerCase() });
     } else {
-      const tenantId = await getAuthorizedTenantId(request);
+      const tenantId = await getAuthorizedTenantId(request, getDb);
       if (!tenantId) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
@@ -64,13 +53,17 @@ export async function GET(request) {
       delete tenant.notifications;
       delete tenant.assignedNotifications;
       delete tenant.ownerEmail;
+      delete tenant.ownerPhone;
+      delete tenant.email;
       delete tenant.heard;
       delete tenant.notes;
+      delete tenant.pin;
+      delete tenant.pushTokens;
     }
 
     // Lookup tenant's tier configuration to provide mode/channel capabilities
     let tier = null;
-    if (tenant.tier) {
+    if (tenant.tier !== undefined && tenant.tier !== null) {
       tier = await db.collection('tiers').findOne({
         $or: [
           { _id: tenant.tier.toString() },
@@ -116,13 +109,8 @@ export async function GET(request) {
 export async function PUT(request) {
   try {
     const body = await request.json();
-    let tenantId = await getAuthorizedTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     const db = await getDb();
-
-    if (!tenantId && body.pushToken && body.tenantSlug) {
-      const matchT = await db.collection('tenants').findOne({ slug: String(body.tenantSlug).toLowerCase() });
-      if (matchT) tenantId = matchT._id;
-    }
 
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -140,20 +128,10 @@ export async function PUT(request) {
     if (!tenant) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
-    delete tenant.managerPasswordPlain;
-    if (tenantSlug) {
-      delete tenant.billing;
-      delete tenant.ledger;
-      delete tenant.notifications;
-      delete tenant.assignedNotifications;
-      delete tenant.ownerEmail;
-      delete tenant.heard;
-      delete tenant.notes;
-    }
 
     // Lookup tier caps
     let tier = null;
-    if (tenant.tier) {
+    if (tenant.tier !== undefined && tenant.tier !== null) {
       tier = await db.collection('tiers').findOne({
         $or: [
           { _id: tenant.tier.toString() },
@@ -187,57 +165,122 @@ export async function PUT(request) {
         updateObj.slug = candidateSlug;
       }
     }
-    if (name !== undefined) updateObj.name = name;
-    if (logoUrl !== undefined) updateObj.logoUrl = logoUrl;
-    if (body.coverUrl !== undefined) updateObj.coverUrl = body.coverUrl;
-    if (body.theme !== undefined) updateObj.theme = body.theme;
-    if (body.businessType !== undefined) updateObj.businessType = body.businessType;
-    if (body.pin !== undefined) updateObj.pin = body.pin;
-    if (body.lat !== undefined) updateObj.lat = Number(body.lat);
-    if (body.lng !== undefined) updateObj.lng = Number(body.lng);
+    if (name !== undefined) {
+      const cleanName = String(name).trim().slice(0, 120);
+      if (cleanName) {
+        updateObj.name = cleanName;
+        if (body.restaurantName === undefined) updateObj.restaurantName = cleanName;
+      }
+    }
+    if (body.restaurantName !== undefined) {
+      const cleanRest = String(body.restaurantName).trim().slice(0, 120);
+      if (cleanRest) updateObj.restaurantName = cleanRest;
+    }
+    if (body.brandName !== undefined) updateObj.brandName = String(body.brandName || '').trim().slice(0, 120);
+    if (body.ownerName !== undefined) updateObj.ownerName = String(body.ownerName || '').trim().slice(0, 120);
+    if (body.phone !== undefined) updateObj.phone = String(body.phone || '').trim().slice(0, 40);
+    if (body.email !== undefined) updateObj.email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+    if (logoUrl !== undefined) {
+      const sLogo = String(logoUrl || '').trim();
+      if (sLogo && !isSafeImageUrl(sLogo)) {
+        return NextResponse.json({ error: 'Invalid logoUrl' }, { status: 400 });
+      }
+      updateObj.logoUrl = sLogo;
+    }
+    if (body.coverUrl !== undefined) {
+      const sCover = String(body.coverUrl || '').trim();
+      if (sCover && !isSafeImageUrl(sCover)) {
+        return NextResponse.json({ error: 'Invalid coverUrl' }, { status: 400 });
+      }
+      updateObj.coverUrl = sCover;
+    }
+    if (body.theme !== undefined && typeof body.theme === 'object' && body.theme !== null) {
+      updateObj.theme = body.theme;
+    }
+    if (body.businessType !== undefined) updateObj.businessType = String(body.businessType || '').trim().slice(0, 60);
+    if (body.pin !== undefined) updateObj.pin = String(body.pin || '').trim().slice(0, 20);
+    if (body.lat !== undefined && Number.isFinite(Number(body.lat))) updateObj.lat = Number(body.lat);
+    if (body.lng !== undefined && Number.isFinite(Number(body.lng))) updateObj.lng = Number(body.lng);
     if (body.tips !== undefined) updateObj.tips = Boolean(body.tips);
-    if (body.paymentMethods !== undefined) updateObj.paymentMethods = body.paymentMethods;
+    if (body.tipOptions !== undefined && Array.isArray(body.tipOptions)) {
+      updateObj.tipOptions = body.tipOptions.map(n => Math.max(0, Math.min(100, Number(n) || 0))).slice(0, 8);
+    }
+    if (body.allowCustomTip !== undefined) updateObj.allowCustomTip = Boolean(body.allowCustomTip);
+    if (body.paymentMethods !== undefined && Array.isArray(body.paymentMethods)) {
+      updateObj.paymentMethods = body.paymentMethods.map(String).slice(0, 12);
+    }
     if (openingHours !== undefined) updateObj.openingHours = openingHours;
     if (waitTimes !== undefined) updateObj.waitTimes = waitTimes;
-    if (baseCurrency !== undefined) updateObj.baseCurrency = baseCurrency;
-    if (languages !== undefined) updateObj.languages = languages;
-    if (defaultLanguage !== undefined) updateObj.defaultLanguage = defaultLanguage;
-    if (address !== undefined) updateObj.address = address;
-    if (body.googleMapsLink !== undefined) updateObj.googleMapsLink = body.googleMapsLink;
-    if (body.pausedUntil !== undefined) updateObj.pausedUntil = body.pausedUntil;
-    if (body.specialDates !== undefined) updateObj.specialDates = Array.isArray(body.specialDates) ? body.specialDates : [];
-    if (body.minOrderValue !== undefined) updateObj.minOrderValue = parseFloat(body.minOrderValue);
-    if (deliveryFee !== undefined) updateObj.deliveryFee = parseFloat(deliveryFee);
-    if (body.deliveryMode !== undefined) updateObj.deliveryMode = body.deliveryMode;
-    if (body.deliveryZones !== undefined) {
-      updateObj.deliveryZones = Array.isArray(body.deliveryZones) ? body.deliveryZones : [];
+    if (body.prepMinutes !== undefined) updateObj.prepMinutes = Math.max(1, Math.min(240, parseInt(body.prepMinutes, 10) || 15));
+    if (baseCurrency !== undefined) updateObj.baseCurrency = String(baseCurrency).trim().slice(0, 12);
+    if (languages !== undefined && Array.isArray(languages)) updateObj.languages = languages.map(String).slice(0, 20);
+    if (defaultLanguage !== undefined) updateObj.defaultLanguage = String(defaultLanguage).trim().slice(0, 12);
+    if (address !== undefined) updateObj.address = String(address || '').trim().slice(0, 300);
+    if (body.googleMapsLink !== undefined) {
+      const gLink = sanitizeOptionalHttpUrl(body.googleMapsLink);
+      if (gLink === null) return NextResponse.json({ error: 'Invalid googleMapsLink URL' }, { status: 400 });
+      updateObj.googleMapsLink = gLink;
     }
-    
-    // Persist social media links
-    if (body.instagram !== undefined) updateObj.instagram = body.instagram;
-    if (body.tiktok !== undefined) updateObj.tiktok = body.tiktok;
+    if (body.pausedUntil !== undefined) updateObj.pausedUntil = body.pausedUntil;
+    if (body.pauseReason !== undefined) updateObj.pauseReason = String(body.pauseReason || '').trim().slice(0, 200);
+    if (body.specialDates !== undefined) {
+      updateObj.specialDates = Array.isArray(body.specialDates) ? body.specialDates.slice(0, 100) : [];
+    }
+    if (body.menuLabels !== undefined && Array.isArray(body.menuLabels)) {
+      updateObj.menuLabels = body.menuLabels.slice(0, 30);
+    }
+    if (body.customLabels !== undefined && Array.isArray(body.customLabels)) {
+      updateObj.customLabels = body.customLabels.slice(0, 30);
+    }
+    if (body.onboardingDone !== undefined) updateObj.onboardingDone = Boolean(body.onboardingDone);
+    if (body.checklistDismissed !== undefined) updateObj.checklistDismissed = Boolean(body.checklistDismissed);
+    if (body.minOrderValue !== undefined) updateObj.minOrderValue = Math.max(0, parseFloat(body.minOrderValue) || 0);
+    if (deliveryFee !== undefined) updateObj.deliveryFee = Math.max(0, parseFloat(deliveryFee) || 0);
+    if (body.deliveryMode !== undefined) updateObj.deliveryMode = String(body.deliveryMode || 'flat').slice(0, 20);
+    if (body.deliveryZones !== undefined) {
+      updateObj.deliveryZones = Array.isArray(body.deliveryZones)
+        ? body.deliveryZones.slice(0, 50).map(z => ({
+            id: String(z.id || new ObjectId().toString()),
+            name: String(z.name || '').trim().slice(0, 100),
+            fee: Math.max(0, Number(z.fee) || 0),
+            minOrder: Math.max(0, Number(z.minOrder) || 0),
+          }))
+        : [];
+    }
+
+    // Persist social media links safely
+    for (const key of ['instagram', 'tiktok', 'facebook', 'x', 'youtube']) {
+      if (body[key] !== undefined) {
+        const cleaned = sanitizeOptionalSocial(body[key]);
+        if (cleaned === null) return NextResponse.json({ error: `Invalid ${key} link` }, { status: 400 });
+        updateObj[key] = cleaned;
+      }
+    }
     const waNum = body.whatsapp !== undefined ? body.whatsapp : body.whatsappNumber;
     if (waNum !== undefined) {
-      updateObj.whatsapp = waNum;
-      updateObj.whatsappNumber = waNum;
+      const cleanWa = String(waNum || '').trim().slice(0, 40);
+      updateObj.whatsapp = cleanWa;
+      updateObj.whatsappNumber = cleanWa;
       if (!updateObj.notifications) {
-        updateObj.notifications = { ...(tenant.notifications || {}), whatsappNumber: waNum };
+        updateObj.notifications = { ...(tenant.notifications || {}), whatsappNumber: cleanWa };
       } else {
-        updateObj.notifications.whatsappNumber = waNum;
+        updateObj.notifications.whatsappNumber = cleanWa;
       }
     }
-    if (body.country !== undefined) updateObj.country = body.country;
-    if (body.managerLanguage !== undefined) updateObj.managerLanguage = body.managerLanguage;
-    if (body.website !== undefined) updateObj.website = body.website;
-      if (body.pushToken) {
-        const existing = Array.isArray(tenant.pushTokens) ? tenant.pushTokens : [];
-        if (!existing.includes(body.pushToken)) {
-          updateObj.pushTokens = [...existing, body.pushToken];
-        }
+    if (body.country !== undefined) updateObj.country = String(body.country || '').trim().slice(0, 12);
+    if (body.timezone !== undefined) updateObj.timezone = String(body.timezone || '').trim().slice(0, 80);
+    if (body.managerLanguage !== undefined) updateObj.managerLanguage = String(body.managerLanguage || '').trim().slice(0, 12);
+    if (body.website !== undefined) {
+      const web = sanitizeOptionalHttpUrl(body.website);
+      if (web === null) return NextResponse.json({ error: 'Invalid website URL' }, { status: 400 });
+      updateObj.website = web;
+    }
+    if (body.pushToken && typeof body.pushToken === 'string' && body.pushToken.length <= 512) {
+      const existing = Array.isArray(tenant.pushTokens) ? tenant.pushTokens : [];
+      if (!existing.includes(body.pushToken)) {
+        updateObj.pushTokens = [...existing, body.pushToken].slice(-20);
       }
-    if (body.facebook !== undefined) updateObj.facebook = body.facebook;
-    if (body.x !== undefined) updateObj.x = body.x;
-    if (body.youtube !== undefined) updateObj.youtube = body.youtube;
+    }
     
     // Validate ordering modes against tier caps
     if (enabledModes !== undefined) {

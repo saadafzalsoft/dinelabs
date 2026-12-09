@@ -7,10 +7,6 @@ import { getThemeCss } from '../../../../lib/theme';
 export default function OrderConfirmationPage() {
   const { storename, id } = useParams();
 
-  const [loading, setLoading] = useState(true);
-  const [order, setOrder] = useState(null);
-  const [tenant, setTenant] = useState(null);
-  const [table, setTable] = useState(null);
   const [error, setError] = useState(false);
 
   const prevStatusRef = useRef(null);
@@ -18,18 +14,22 @@ export default function OrderConfirmationPage() {
 
   const [lang, setLang] = useState('en');
 
-  // Load language from localStorage
+  // Load saved language asynchronously on mount
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active || typeof window === 'undefined') return;
       const savedLang = localStorage.getItem(`dinelabs_lang_${storename}`);
       if (savedLang) setLang(savedLang);
-    }
+    });
+    return () => { active = false; };
   }, [storename]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      document.documentElement.dir = 'ltr';
-      document.body.dir = 'ltr';
+      const dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.dir = dir;
+      document.body.dir = dir;
     }
   }, [lang]);
 
@@ -404,6 +404,26 @@ export default function OrderConfirmationPage() {
       notFoundDesc: 'ამ შეკვეთის დეტალების გვერდი ვერ მოიძებნა. გთხოვთ, შეამოწმოთ ბმული ან დაბრუნდეთ მენიუში.',
       backToMenu: 'მენიუში დაბრუნება',
       returnToMenu: 'მენიუში დაბრუნება',
+      placed: 'მიღებულია',
+      placedDesc: 'შეკვეთა მიღებულია სამზარეულოს მიერ',
+      preparing: 'მზადდება',
+      preparingDesc: 'შეფი ამზადებს თქვენს შეკვეთას',
+      ready: 'მზადაა',
+      readyDesc: 'მზადაა გასატანად',
+      onTheWay: 'გზაშია',
+      onTheWayDesc: 'კურიერი გზაშია',
+      completed: 'დასრულებულია',
+      completedDesc: 'გმადლობთ სტუმრობისთვის!',
+      orderDeclinedTitle: 'შეკვეთა უარყოფილია',
+      enjoyMealTitle: 'გემრიელად მიირთვით!',
+      readyPickupTitle: 'მზადაა წასაღებად!',
+      outDeliveryTitle: 'შეკვეთა გზაშია!',
+      trackingTitle: 'შეკვეთის სტატუსი',
+      orderActive: 'შეკვეთა #{orderNo} აქტიურია {tenantName}-ის სისტემაში.',
+      estimatedTime: 'დარჩენილი სავარაუდო დრო',
+      mins: 'წთ',
+      transitInfo: 'კურიერი გზაშია',
+      kitchenInfo: 'მოიცავს სამზარეულოში მომზადების დროს',
       declinedInfo: 'სამწუხაროდ, თქვენი შეკვეთა უარყოფილია. გთხოვთ, დაუკავშირდეთ რესტორანს დეტალებისთვის.',
       dineInPass: 'მაგიდის საშვი',
       dineInPassDesc: 'წარუდგინეთ ეს საშვი ოფიციანტს ან დატოვეთ გახსნილი.',
@@ -422,6 +442,8 @@ export default function OrderConfirmationPage() {
       deliveryAddress: 'მიწოდების მისამართი',
       orderSummary: 'შეკვეთის შეჯამება',
       subtotal: 'ქვეჯამი',
+      discount: 'ფასდაკლება',
+      tip: 'ჩაის ფული',
       deliveryFee: 'მიწოდება',
       total: 'ჯამი',
       'dine-in': 'ადგილზე',
@@ -447,8 +469,6 @@ export default function OrderConfirmationPage() {
     if (!val) return '';
     if (typeof val === 'string') {
       const globalDict = {
-        'Extra Nutella': { en: 'Extra Nutella', ar: 'إكسترا نوتيلا', fr: 'Extra Nutella', de: 'Extra Nutella', es: 'Extra Nutella', ru: 'Доп. Нутелла', ka: 'დამატებითი ნუტელა' },
-        'Extra Star Shaped Ice': { en: 'Extra Star Shaped Ice', ar: 'ثلج نجمي إضافي', fr: 'Glaçons étoile extra', de: 'Extra Sterneneis', es: 'Hielo estrella extra', ru: 'Доп. лед в форме звезд', ka: 'დამატებითი ვარსკვლავისებრი ყინული' },
         'No Ice': { en: 'No Ice', ar: 'بدون ثلج', fr: 'Sans glaçons', de: 'Ohne Eis', es: 'Sin hielo', ru: 'Без льда', ka: 'უყინულოდ' },
         'No Glass': { en: 'No Glass', ar: 'بدون كوب', fr: 'Sans verre', de: 'Ohne Glas', es: 'Sin vaso', ru: 'Без стакана', ka: 'უჭიქოდ' },
         'Small': { en: 'Small', ar: 'صغير', fr: 'Petit', de: 'Klein', es: 'Pequeño', ru: 'Маленький', ka: 'პატარა' },
@@ -522,6 +542,10 @@ export default function OrderConfirmationPage() {
         }
       } catch (err) {
         console.error('Error polling order details:', err);
+        setOrder(prev => {
+          if (!prev) setError(true);
+          return prev;
+        });
       }
     };
 
@@ -546,6 +570,7 @@ export default function OrderConfirmationPage() {
         }
       } catch (err) {
         console.error('Error fetching tenant details:', err);
+        setError(true);
       }
     };
 
@@ -596,12 +621,8 @@ export default function OrderConfirmationPage() {
     fetchTableInfo();
   }, [tenant, order, storename]);
 
-  // Loading state finishes once both tenant and order are retrieved
-  useEffect(() => {
-    if (order && tenant) {
-      setLoading(false);
-    }
-  }, [order, tenant]);
+  const loading = !(order && tenant);
+  const tenantMismatch = Boolean(order && tenant && order.tenantId && tenant._id && String(order.tenantId) !== String(tenant._id));
 
   // Audio activation helper
   const handleInteraction = () => {
@@ -613,7 +634,7 @@ export default function OrderConfirmationPage() {
     }
   };
 
-  if (error) {
+  if (error || tenantMismatch) {
     return (
       <div style={{ backgroundColor: 'var(--bg-secondary)', minHeight: '100vh', padding: '60px 20px', textAlign: 'center', color: 'var(--text-main)', fontFamily: 'var(--font-body)' }}>
         <h2>{dict[lang].notFoundTitle || 'Order or Store Not Found'}</h2>
@@ -715,7 +736,7 @@ export default function OrderConfirmationPage() {
 
   return (
     <div 
-      dir="ltr"
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
       onClick={handleInteraction}
       style={{ backgroundColor: 'var(--bg-secondary)', minHeight: '100vh', padding: '40px 20px', fontFamily: 'var(--font-body)', color: 'var(--text-main)' }}
     >
@@ -1033,6 +1054,18 @@ export default function OrderConfirmationPage() {
               <span>{dict[lang].subtotal}</span>
               <span>{formatPrice(order.subtotal)}</span>
             </div>
+            {Number(order.discount) > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#16a34a', fontWeight: 600, marginBottom: '8px' }}>
+                <span>{dict[lang].discount === 'discount' ? 'Discount' : dict[lang].discount}{order.promoCode ? ` (${order.promoCode})` : ''}</span>
+                <span>-{formatPrice(order.discount)}</span>
+              </div>
+            )}
+            {Number(order.tip) > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                <span>{dict[lang].tip === 'tip' ? 'Tip' : dict[lang].tip}</span>
+                <span>{formatPrice(order.tip)}</span>
+              </div>
+            )}
             {order.type === 'delivery' && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
                 <span>{dict[lang].deliveryFee}</span>

@@ -42,7 +42,10 @@ function StoreProfilePageContent() {
   const [youtube, setYoutube] = useState('');
 
   useEffect(() => {
-    if (tenantSettings) {
+    if (!tenantSettings) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       setSettings(tenantSettings);
       setName(tenantSettings.name || '');
       setSlug(tenantSettings.slug || '');
@@ -58,12 +61,12 @@ function StoreProfilePageContent() {
       setSelectedLanguages(tenantSettings.languages || ['en']);
       setDefaultLanguage(tenantSettings.defaultLanguage || 'en');
       setManagerLanguage(tenantSettings.managerLanguage || 'en');
-      
       setWebsite(tenantSettings.website || '');
       setFacebook(tenantSettings.facebook || '');
       setXLink(tenantSettings.x || '');
       setYoutube(tenantSettings.youtube || '');
-    }
+    });
+    return () => { active = false; };
   }, [tenantSettings]);
 
   const triggerToast = (msg) => {

@@ -238,11 +238,6 @@ const SORTCOLS = (COLS, sort, dir, set, edge) => COLS.map(([k, label, align, fir
   sort: () => set(k, on ? (dir === "asc" ? "desc" : "asc") : (first || "desc")) }; });
 const SORTBY = (list, key, dir) => [...list].sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (dir === "asc" ? 1 : -1); });
 const DAYNUM = (s) => { if (s === "Today") return 1113; const [d, m] = s.split(" "); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m) * 100 + 100 + +d; };
-const B = [
-  { name: "Hamra", area: "Hamra Street, Beirut", status: "Open", statusLong: "Open · closes 22:00", orders: 31, sales: "$486.50", plan: "Premium", here: true },
-  { name: "Achrafieh", area: "Sassine Square, Beirut", status: "Paused", statusLong: "Paused · resumes 19:30", orders: 28, sales: "$462.10", plan: "Premium" },
-  { name: "Jounieh", area: "Old Souk, Jounieh", status: "Open", statusLong: "Open · closes 23:00", orders: 20, sales: "$336.00", plan: "Premium" },
-];
 const THEMES = [["Paper", "#FFFFFF", "#14110F", "#14110F"], ["Tomato", "#FFF7F3", "#2B1410", "#C2300B"], ["Ocean", "#F6F9FC", "#0F2233", "#1E5FA8"], ["Night", "#14110F", "#F4F4F3", "#FFC52E"]];
 const hx = h => { const s = (typeof h === "string" && /^#[0-9a-f]{6}$/i.test(h)) ? h : "#14110F"; return [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); };
 const toHex = a => "#" + a.map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -270,26 +265,47 @@ const CL = x => Math.max(0, Math.min(1, x));
 const ROLES = [["bg", "Background"], ["ink", "Text"], ["accent", "Accent"]];
 const ROLE_SW = { bg: ["#FFFFFF", "#FAFAF7", "#FFF7F3", "#FFFAEE", "#F7F7EF", "#F6F9FC", "#FFF6F7", "#F4F1FF", "#14110F", "#1E1412", "#0F1A15", "#0F1626"], ink: ["#14110F", "#2B1410", "#2A1E05", "#1E2414", "#0F2233", "#2E0F16", "#3A3A38", "#FFFFFF", "#F4F4F3", "#FFF7E6", "#EEF3EF", "#E8EEF8"], accent: ["#C2300B", "#E3A21A", "#56702F", "#1E5FA8", "#B8325A", "#6B3FD1", "#0E8A7E", "#14110F", "#FF6A3D", "#FFC52E", "#7FD1A0", "#8FB8FF"] };
 const SNAP = s => JSON.stringify([RES({ ...s, logoCols: Array.isArray(s.logoCols) ? s.logoCols : ["#C2300B", "#E3A21A", "#56702F"] }), s.layout, s.font, s.corners, s.cover]);
-const ITEMS = { en: [["Pepperoni Party", "Double pepperoni, mozzarella, basil", "$10.00"], ["Philly Steak", "Shaved beef, peppers, provolone", "$12.00"], ["Tomato & Cheese", "San Marzano tomato, fior di latte", "$14.00"], ["Nutella Crêpe", "Hazelnut spread, banana, sugar dust", "$7.00"], ["Lotus Crêpe", "Biscoff spread, crushed biscuits", "$8.00"]],
-  ar: [["بيبروني بارتي", "بيبروني مضاعف، موزاريلا، ريحان", "$10.00"], ["فيلي ستيك", "لحم بقري، فلفل، بروفولون", "$12.00"], ["طماطم وجبنة", "طماطم سان مارزانو، جبنة طازجة", "$14.00"], ["كريب نوتيلا", "شوكولا بالبندق، موز، سكر ناعم", "$7.00"], ["كريب لوتس", "كريمة لوتس، بسكويت مطحون", "$8.00"]] };
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
-  state = { ...DEF, pub: PICK(DEF), hex: {}, touched: false, role: "accent", drag: null, logoCols: ["#C2300B", "#E3A21A", "#56702F"], ar: false, pvOpen: false, req: false, nbName: "", nbAddr: "", nbCountry: "Germany", nbCopy: true, nbFrom: "", fbName: "", brandName: "My Store", kind: "Restaurant", added: [] };
+  state = { ...DEF, pub: PICK(DEF), hex: {}, touched: false, role: "accent", drag: null, logoCols: ["#C2300B", "#E3A21A", "#56702F"], ar: false, pvOpen: false, req: false, nbName: "", nbAddr: "", nbCountry: "United States", nbCopy: true, nbFrom: "", fbName: "", brandName: "My Store", kind: "Restaurant", liveBranches: [], added: [] };
   rootRef = (el) => { if (el === this.el) return; this.ro && this.ro.disconnect(); this.el = el; if (el && window.ResizeObserver) { this.ro = new ResizeObserver(([e]) => { const n = e.contentRect.width < 820; if (n !== this.state.narrow) this.setState({ narrow: n, pvOpen: false }); }); this.ro.observe(el); } };
+  loadBranches() {
+    fetch('/api/manager/branches').then(r => r.ok ? r.json() : []).then(data => {
+      if (Array.isArray(data)) {
+        const sym = window.__dlCurrency || "€";
+        this.setState({
+          liveBranches: data.map(b => ({
+            id: b.id,
+            slug: b.slug,
+            name: b.name,
+            area: b.where || b.slug,
+            status: b.status || 'Open',
+            statusLong: b.open ? 'Open' : 'Paused',
+            orders: b.orders || 0,
+            sales: sym + Number(b.sales || 0).toFixed(2),
+            plan: 'Active',
+            here: Boolean(b.isCurrent),
+          }))
+        });
+      }
+    }).catch(() => {});
+  }
   componentDidMount() {
     this.onR = () => this.state.pvOpen && this.forceUpdate();
     window.addEventListener("resize", this.onR);
-    this.readLogo();
     fetch('/api/tenant/settings').then(r => r.ok ? r.json() : null).then(raw => {
       if (!raw) return;
       const th = raw.theme || {};
+      if (raw.logoUrl) this.readLogo(raw.logoUrl);
       this.setState(s => {
         const next = {
           ...s,
-          brandName: raw.name || raw.restaurantName || s.brandName,
+          brandName: raw.brandName || raw.name || raw.restaurantName || s.brandName,
+          kind: raw.businessType || s.kind,
           storeAddress: raw.address || '',
           logoUrl: raw.logoUrl || '',
           coverUrl: raw.coverUrl || '',
+          nbCountry: raw.country || s.nbCountry,
           ...(th.mode ? { mode: th.mode } : {}),
           ...(th.preset !== undefined && th.preset !== null ? { preset: th.preset } : {}),
           ...(th.logoIdx !== undefined && th.logoIdx !== null ? { logoIdx: th.logoIdx } : {}),
@@ -322,29 +338,17 @@ class Component extends DCLogic {
         });
       }
     }).catch(() => {});
-    fetch('/api/manager/branches').then(r => r.ok ? r.json() : []).then(data => {
-      if (Array.isArray(data) && data.length > 0) {
-        const sym = window.__dlCurrency || "€";
-        this.setState({
-          liveBranches: data.map(b => ({
-            id: b.id,
-            slug: b.slug,
-            name: b.name,
-            area: b.where || b.slug,
-            status: b.status || 'Open',
-            statusLong: b.open ? 'Open' : 'Paused',
-            orders: b.orders || 0,
-            sales: sym + Number(b.sales || 0).toFixed(2),
-            plan: 'Active',
-            here: Boolean(b.isCurrent),
-          }))
-        });
-      }
-    }).catch(() => {});
+    this.loadBranches();
   }
-  readLogo() { const img = new Image(); img.onload = () => { try { const cv = document.createElement("canvas"); cv.width = cv.height = 48; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, img.width / 10, img.height, 0, 0, 48, 48); const d = x.getImageData(0, 0, 48, 48).data, bk = {};
+  readLogo(url) {
+    if (!url) return;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => { try { const cv = document.createElement("canvas"); cv.width = cv.height = 48; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 48, 48); const d = x.getImageData(0, 0, 48, 48).data, bk = {};
     for (let i = 0; i < d.length; i += 4) { const p = hex2hsv(toHex([d[i], d[i + 1], d[i + 2]])); if (p.s < 0.3 || p.v < 0.25) continue; const k = Math.round(p.h / 30) % 12, o = bk[k] || (bk[k] = { n: 0, r: 0, g: 0, b: 0 }), w = p.s * p.v; o.n += w; o.r += d[i] * w; o.g += d[i + 1] * w; o.b += d[i + 2] * w; }
-    const top = Object.values(bk).sort((p, q) => q.n - p.n).slice(0, 3).map(o => toHex([o.r / o.n, o.g / o.n, o.b / o.n])); if (top.length) this.setState(s => ({ logoCols: [...top, ...s.logoCols].slice(0, 3) })); } catch (e) {} }; img.src = "assets/dishes.jpg"; }
+    const top = Object.values(bk).sort((p, q) => q.n - p.n).slice(0, 3).map(o => toHex([o.r / o.n, o.g / o.n, o.b / o.n])); if (top.length) this.setState(s => ({ logoCols: [...top, ...s.logoCols].slice(0, 3) })); } catch (e) {} };
+    img.src = url;
+  }
   curHsv() { const st = this.state; return st.drag && st.drag.role === st.role ? st.drag : hex2hsv(st.custom[st.role]); }
   setHsv(p) { const hex = hsv2hex(p); this.setState(s => ({ drag: { role: s.role, ...p }, custom: { ...s.custom, [s.role]: hex }, hex: { ...s.hex, [s.role]: undefined }, touched: true })); }
   svAt(e) { const r = e.currentTarget.getBoundingClientRect(); this.setHsv({ h: this.curHsv().h, s: CL((e.clientX - r.left) / r.width), v: CL(1 - (e.clientY - r.top) / r.height) }); }
@@ -364,35 +368,49 @@ class Component extends DCLogic {
       ui: UI(phone), mobile: phone, desktop: !phone, rootRef: this.rootRef, stack: mob, wide: !mob, barBottom: phone ? "calc(76px + env(safe-area-inset-bottom))" : "calc(12px + env(safe-area-inset-bottom))",
       isBranches: scr === "branches", isBranding: scr === "branding", mixedBrand: this.props.plan === "free" || this.props.plan === "suspended",
       branchCols: SORTCOLS([["name", "Branch", "left", "asc"], ["status", "Status", "left", "asc"], ["orders", "Orders", "right"], ["sales", "Sales", "right"]], st.bSort || "sales", st.bDir || "desc", (bSort, bDir) => this.setState({ bSort, bDir }), "20px"),
-      branches: SORTBY([...(st.liveBranches || (this.props.oneBranch ? [{ ...B[0], name: st.firstNamed ? st.fbName : "My Store" }] : B)), ...st.added], { name: x => x.name, status: x => x.status, orders: x => x.orders, sales: x => parseFloat(String(x.sales).replace(/[^0-9.]/g, "")) || 0 }[st.bSort || "sales"], st.bDir || "desc").map(b => ({ ...b, border: b.here ? "#14110F" : "#EAEAE8", cta: this.props.lang === "ar" ? (b.here ? "أنت هنا · فتح" : "فتح") : (b.here ? "You're here · Open" : "Open"),
+      branches: SORTBY([...(st.liveBranches || []), ...st.added], { name: x => x.name, status: x => x.status, orders: x => x.orders, sales: x => parseFloat(String(x.sales).replace(/[^0-9.]/g, "")) || 0 }[st.bSort || "sales"], st.bDir || "desc").map(b => ({ ...b, border: b.here ? "#14110F" : "#EAEAE8", cta: this.props.lang === "ar" ? (b.here ? "أنت هنا · فتح" : "فتح") : (b.here ? "You're here · Open" : "Open"),
         stBg: b.status === "Open" ? "#F4F4F3" : "#FFF0C2", stInk: b.status === "Open" ? "#14110F" : "#7A5300", stDot: b.status === "Open" ? "#FF4A1C" : "#FFC52E",
         link: b.slug ? `dinelabs.co/${b.slug}` : `dinelabs.co/${b.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}`,
-        open: () => { this.props.go && this.props.go("home"); if (!b.here) this.t(`Switched to ${b.name}`); }, copy: () => { try { navigator.clipboard.writeText("https://" + (b.slug ? `dinelabs.co/${b.slug}` : "")); } catch (e) {} this.t(`${b.name} link copied`); } })),
-      openRequest: () => this.setState({ req: true, nbName: "", nbAddr: "", nbCountry: "Germany", nbCopy: true, nbFrom: "" }), req: st.req, closeReq: () => this.setState({ req: false }),
+        open: async () => {
+          if (b.here) { this.props.go && this.props.go("home"); return; }
+          try {
+            const res = await fetch('/api/manager/branches', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ branchId: b.id })
+            });
+            if (!res.ok) { this.t("Could not switch branch"); return; }
+            window.location.reload();
+          } catch (_) { this.t("Could not switch branch"); }
+        },
+        copy: () => { try { navigator.clipboard.writeText("https://" + (b.slug ? `dinelabs.co/${b.slug}` : "")); } catch (e) {} this.t(`${b.name} link copied`); } })),
+      openRequest: () => this.setState({ req: true, nbName: "", nbAddr: "", nbCountry: window.__dlTenant?.country || "United States", nbCopy: true, nbFrom: (st.liveBranches?.[0]?.id || "") }), req: st.req, closeReq: () => this.setState({ req: false }),
       nbName: st.nbName, nbAddr: st.nbAddr, setNbName: (e) => this.setState({ nbName: e.target.value }), setNbAddr: (e) => this.setState({ nbAddr: e.target.value }),
       nbLink: "dinelabs.co/" + ((st.nbName.trim() || "branch").toLowerCase().replace(/[^a-z0-9]+/g, "")),
       nbPlan: this.props.trial ? "Covered by your Premium trial until it ends. Then it moves to Free." : "Starts on Free. Talk to sales to switch it to Premium.",
       nbCursor: st.nbName.trim() ? "pointer" : "default", nbOp: st.nbName.trim() ? 1 : 0.4,
       askFirst: !!this.props.oneBranch && !st.firstNamed && st.added.length === 0, fbName: st.fbName, setFbName: (e) => this.setState({ fbName: e.target.value }), firstLink: `dinelabs.co/${window.__dlTenant?.slug || "store"}`,
-      countryOpts: (window.DL_COUNTRIES || [{ value: "Lebanon", label: "Lebanon" }]).map(c => ({ value: c.value, label: c.label, flag: c.flag })), nbCountry: st.nbCountry, setNbCountry: (e) => this.setState({ nbCountry: e.target.value }),
+      countryOpts: (window.DL_COUNTRIES || []).map(c => ({ value: c.value, label: c.label, flag: c.flag })), nbCountry: st.nbCountry, setNbCountry: (e) => this.setState({ nbCountry: e.target.value }),
       nbCurNote: "Currency: " + (((window.DL_CURRENCY || {})[st.nbCountry]) || [["USD", "US dollar"]]).map(([c, n]) => n + " (" + c + ")").join(" or "),
       nbCopy: st.nbCopy, toggleCopy: () => this.setState({ nbCopy: !st.nbCopy }), copyBd: st.nbCopy ? "#14110F" : "#DADAD7", copyBg: st.nbCopy ? "#14110F" : "#fff", copyOp: st.nbCopy ? 1 : 0,
-      copyOpts: (this.props.oneBranch ? [B[0].name] : B.map(b => b.name)).concat(st.added.map(b => b.name)).map(n => ({ value: n, label: n })), nbFrom: st.nbFrom, setNbFrom: (e) => this.setState({ nbFrom: e.target.value }),
+      copyOpts: (st.liveBranches || []).concat(st.added).filter(b => b && b.name).map(b => ({ value: b.id || b.name, label: b.name })), nbFrom: st.nbFrom, setNbFrom: (e) => this.setState({ nbFrom: e.target.value }),
       brandName: st.brandName, setBrandName: (e) => this.setState({ brandName: e.target.value }),
       kindOpts: ["Restaurant", "Coffee shop", "Bakery", "Cloud kitchen", "Bar", "Dessert shop"].map(k => ({ value: k, label: k })), kind: st.kind, setKind: (e) => this.setState({ kind: e.target.value }),
-      sendReq: () => {
+      sendReq: async () => {
         const n = st.nbName.trim(); if (!n) return;
-        fetch('/api/manager/branches', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: n, address: st.nbAddr.trim(), copyFromId: st.nbCopy ? (st.liveBranches?.[0]?.id || null) : null })
-        }).then(r => r.ok ? r.json() : null).then(created => {
-          const sym = window.__dlCurrency || "€";
-          const entry = created ? { id: created.id, slug: created.slug, name: created.name, area: created.where || created.slug, status: 'Open', statusLong: 'Open', orders: 0, sales: sym + '0.00', plan: 'Active', here: false }
-            : { name: n, area: st.nbAddr.trim(), status: 'Open', statusLong: 'Open', orders: 0, sales: sym + '0.00', plan: 'Active' };
-          this.setState(s => ({ req: false, added: [...s.added, entry] }));
+        const copyId = st.nbCopy ? (st.nbFrom || st.liveBranches?.[0]?.id || null) : null;
+        try {
+          const r = await fetch('/api/manager/branches', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: n, address: st.nbAddr.trim(), country: st.nbCountry, copyFromId: copyId })
+          });
+          const created = await r.json().catch(() => null);
+          if (!r.ok || !created) return this.t(created?.error || "Could not add branch");
+          this.setState({ req: false });
+          this.loadBranches();
           this.t("Branch added");
-        }).catch(() => this.t("Could not add branch"));
+        } catch (_) { this.t("Could not add branch"); }
       }, stop: (e) => e.stopPropagation(),
       openShare: () => this.props.openShare && this.props.openShare(),
 
@@ -406,7 +424,7 @@ class Component extends DCLogic {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            name: st.brandName,
+            brandName: st.brandName,
             businessType: st.kind,
             theme: {
               mode: st.mode,

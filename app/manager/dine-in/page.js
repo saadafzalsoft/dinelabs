@@ -327,23 +327,42 @@ function DineInPageContent() {
   const boardRef = useRef(null);
   const dragCtxRef = useRef(null);
   const [draggingId, setDraggingId] = useState(null);
+  const [boardSize, setBoardSize] = useState({ w: 500, h: 460 });
+
+  useEffect(() => {
+    const measure = () => {
+      if (boardRef.current) {
+        setBoardSize({ w: boardRef.current.clientWidth || 500, h: boardRef.current.clientHeight || 460 });
+      }
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   const isDineInAllowed = Boolean(tenantSettings?.tierCaps?.modes ? tenantSettings.tierCaps.modes.dinein : true);
 
   const loading = contextLoading;
 
   useEffect(() => {
-    if (tenantSettings) {
+    if (!tenantSettings) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
       setSettings(tenantSettings);
       const allowed = Boolean(tenantSettings.tierCaps?.modes ? tenantSettings.tierCaps.modes.dinein : true);
       setDineInEnabled(allowed ? (tenantSettings.enabledModes?.dineIn ?? true) : false);
-    }
+    });
+    return () => { active = false; };
   }, [tenantSettings]);
 
   useEffect(() => {
-    if (contextTables) {
-      setTables(contextTables);
-    }
+    if (!contextTables) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setTables(contextTables);
+    });
+    return () => { active = false; };
   }, [contextTables]);
 
   const triggerToast = (msg) => {
@@ -577,7 +596,7 @@ function DineInPageContent() {
   useEffect(() => {
     let active = true;
     if (qrOpen && activeTable && settings) {
-      setQrDataUrl('');
+      Promise.resolve().then(() => { if (active) setQrDataUrl(''); });
       const data = getTableUrl(activeTable.name);
       const logoUrl = settings.logoUrl || tenantSettings?.logoUrl;
       const storeName = settings.name || tenantSettings?.name || 'DineLabs';
@@ -876,8 +895,8 @@ function DineInPageContent() {
                 ) : (
                   tables.map(table => {
                     const isDragging = draggingId === table._id;
-                    const bw = boardRef.current ? boardRef.current.clientWidth : 500;
-                    const bh = boardRef.current ? boardRef.current.clientHeight : 460;
+                    const bw = boardSize.w;
+                    const bh = boardSize.h;
                     const NODE_W = 96;
                     const NODE_H = 70;
 

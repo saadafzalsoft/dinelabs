@@ -1,23 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
-
-async function getTenantId(request) {
-  const session = getSessionFromRequest(request);
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masquerade = getMasqueradeFromRequest(request);
-    return masquerade ? masquerade.tenantId : null;
-  }
-  if (session.tenantId) return session.tenantId;
-  const db = await getDb();
-  const user = await db.collection('users').findOne({ email: session.email });
-  return user?.tenantId || null;
-}
+import { getAuthorizedTenantId, getSessionFromRequest } from '@/lib/auth';
+import { sendNotificationEmail } from '@/lib/notifications';
+import { escapeHtml } from '@/lib/security';
+import { ObjectId } from 'mongodb';
 
 export async function GET(request) {
   try {
-    const tenantId = await getTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -61,7 +51,7 @@ export async function GET(request) {
 
 export async function PUT(request) {
   try {
-    const tenantId = await getTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -73,12 +63,54 @@ export async function PUT(request) {
     if (body.markAll) {
       await db.collection('notifications').updateMany({ tenantId: tid }, { $set: { unread: false } });
     } else if (body.id) {
-      await db.collection('notifications').updateOne({ _id: body.id, tenantId: tid }, { $set: { unread: false } });
+      const rawId = body.id.toString();
+      const matchIds = [rawId];
+      if (ObjectId.isValid(rawId)) matchIds.push(new ObjectId(rawId));
+      await db.collection('notifications').updateOne(
+        { _id: { $in: matchIds }, tenantId: tid },
+        { $set: { unread: false } }
+      );
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Notifications PUT error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  try {
+    const tenantId = await getAuthorizedTenantId(request, getDb);
+    if (!tenantId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const session = getSessionFromRequest(request);
+    const body = await request.json().catch(() => ({}));
+    if (body.action !== 'test_email') {
+      return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+    }
+    const db = await getDb();
+    const tenant = await db.collection('tenants').findOne({ _id: tenantId.toString() });
+    const targetEmail = (tenant?.notifications?.email || tenant?.ownerEmail || session?.email || '').trim();
+    if (!targetEmail) {
+      return NextResponse.json({ error: 'No manager email configured' }, { status: 400 });
+    }
+    const storeName = escapeHtml(tenant?.restaurantName || tenant?.name || 'Your store');
+    const result = await sendNotificationEmail(
+      targetEmail,
+      `Test order alert — ${tenant?.restaurantName || tenant?.name || 'DineLabs'}`,
+      `<div style="font-family:sans-serif;padding:24px;color:#14110F">
+        <h2>DineLabs Order Alerts Work</h2>
+        <p>This is a test notification for <strong>${storeName}</strong>.</p>
+      </div>`
+    );
+    if (!result?.success) {
+      return NextResponse.json({ error: result?.error || 'Could not send test email' }, { status: 502 });
+    }
+    return NextResponse.json({ success: true, email: targetEmail });
+  } catch (error) {
+    console.error('Notifications POST error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -22,8 +22,20 @@ export default function SuperDashboardPage() {
 
   // Interactive chart states
   const chartRef = useRef(null);
+  const [chartWidth, setChartWidth] = useState(600);
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const measure = () => {
+      if (chartRef.current?.clientWidth) {
+        setChartWidth(chartRef.current.clientWidth);
+      }
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
 
   // Format money helper
   const usd = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -282,7 +294,7 @@ export default function SuperDashboardPage() {
                   {/* Tooltip */}
                   {hoveredIdx !== null && (
                     (() => {
-                      const W = chartRef.current ? chartRef.current.clientWidth : 600;
+                      const W = chartWidth;
                       const { dataPoints, xAt, yAt } = getChartElements(W);
                       const x = xAt(hoveredIdx);
                       const y = yAt(dataPoints[hoveredIdx]);
@@ -326,7 +338,7 @@ export default function SuperDashboardPage() {
                     onMouseLeave={() => setHoveredIdx(null)}
                   >
                     {(() => {
-                      const W = chartRef.current ? chartRef.current.clientWidth : 600;
+                      const W = chartWidth;
                       const { dataPoints, maxVal, xAt, yAt, pts, linePath, areaPath } = getChartElements(W);
 
                       return (

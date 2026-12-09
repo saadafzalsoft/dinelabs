@@ -78,7 +78,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
 </helmet>
 <div key="{{ lang }}" style="display:contents">
 
-<sc-if value="{{ archived }}"><div data-screen-label="Store closed" style="position:fixed;inset:0;z-index:300;background:#fff;display:grid;place-items:center;padding:24px"><div style="max-width:400px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center"><span style="width:56px;height:56px;border-radius:16px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-store" style="font-size:24px"></i></span><h1 style="margin:0;font-size:26px;font-weight:600;letter-spacing:-0.02em">This store is closed</h1><p style="margin:0;font-size:15px;color:#5A5A57;line-height:1.5;text-wrap:pretty">Talk to us on WhatsApp to reopen it.</p><a href="https://wa.me/96171407202" target="_blank" rel="noopener" style="height:48px;padding:0 22px;border-radius:999px;background:#14110F;color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap"><i class="icon-message-circle" style="font-size:18px"></i>Talk to us</a></div></div></sc-if>
+<sc-if value="{{ archived }}"><div data-screen-label="Store closed" style="position:fixed;inset:0;z-index:300;background:#fff;display:grid;place-items:center;padding:24px"><div style="max-width:400px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center"><span style="width:56px;height:56px;border-radius:16px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-store" style="font-size:24px"></i></span><h1 style="margin:0;font-size:26px;font-weight:600;letter-spacing:-0.02em">This store is closed</h1><p style="margin:0;font-size:15px;color:#5A5A57;line-height:1.5;text-wrap:pretty">Talk to us on WhatsApp to reopen it.</p><a href="https://wa.me/96176821669" target="_blank" rel="noopener" style="height:48px;padding:0 22px;border-radius:999px;background:#14110F;color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap"><i class="icon-message-circle" style="font-size:18px"></i>Talk to us</a></div></div></sc-if>
 <sc-if value="{{ authChecking }}"><div style="position:fixed;inset:0;z-index:290;background:#FAFAFA;display:grid;place-items:center"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><span style="width:36px;height:36px;border-radius:99px;border:3px solid #EAEAE8;border-top-color:#14110F;animation:dlSpin .8s linear infinite"></span><span style="font-size:13px;font-weight:500;color:#5A5A57">Loading Dinelabs Manager…</span></div></div></sc-if>
 <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
   <div data-screen-label="{{ authLabel }}" style="display:grid;grid-template-columns:{{ authCols }};min-height:100vh;min-height:100dvh;background:#fff">
@@ -405,7 +405,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
       <div style="display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-life-buoy" style="font-size:18px"></i><b style="font-size:15px;font-weight:600;flex:1">Help and support</b><button onClick="{{ closeModal }}" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
       <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
         <p style="margin:0;font-size:14px;color:#5A5A57;line-height:1.5">Our team answers on WhatsApp, 24/7. Your message starts with your store, branch, page and plan so we can help faster.</p>
-        <a href="https://wa.me/96171407202" target="_blank" style="display:flex;align-items:center;gap:12px;border:1px solid #EAEAE8;border-radius:14px;padding:12px;color:#14110F;text-decoration:none">
+        <a href="https://wa.me/96176821669" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;border:1px solid #EAEAE8;border-radius:14px;padding:12px;color:#14110F;text-decoration:none">
           <span style="width:36px;height:36px;border-radius:99px;background:#F4F4F3;color:#14110F;display:grid;place-items:center"><i class="icon-message-circle" style="font-size:18px"></i></span>
           <span style="flex:1"><b style="display:block;font-size:14px;font-weight:600">Chat on WhatsApp</b><span style="font-size:12px;color:#5A5A57">Opens WhatsApp with your details filled in</span></span>
           <i class="icon-external-link" style="font-size:16px;color:#5A5A57"></i>
@@ -444,7 +444,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
       <button onClick="{{ closeModal }}" aria-label="Close" style="position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:12px;border:0;background:none;cursor:pointer;display:grid;place-items:center" style-hover="background:#F4F4F3"><i class="icon-x" style="font-size:18px"></i></button>
       <img src="assets/bill/waving.webp" alt="" style="width:88px;height:88px">
       <div><h2 id="app-title" style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em">Never miss an order</h2><p style="margin:6px auto 0;max-width:320px;font-size:14px;color:#5A5A57;line-height:1.5;text-wrap:pretty">Get a loud alert on your phone for every new order and accept it in one tap, even when you're away from the counter.</p></div>
-      <sc-if value="{{ desktop }}"><div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="padding:14px;border-radius:16px;border:1px solid #EAEAE8"><img src="assets/qr-code.svg" alt="QR code to download the app" style="width:160px;height:160px;display:block"></div><span style="font-size:13px;color:#5A5A57">Scan with your phone's camera</span></div></sc-if>
+      <sc-if value="{{ desktop }}"><div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="padding:14px;border-radius:16px;border:1px solid #EAEAE8"><img src="{{ qrUrl }}" alt="QR code to your storefront" style="width:160px;height:160px;display:block"></div><span style="font-size:13px;color:#5A5A57">Scan with your phone's camera</span></div></sc-if>
       <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px"><a href="#" onClick="{{ appStore }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:10px;background:#14110F;color:#fff;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap"><svg width="16" height="16" viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>App Store</a><a href="#" onClick="{{ playStore }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:10px;background:#14110F;color:#fff;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap"><svg width="15" height="16" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"></path></svg>Google Play</a></div>
       <span style="font-size:12px;color:#5A5A57">Sign in with the same account.</span>
     </div>
@@ -457,15 +457,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
       <div style="padding:20px;display:flex;flex-direction:column;gap:18px">
         <div style="display:flex;gap:8px"><div style="flex:1;height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;display:flex;align-items:center;font-size:14px;background:#F4F4F3">{{ storeLink }}</div><button onClick="{{ copyLink }}" style="height:44px;padding:0 18px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px"><i class="icon-copy" style="font-size:16px"></i>Copy</button></div>
         <div style="display:flex;gap:16px;align-items:center;border:1px solid #EAEAE8;border-radius:14px;padding:16px">
-          <img src="assets/qr-code.svg" alt="QR code" style="width:112px;height:112px">
+          <img src="{{ qrUrl }}" alt="QR code" style="width:112px;height:112px">
           <div style="display:flex;flex-direction:column;gap:8px;flex:1"><b style="font-size:14px;font-weight:600">QR code</b><span style="font-size:13px;color:#5A5A57">Put it on tables, bags and your window.</span>
-            <div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ downloadQr }}" style="height:36px;padding:0 14px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="icon-download" style="font-size:15px"></i>Download</button><button onClick="{{ downloadQr }}" style="height:36px;padding:0 14px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="icon-printer" style="font-size:15px"></i>Print poster</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ downloadQr }}" style="height:36px;padding:0 14px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="icon-download" style="font-size:15px"></i>Download</button><button onClick="{{ printQr }}" style="height:36px;padding:0 14px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="icon-printer" style="font-size:15px"></i>Print poster</button></div>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-          <button style="height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer">WhatsApp</button>
-          <button style="height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer">Instagram</button>
-          <a href="https://{{ storeLink }}" target="_blank" style="height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;color:#14110F;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">View storefront</a>
+          <button onClick="{{ shareWhatsapp }}" style="height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer">WhatsApp</button>
+          <button onClick="{{ shareInstagram }}" style="height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer">Instagram</button>
+          <a href="{{ storefrontPath }}" target="_blank" style="height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;color:#14110F;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none">View storefront</a>
         </div>
       </div>
     </div>
@@ -618,10 +618,17 @@ const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0",
 const TABS = [["home", "Home", "layout-dashboard"], ["orders", "Orders", "receipt-text"], ["products", "Menu", "utensils-crossed"], ["history", "History", "history"], ["more", "More", "menu"]];
 
 class Component extends DCLogic {
-  state = { authChecking: true, orderAlertDismissed: false, auth: "signin", su: 0, suDir: "fwd", f: { ...SU_DEF }, suBusy: false, suErr: "", suExistingEmail: false, suCooldown: 0, slugChecking: false, slugResult: null, signupPlan: "", build: 0, resent: false, screen: "home", signedOut: true, loginEmail: "", loginPass: "", loginErr: "", tenant: null, modal: null, toastMsg: "", newCount: 0, paused: null, pw: 0, pf: 1, unread: true, storeIdx: 0, signingIn: false, mobile: typeof window !== "undefined" && window.innerWidth < BP, navOpen: false, lang: (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}").lang === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })() };
+  state = { authChecking: true, orderAlertDismissed: false, auth: "signin", su: 0, suDir: "fwd", f: { ...SU_DEF }, suBusy: false, suErr: "", suExistingEmail: false, suCooldown: 0, slugChecking: false, slugResult: null, signupPlan: "", build: 0, resent: false, screen: "home", signedOut: true, loginEmail: "", loginPass: "", loginErr: "", tenant: null, liveMeta: { branchesCount: 1, productsCount: 0, totalOrders: 0 }, modal: null, toastMsg: "", newCount: 0, paused: null, pw: 0, pf: 1, unread: false, storeIdx: 0, signingIn: false, mobile: typeof window !== "undefined" && window.innerWidth < BP, navOpen: false, lang: (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}").lang === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })() };
   applyLang() { if (window.DLI18N) window.DLI18N.set(this.state.lang); else setTimeout(() => this.applyLang(), 50); }
   componentDidUpdate() { if (this._lang !== this.state.lang) { this._lang = this.state.lang; this.applyLang(); } }
-  setLang = (l) => { this.setState({ lang: l }); this.save({ lang: l }); if (window.DLI18N) window.DLI18N.set(l); };
+  setLang = (l) => {
+    this.setState({ lang: l });
+    this.save({ lang: l });
+    if (window.DLI18N) window.DLI18N.set(l);
+    if (!this.state.signedOut && this.state.tenant) {
+      fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ managerLanguage: l }) }).catch(() => {});
+    }
+  };
   playOrderChime() {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -695,14 +702,35 @@ class Component extends DCLogic {
       const res = await fetch('/api/tenant/settings');
       if (res.ok) {
         const tenant = await res.json();
-        const curr = tenant.baseCurrency || tenant.currency || 'EUR';
+        const curr = tenant.baseCurrency || tenant.currency || 'USD';
         const sym = curr === 'USD' ? '$' : curr === 'GBP' ? '£' : curr === 'EUR' ? '€' : (curr + ' ');
         window.__dlTenant = tenant;
         window.__dlCurrency = sym;
         const pUntil = tenant.pausedUntil ? new Date(tenant.pausedUntil) : null;
         const isStillPaused = pUntil && !isNaN(pUntil.getTime()) && pUntil.getTime() > Date.now();
         const pausedLabel = isStillPaused ? (pUntil.getFullYear() >= 9000 ? 'until resumed' : pUntil.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : null;
-        this.setState({ tenant, paused: pausedLabel, signedOut: false, authChecking: false });
+        const nextLang = tenant.managerLanguage === 'ar' || tenant.managerLanguage === 'en' ? tenant.managerLanguage : this.state.lang;
+        if (nextLang !== this.state.lang && window.DLI18N) window.DLI18N.set(nextLang);
+        this.setState({ tenant, paused: pausedLabel, lang: nextLang, signedOut: false, authChecking: false });
+        Promise.all([
+          fetch('/api/manager/branches').then(r => r.ok ? r.json() : []).catch(() => []),
+          fetch('/api/manager/notifications').then(r => r.ok ? r.json() : []).catch(() => []),
+          fetch('/api/products').then(r => r.ok ? r.json() : []).catch(() => []),
+          fetch('/api/orders').then(r => r.ok ? r.json() : []).catch(() => []),
+        ]).then(([branches, notifs, products, orders]) => {
+          const branchArr = Array.isArray(branches) ? branches : [];
+          const notifArr = Array.isArray(notifs) ? notifs : [];
+          const prodArr = Array.isArray(products) ? products : (products?.products || []);
+          const ordArr = Array.isArray(orders) ? orders : (orders?.orders || []);
+          this.setState({
+            unread: notifArr.some(n => n.unread),
+            liveMeta: {
+              branchesCount: branchArr.length || 1,
+              productsCount: prodArr.length || 0,
+              totalOrders: ordArr.length || 0,
+            }
+          });
+        }).catch(() => {});
         await this.pollOrders(false);
         if (!this._orderIv) this._orderIv = setInterval(() => { if (!this.state.signedOut) this.pollOrders(true); }, 10000);
         return true;
@@ -985,6 +1013,22 @@ class Component extends DCLogic {
     this.bt = [650, 1400].map((t, i) => setTimeout(() => this.setState({ build: i + 1 }), t));
 
     try {
+      const uploadedFiles = [];
+      for (const item of f.files) {
+        if (item.fileObj && item.fileObj.type && item.fileObj.type.startsWith('image/')) {
+          const fd = new FormData();
+          fd.append('file', item.fileObj);
+          fd.append('verificationToken', f.verificationToken);
+          const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+          if (upRes.ok) {
+            const upData = await upRes.json();
+            uploadedFiles.push({ name: item.name, url: upData.url || '' });
+            continue;
+          }
+        }
+        uploadedFiles.push({ name: item.name, url: '' });
+      }
+
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1006,7 +1050,7 @@ class Component extends DCLogic {
           plan: this.state.signupPlan || '',
           verificationToken: f.verificationToken,
           ...(f.social ? { authProvider: 'google', googleId: f.googleId, googlePicture: f.googlePicture } : {}),
-          ...(hasMenu ? { signupMenu: { link: (f.menuLink || '').trim(), files: f.files.map(x => x.name), status: 'pending' } } : {}),
+          ...(hasMenu ? { signupMenu: { link: (f.menuLink || '').trim(), files: uploadedFiles, status: 'pending' } } : {}),
         }),
       });
       const data = await res.json();
@@ -1201,7 +1245,7 @@ class Component extends DCLogic {
       addFiles: e => { const all = [...(e.target.files || [])], room = MAX_FILES - f.files.length, errs = [];
         const ok = all.filter(x => { const pdf = x.type === "application/pdf", lim = pdf ? MAX_PDF : MAX_IMG; if (x.size > lim) { errs.push(`${x.name} is over ${lim / 1048576} MB`); return false; } return true; });
         if (ok.length > room) errs.push(`You can add up to ${MAX_FILES} files`);
-        const list = ok.slice(0, Math.max(0, room)).map(x => ({ id: Math.random().toString(36).slice(2), name: x.name, size: fmt(x.size), isPdf: x.type === "application/pdf", thumb: x.type.startsWith("image/") ? URL.createObjectURL(x) : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" })); e.target.value = ""; this.setState(s => ({ fileErr: errs.join(". "), f: { ...s.f, files: [...s.f.files, ...list] } })); },
+        const list = ok.slice(0, Math.max(0, room)).map(x => ({ id: Math.random().toString(36).slice(2), name: x.name, size: fmt(x.size), fileObj: x, isPdf: x.type === "application/pdf", thumb: x.type.startsWith("image/") ? URL.createObjectURL(x) : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" })); e.target.value = ""; this.setState(s => ({ fileErr: errs.join(". "), f: { ...s.f, files: [...s.f.files, ...list] } })); },
       fileErr: st.fileErr || "",
       menuFiles: f.files.map(m => ({ ...m, remove: (e) => { e.preventDefault(); this.setState(s => ({ fileErr: "", f: { ...s.f, files: s.f.files.filter(x => x.id !== m.id) } })); } })),
       hasFiles: f.files.length > 0, filesLabel: (f.files.length === 1 ? "1 file added" : f.files.length + " files added") + ` · up to ${MAX_FILES}`,
@@ -1312,7 +1356,7 @@ class Component extends DCLogic {
     const mkItem = (k, label, icon, showIcon) => { const on = scr === k; return { label, icon, showIcon, go: () => this.go(k), badge: k === "orders" ? badgeN : 0, bg: on ? "#EAEAE8" : "transparent", color: "#14110F", weight: on ? 600 : 400, iconColor: "#14110F" }; };
     const isRail = ns === "rail" && !st.mobile;
     const secItem = (x) => { const on = curSec && curSec[0] === x[0]; return { label: x[1], icon: x[2], showIcon: true, go: secGo(x), badge: x[0] === "orders" ? badgeN : 0, bg: on ? "#EAEAE8" : "transparent", color: "#14110F", weight: on ? 600 : 400, iconColor: "#14110F" }; };
-    const isNew = !!st.fresh || this.props.homeData === "No orders";
+    const isNew = !!st.fresh || ((st.liveMeta?.totalOrders || 0) === 0 && !st.tenant?.onboardingDone);
     const nav = ns === "combined" ? [["", 0], ["Setup", 1]].map(([title, tier]) => ({ title, plainTitle: !!title, toggleTitle: false, open: true, indent: "0", items: COMBINED.filter(x => x[4] === tier).map(x => ({ ...secItem(x), dot: isNew && ["menu", "ordering", "store"].includes(x[0]) && !(curSec && curSec[0] === x[0]) })) }))
       : ns === "smart" ? [["", 0], ["Grow", 1], ["Set up", 2]].map(([title, tier]) => ({ title, plainTitle: !!title, toggleTitle: false, open: true, indent: "0", items: SMART.filter(x => x[4] === tier).map(secItem) }))
       : (ns === "sections" || (ns === "rail" && st.mobile))
@@ -1450,19 +1494,33 @@ class Component extends DCLogic {
         : { maxW: "880px", cols: "360px minmax(0,1fr)", leftPad: "40px 32px", leftDir: "column", leftGap: "16px", leftAlign: "center", bill: "230px", numAlign: "center", numFs: "88px", rightPad: "32px 32px 28px" },
       giftEnds: new Date(Date.now() + 30 * 864e5).toLocaleDateString(st.lang === "ar" ? "ar-LB-u-nu-latn" : "en-US", { month: "long", day: "numeric" }),
       giftPlan: () => this.go("plan"),
-      ...(() => { const PS = this.props.planState || "Premium", ar = st.lang === "ar", inD = n => FD(new Date(Date.now() + n * 864e5), ar);
-        const T = (n, left) => ({ left, ends: inD(n) });
-        const trial = st.fresh || PS === "Trial" ? T(30, "30 days left") : PS === "Trial ends in 7 days" ? T(7, "7 days left") : PS === "Trial ends tomorrow" ? T(1, "1 day left") : null;
-        const plan = trial ? "trial" : PS === "Free" || PS === "Free, over 50 products" ? "free" : PS === "Suspended" ? "suspended" : "premium";
-        const S = a => a.map(t => ({ t }));
-        const amber = { bg: "#FFF0C2", line: "#FFC52E", ic: "#7A5300" }, grey = { bg: "#F4F4F3", line: "#EAEAE8", ic: "#14110F" }, red = { bg: "#FDE3DB", line: "#F5B5A3", ic: "#C2300B" };
-        const due = FD(new Date(2026, 11, 1), ar), grace = FD(new Date(2026, 11, 15), ar);
-        const bn = st.fresh ? null : PS === "Trial ends in 7 days" ? { ...amber, icon: "gem", segs: S(["Your Premium trial ends on", inD(7), "·", "Then it moves to Free."]) }
-          : PS === "Trial ends tomorrow" ? { ...amber, icon: "gem", segs: S(["Your Premium trial ends tomorrow.", "Then it moves to Free."]) }
-          : PS === "Payment due soon" ? { ...grey, icon: "receipt", segs: S(["Payment due on", due]) }
-          : PS === "Payment late" ? { ...amber, icon: "clock-alert", segs: S(["Payment is late.", "Premium stays on until", grace]) }
-          : PS === "Suspended" ? { ...red, icon: "circle-pause", segs: S(["Premium is off until payment.", "Your storefront stays open."]) } : null;
-        return { trial, plan, bill: PS, bn: bn || { segs: [] }, bnOn: !!bn, archived: PS === "Archived", over50: PS === "Free, over 50 products", talkSales: () => window.open("https://wa.me/96171407202", "_blank") }; })(),
+      ...(() => {
+        const t = st.tenant || {}, ar = st.lang === "ar", inD = n => FD(new Date(Date.now() + n * 864e5), ar);
+        const rawTier = String(t.tier ?? t.tierInfo?.id ?? "t0").toLowerCase();
+        const isFreeTier = !!t.tierInfo?.isFree || rawTier === "0" || rawTier === "t0" || rawTier === "free";
+        const isSuspended = t.status === "suspended";
+        const isArchived = t.status === "archived";
+        const trialDaysLeft = typeof t.trialDaysLeft === "number" ? t.trialDaysLeft : (t.trialEndsAt ? Math.max(0, Math.ceil((new Date(t.trialEndsAt).getTime() - Date.now()) / 864e5)) : 0);
+        const trial = trialDaysLeft > 0 ? { left: `${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left`, ends: FD(new Date(Date.now() + trialDaysLeft * 864e5), ar) } : null;
+        const plan = trial ? "trial" : isSuspended ? "suspended" : isFreeTier ? "free" : "premium";
+        const PS = isArchived ? "Archived" : isSuspended ? "Suspended" : trial ? "Trial" : isFreeTier ? "Free" : (t.tierInfo?.tag || "Premium");
+        const S = a => a.map(x => ({ t: x }));
+        const amber = { bg: "#FFF0C2", line: "#FFC52E", ic: "#7A5300" }, red = { bg: "#FDE3DB", line: "#F5B5A3", ic: "#C2300B" };
+        const bn = st.fresh ? null
+          : isSuspended ? { ...red, icon: "circle-pause", segs: S(["Premium is off until payment.", "Your storefront stays open."]) }
+          : trial && trialDaysLeft <= 7 ? { ...amber, icon: "gem", segs: S([`Your Premium trial ends in ${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"}.`, "Then it moves to Free."]) }
+          : null;
+        return {
+          trial,
+          plan,
+          bill: PS,
+          bn: bn || { segs: [] },
+          bnOn: !!bn,
+          archived: isArchived,
+          over50: isFreeTier && (st.liveMeta?.productsCount || 0) > 50,
+          talkSales: () => window.open("https://wa.me/96176821669", "_blank"),
+        };
+      })(),
       signOut: () => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); window.__dlTenant = null; this.setState({ signedOut: true, tenant: null }); this.save({ signedOut: true }); },
       storePhones: PHONES.map((n, i) => { const d = ((i - st.storeIdx + 12) % 8) - 4, a = Math.abs(d), sh = (b, y, r, o) => `blur(${b}px) drop-shadow(0 ${y}px ${r}px rgba(20,17,15,${o}))`;
         return { src: `assets/phones/${n}.webp`, dx: d * 74, rot: 0, s: a === 0 ? 1 : a === 1 ? 0.8 : 0.66, o: a === 0 ? 1 : a === 1 ? 0.5 : 0, z: 10 - a, f: a === 0 ? sh(0, 24, 40, 0.18) : sh(1.5, 12, 20, 0.08) }; }),
@@ -1482,16 +1540,28 @@ class Component extends DCLogic {
       switcherLabel: st.tenant?.name || st.tenant?.restaurantName || "My Store",
       switcherLogoBg: st.tenant?.logoUrl ? `url(${st.tenant.logoUrl}) center/cover` : "#F4F4F3",
       accountLogoBg: st.tenant?.logoUrl ? `url(${st.tenant.logoUrl}) center/cover` : "#F4F4F3",
-      accountLogoInitials: st.tenant?.logoUrl ? "" : (st.tenant?.name || "DL").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(),
+      accountLogoInitials: st.tenant?.logoUrl ? "" : ((st.tenant?.name || st.tenant?.ownerName || st.tenant?.ownerEmail || "ST").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "ST"),
       storeLink: `dinelabs.co/${st.tenant?.slug || ""}`,
-      userName: st.tenant?.ownerEmail ? st.tenant.ownerEmail.split("@")[0] : (st.tenant?.name || "Manager"),
-      userInitials: (st.tenant?.name || "DL").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(),
-      unread: st.unread, markRead: () => this.setState({ unread: false }),
+      storefrontPath: "/" + (st.tenant?.slug || ""),
+      qrUrl: `/api/qr?text=${encodeURIComponent((typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (st.tenant?.slug || ""))}`,
+      userName: st.tenant?.ownerName || (st.tenant?.ownerEmail ? st.tenant.ownerEmail.split("@")[0] : (st.tenant?.name || "Manager")),
+      userInitials: ((st.tenant?.ownerName || st.tenant?.name || st.tenant?.ownerEmail || "M").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "M"),
+      unread: st.unread,
+      markRead: (id) => {
+        this.setState({ unread: false });
+        fetch('/api/manager/notifications', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(id ? { id } : { markAll: true }) }).catch(() => {});
+      },
       setNewCount: (n) => { if (n !== st.newCount) this.setState({ newCount: n }); },
       statusTip: paused ? "Resume new orders" : "Pause new orders",
       statusLabel: paused ? `Paused · ${paused}` : "Open",
       statusDot: paused ? "#C28A00" : "#1F7A4D", statusBg: paused ? "#FFF0C2" : "#E6F4EC", statusInk: paused ? "#7A5300" : "#14532D", statusBorder: paused ? "#FFC52E" : "#BFE3CC", statusPulse: paused ? "none" : "dlPulse 1.8s ease-out infinite",
-      openPause: () => this.setState({ modal: "pause" }), pausedText: st.paused || "", newUser: !!st.fresh || this.props.homeData === "No orders", hasLocation: !(st.fresh || this.props.homeData === "No orders") || !!st.locSet, setLoc: (v) => this.setState({ locSet: !!v }), oneBranch: this.props.branches === "One branch", homeData: st.fresh ? "none" : ({ "Few orders": "few", "No orders": "none" }[this.props.homeData] || "established"), openHelp: () => this.setState({ modal: "help", navOpen: false }), openShare: () => this.setState({ modal: "share" }),
+      openPause: () => this.setState({ modal: "pause" }), pausedText: st.paused || "",
+      newUser: isNew,
+      hasLocation: Boolean(st.tenant?.address || (st.tenant?.lat && st.tenant?.lng) || st.locSet),
+      setLoc: (v) => this.setState({ locSet: !!v }),
+      oneBranch: (st.liveMeta?.branchesCount || 1) <= 1,
+      homeData: (st.liveMeta?.totalOrders || 0) === 0 ? "none" : (st.liveMeta?.totalOrders < 5 ? "few" : "established"),
+      openHelp: () => this.setState({ modal: "help", navOpen: false }), openShare: () => this.setState({ modal: "share" }),
       modal: { app: st.modal === "app", help: st.modal === "help", pause: st.modal === "pause", share: st.modal === "share", gift: st.modal === "gift" },
       closeModal: close, stop: (e) => e.stopPropagation(),
       pauseWhich: WHICH.map((label, i) => ({ label, pick: () => this.setState({ pw: i }), bg: st.pw === i ? "#F4F4F3" : "#fff", color: st.pw === i ? "#14110F" : "#14110F", border: st.pw === i ? "#14110F" : "#DADAD7" })),
@@ -1522,8 +1592,36 @@ class Component extends DCLogic {
         this.setState({ paused: st.pf === 4 ? "until resumed" : f.toLowerCase(), modal: null });
         this.toast(`New ${w}orders paused`);
       },
-      copyLink: () => { try { navigator.clipboard.writeText("https://dinelabs.co/" + (st.tenant?.slug || "")); } catch (e) {} this.toast("Link copied"); },
-      downloadQr: () => this.toast("QR code downloaded"),
+      copyLink: () => { const full = (typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (st.tenant?.slug || ""); try { navigator.clipboard.writeText(full); } catch (e) {} this.toast("Link copied"); },
+      downloadQr: () => {
+        const full = (typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (st.tenant?.slug || "");
+        const a = document.createElement("a");
+        a.href = `/api/qr?text=${encodeURIComponent(full)}&download=1`;
+        a.download = `${st.tenant?.slug || "store"}-qr.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        this.toast("QR code downloaded");
+      },
+      printQr: () => {
+        const full = (typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (st.tenant?.slug || "");
+        const name = (st.tenant?.name || "Our Menu").replace(/</g, "&lt;");
+        const qrSrc = `/api/qr?text=${encodeURIComponent(full)}`;
+        const w = window.open("", "_blank", "width=520,height=640");
+        if (w) {
+          w.document.write(`<!doctype html><html><body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 24px"><h1>${name}</h1><p>Scan to view our menu &amp; order</p><img src="${qrSrc}" style="width:260px;height:260px;margin:20px auto;display:block"/><p style="font-weight:600">${full.replace(/</g, "&lt;")}</p><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+          w.document.close();
+        }
+      },
+      shareWhatsapp: () => {
+        const full = (typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (st.tenant?.slug || "");
+        window.open(`https://wa.me/?text=${encodeURIComponent(`Order online from ${st.tenant?.name || "us"}: ${full}`)}`, "_blank");
+      },
+      shareInstagram: () => {
+        const full = (typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (st.tenant?.slug || "");
+        try { navigator.clipboard.writeText(full); } catch (e) {}
+        this.toast("Link copied — paste it into your Instagram bio or story");
+      },
       toastMsg: st.toastMsg,
     };
   }

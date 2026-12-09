@@ -52,17 +52,16 @@ export default class SiteApp extends React.Component {
     ['casa-della-pasta', 'casa-pasta'],
     ['frankies', 'frankies'],
   ];
-  // TODO before launch: fill in from the "Inputs" table. Empty values link to #todo-<key>.
   CFG = {
     signup: '/manager/signup',
     login: '/manager',
-    store: 'javascript:void(0)',
+    store: '/bartartine',
     privacy: '/privacy',
     terms: '/terms',
     instagram: 'https://www.instagram.com/dinelabs.co/',
     linkedin: 'https://www.linkedin.com/company/dinelabs/',
-    waitlist: 'https://formsubmit.co/ajax/team@dinelabs.co',
-    wa: '96171407202',
+    waitlist: '/api/support',
+    wa: '96176821669',
   };
   url(k) {
     return this.CFG[k] || '#todo-' + k;
@@ -412,11 +411,20 @@ export default class SiteApp extends React.Component {
     if (this.state.wlBusy) return;
     this.setState({ wlErr: '', wlBusy: true });
     try {
-      if (!this.CFG.waitlist) throw new Error('TODO: waitlist endpoint (CFG.waitlist) is not set');
-      const r = await fetch(this.CFG.waitlist, {
+      const endpoint = this.CFG.waitlist || '/api/support';
+      const payload = endpoint.startsWith('/')
+        ? {
+            ticketNo: 'WL-' + Date.now().toString().slice(-6),
+            name: 'Waitlist Lead',
+            reachMethod: 'Email',
+            email,
+            message: `Dinelabs waitlist signup for product: ${product} (lang: ${this.state.lang})`,
+          }
+        : { _subject: 'Dinelabs waitlist: ' + product, email, product, lang: this.state.lang };
+      const r = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ _subject: 'Dinelabs waitlist: ' + product, email, product, lang: this.state.lang }),
+        body: JSON.stringify(payload),
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       this.setState((s) => ({ wlBusy: false, joinedP: { ...s.joinedP, [product]: true } }));

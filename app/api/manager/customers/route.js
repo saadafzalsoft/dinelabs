@@ -1,19 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { getSessionFromRequest, getMasqueradeFromRequest } from '@/lib/auth';
-
-async function getTenantId(request) {
-  const session = getSessionFromRequest(request);
-  if (!session) return null;
-  if (session.role === 'superadmin') {
-    const masquerade = getMasqueradeFromRequest(request);
-    return masquerade ? masquerade.tenantId : null;
-  }
-  if (session.tenantId) return session.tenantId;
-  const db = await getDb();
-  const user = await db.collection('users').findOne({ email: session.email });
-  return user?.tenantId || null;
-}
+import { getAuthorizedTenantId } from '@/lib/auth';
 
 function getItemName(item) {
   if (!item?.name) return 'Item';
@@ -25,7 +12,7 @@ function getItemName(item) {
 
 export async function GET(request) {
   try {
-    const tenantId = await getTenantId(request);
+    const tenantId = await getAuthorizedTenantId(request, getDb);
     if (!tenantId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -34,13 +21,15 @@ export async function GET(request) {
     const orders = await db.collection('orders')
       .find({ tenantId: tenantId.toString() })
       .sort({ createdAt: -1 })
+      .limit(5000)
       .toArray();
 
     const map = new Map();
     for (const o of orders) {
       const name = o.customer?.name?.trim() || 'Guest';
       const phone = o.customer?.phone?.trim() || '';
-      const key = phone || name.toLowerCase();
+      const email = o.customer?.email?.trim() || '';
+      const key = phone || email || name.toLowerCase();
       const total = Number(o.total) || 0;
       const createdAt = o.createdAt ? new Date(o.createdAt) : new Date();
 
@@ -48,11 +37,13 @@ export async function GET(request) {
         map.set(key, {
           name,
           phone,
+          email,
           orders: 0,
           spent: 0,
           lastAt: createdAt.getTime(),
           firstAt: createdAt.getTime(),
           itemCounts: new Map(),
+          recentOrders: [],
         });
       }
 
@@ -61,6 +52,16 @@ export async function GET(request) {
       c.spent += total;
       if (createdAt.getTime() > c.lastAt) c.lastAt = createdAt.getTime();
       if (createdAt.getTime() < c.firstAt) c.firstAt = createdAt.getTime();
+      if (c.recentOrders.length < 5) {
+        c.recentOrders.push({
+          id: o._id?.toString(),
+          orderNo: o.orderNo,
+          type: o.type,
+          status: o.status,
+          total: Math.round(total * 100) / 100,
+          createdAt: createdAt.toISOString(),
+        });
+      }
 
       for (const it of o.items || []) {
         const iName = getItemName(it);
@@ -81,11 +82,13 @@ export async function GET(request) {
         return {
           name: c.name,
           phone: c.phone,
+          email: c.email,
           orders: c.orders,
           spent: Math.round(c.spent * 100) / 100,
           lastAt: c.lastAt,
           firstAt: c.firstAt,
           fav,
+          recentOrders: c.recentOrders,
         };
       })
       .sort((a, b) => b.orders - a.orders || b.spent - a.spent);

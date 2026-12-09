@@ -6,7 +6,7 @@ import Link from 'next/link';
 
 import SearchSelect from '../../components/SearchSelect';
 import { checkIfStoreOpen } from '../../../lib/timezone';
-import { getThemeCss } from '../../../lib/theme';
+import { getThemeCss, sanitizeHref } from '../../../lib/theme';
 import { PHONE_CODES } from '../../../lib/constants';
 
 export default function CheckoutPage() {
@@ -17,6 +17,7 @@ export default function CheckoutPage() {
 
   // Loading and State
   const [loading, setLoading] = useState(true);
+  const [storeError, setStoreError] = useState('');
   const [tenant, setTenant] = useState(null);
   const [cart, setCart] = useState([]);
   const [mode, setMode] = useState('dine-in'); // 'dine-in' | 'pickup' | 'delivery'
@@ -48,18 +49,12 @@ export default function CheckoutPage() {
   const [promoError, setPromoError] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
 
-  // Load language from localStorage
+  // Sync document direction with language
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const savedLang = localStorage.getItem(`dinelabs_lang_${storename}`);
-      if (savedLang) setLang(savedLang);
-    }
-  }, [storename]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      document.documentElement.dir = 'ltr';
-      document.body.dir = 'ltr';
+      const dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.dir = dir;
+      document.body.dir = dir;
     }
   }, [lang]);
 
@@ -112,27 +107,59 @@ export default function CheckoutPage() {
   // Fetch tenant info and load cart from localStorage on mount
   useEffect(() => {
     async function init() {
+      const savedLang = typeof window !== 'undefined' ? localStorage.getItem(`dinelabs_lang_${storename}`) : null;
+      if (savedLang) setLang(savedLang);
       try {
-        const settingsRes = await fetch(`/api/tenant/settings?tenantSlug=${storename}`);
+        const savedCust = typeof window !== 'undefined' ? localStorage.getItem(`dinelabs_customer_${storename}`) : null;
+        if (savedCust) {
+          const c = JSON.parse(savedCust);
+          if (c.name) setName(c.name);
+          if (c.email) setEmail(c.email);
+          if (c.countryCode) setCountryCode(c.countryCode);
+          if (c.phoneNum) setPhoneNum(c.phoneNum);
+          if (c.city) setCity(c.city);
+          if (c.street) setStreet(c.street);
+          if (c.building) setBuilding(c.building);
+          if (c.floor) setFloor(c.floor);
+          if (c.instructions) setInstructions(c.instructions);
+        }
+      } catch (e) {
+        console.error('Error loading saved customer data', e);
+      }
+
+      let loadedTenant = null;
+      try {
+        const settingsRes = await fetch(`/api/tenant/settings?tenantSlug=${encodeURIComponent(storename)}`);
         if (settingsRes.ok) {
           const t = await settingsRes.json();
+          loadedTenant = t;
+          if (t.status && t.status !== 'active') {
+            setStoreError('This store is currently unavailable for ordering.');
+          }
           setTenant(t);
+          if (t.deliveryMode === 'custom' && Array.isArray(t.deliveryZones) && t.deliveryZones.length > 0) {
+            setSelectedZoneId(prev => prev || t.deliveryZones[0].id || '');
+          }
           const ctry = String(t.country || '').trim();
           const ctryMap = { Lebanon: '+961', 'United Arab Emirates': '+971', 'Saudi Arabia': '+966', Germany: '+49', France: '+33', 'United Kingdom': '+44', 'United States': '+1', Qatar: '+974', Kuwait: '+965', Jordan: '+962', Egypt: '+20', Cyprus: '+357' };
           const isoMatch = PHONE_CODES.find(p => p.label.startsWith(ctry.toUpperCase() + ' '));
           const defCode = ctryMap[ctry] || (isoMatch && isoMatch.value);
           if (defCode) setCountryCode(defCode);
+        } else {
+          setStoreError('Store not found.');
         }
       } catch (err) {
         console.error('Error fetching tenant settings', err);
+        setStoreError('Could not load store information.');
       }
 
       // Fetch physical tables for Dine-in interactive layouts
+      let loadedTables = [];
       try {
         const tablesRes = await fetch(`/api/tables?tenantSlug=${storename}`);
         if (tablesRes.ok) {
-          const tablesData = await tablesRes.json();
-          setTablesList(tablesData);
+          loadedTables = await tablesRes.json();
+          setTablesList(loadedTables);
         }
       } catch (err) {
         console.error('Failed fetching tables', err);
@@ -172,43 +199,32 @@ export default function CheckoutPage() {
         }
       }
 
+      let nextMode = 'dine-in';
       const savedMode = localStorage.getItem(`dinelabs_mode_${storename}`);
-      if (currentTable) {
-        setMode(savedMode && ['dine-in', 'pickup', 'delivery'].includes(savedMode) ? savedMode : 'dine-in');
-      } else {
-        if (savedMode && savedMode !== 'dine-in') {
-          setMode(savedMode);
-        } else {
-          setMode('pickup');
-        }
+      const modes = loadedTenant?.enabledModes || { dineIn: true, pickup: true, delivery: true };
+      const isModeEnabled = (m) => (m === 'dine-in' ? !!modes.dineIn : m === 'pickup' ? !!modes.pickup : m === 'delivery' ? !!modes.delivery : false);
+      if (currentTable && modes.dineIn) {
+        nextMode = savedMode && isModeEnabled(savedMode) ? savedMode : 'dine-in';
+      } else if (savedMode && savedMode !== 'dine-in' && isModeEnabled(savedMode)) {
+        nextMode = savedMode;
+      } else if (modes.pickup) {
+        nextMode = 'pickup';
+      } else if (modes.delivery) {
+        nextMode = 'delivery';
+      } else if (modes.dineIn) {
+        nextMode = 'dine-in';
+      }
+      setMode(nextMode);
+
+      if (nextMode === 'dine-in' && !currentTable && loadedTables?.length > 0) {
+        const availableTable = loadedTables.find(t => !t.isBooked);
+        setTableNo(availableTable ? availableTable.name : loadedTables[0].name);
       }
 
       setLoading(false);
     }
     init();
-  }, [storename, router]);
-
-  // Auto-fill customer form from localStorage
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = localStorage.getItem(`dinelabs_customer_${storename}`);
-      if (saved) {
-        const c = JSON.parse(saved);
-        if (c.name) setName(c.name);
-        if (c.email) setEmail(c.email);
-        if (c.countryCode) setCountryCode(c.countryCode);
-        if (c.phoneNum) setPhoneNum(c.phoneNum);
-        if (c.city) setCity(c.city);
-        if (c.street) setStreet(c.street);
-        if (c.building) setBuilding(c.building);
-        if (c.floor) setFloor(c.floor);
-        if (c.instructions) setInstructions(c.instructions);
-      }
-    } catch (e) {
-      console.error('Error loading saved customer data', e);
-    }
-  }, [storename]);
+  }, [storename, router, tableParam]);
 
   // Persist customer form data to localStorage on change
   useEffect(() => {
@@ -217,20 +233,10 @@ export default function CheckoutPage() {
     localStorage.setItem(`dinelabs_customer_${storename}`, JSON.stringify(data));
   }, [name, email, countryCode, phoneNum, city, street, building, floor, instructions, storename]);
 
-  // Auto-assign table if missing in Dine-in mode
-  useEffect(() => {
-    if (mode === 'dine-in' && !tableNo && tablesList.length > 0) {
-      const availableTable = tablesList.find(t => !t.isBooked);
-      if (availableTable) {
-        setTableNo(availableTable.name);
-      } else {
-        setTableNo(tablesList[0].name);
-      }
-    }
-  }, [mode, tableNo, tablesList]);
-
-  // Check if store is open in store's local timezone
-  const isClosed = tenant ? !checkIfStoreOpen(tenant.openingHours, tenant.country) : false;
+  // Check if store is paused or closed in store's local timezone
+  const isClosed = tenant
+    ? (Boolean(tenant.pausedUntil && new Date(tenant.pausedUntil) > new Date()) || !checkIfStoreOpen(tenant.openingHours, tenant.country, tenant.timezone, tenant.specialDates))
+    : false;
 
   // Dynamic price formatter using comma decimal separator: LBP XX,XX or $XX,XX
   const formatPrice = (amount) => {
@@ -283,7 +289,13 @@ export default function CheckoutPage() {
       const res = await fetch('/api/promotions/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenantSlug: storename, code: promoInput.trim(), subtotal, items: cart.map(i => ({ productId: i._id || i.id, totalPrice: i.totalPrice })) })
+        body: JSON.stringify({
+          tenantSlug: storename,
+          code: promoInput.trim(),
+          subtotal,
+          type: mode,
+          items: cart.map(i => ({ productId: i.productId || i._id || i.id, totalPrice: i.totalPrice })),
+        })
       });
       const data = await res.json();
       if (!res.ok || !data.valid) {
@@ -364,7 +376,7 @@ export default function CheckoutPage() {
           tableNo: mode === 'dine-in' ? tableNo : null
         },
         items: cart.map(item => ({
-          productId: item.productId,
+          productId: item.productId || item._id || item.id,
           name: item.name,
           price: item.basePrice,
           quantity: item.quantity,
@@ -374,6 +386,8 @@ export default function CheckoutPage() {
           notes: item.notes || '',
           priceCalculated: item.unitPrice
         })),
+        selectedZoneId: mode === 'delivery' && tenant?.deliveryMode === 'custom' ? selectedZoneId : '',
+        paymentMethod,
         subtotal,
         deliveryFee,
         discount: discountAmount,
@@ -404,6 +418,19 @@ export default function CheckoutPage() {
       setSubmitting(false);
     }
   };
+
+  if (storeError && !loading) {
+    return (
+      <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="main-viewport" style={{ backgroundColor: 'var(--bg-secondary)', minHeight: '100vh', padding: '80px 20px', textAlign: 'center' }}>
+        <div style={{ maxWidth: '460px', margin: '0 auto', backgroundColor: 'var(--dl-surface, #ffffff)', borderRadius: '24px', padding: '32px', border: '1px solid var(--border-light)' }}>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', fontWeight: '800', marginBottom: '12px' }}>{storeError}</h2>
+          <Link href={`/${storename}`} className="checkout-btn" style={{ display: 'inline-flex', textDecoration: 'none', padding: '12px 24px', borderRadius: '12px', marginTop: '12px' }}>
+            {d.backToMenu || 'Back to Menu'}
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (loading || !tenant) {
     return (
@@ -449,7 +476,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div dir="ltr" className="main-viewport" style={{ backgroundColor: 'var(--bg-secondary)', minHeight: '100vh', padding: isClosed ? '80px 20px 40px 20px' : '40px 20px' }}>
+    <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="main-viewport" style={{ backgroundColor: 'var(--bg-secondary)', minHeight: '100vh', padding: isClosed ? '80px 20px 40px 20px' : '40px 20px' }}>
       {isClosed && (
         <div className="closed-banner" style={{ 
           position: 'fixed', 
@@ -708,9 +735,9 @@ export default function CheckoutPage() {
                       </div>
                       )}
                       
-                      {tenant.googleMapsLink && (
+                      {sanitizeHref(tenant.googleMapsLink) && (
                         <a 
-                          href={tenant.googleMapsLink}
+                          href={sanitizeHref(tenant.googleMapsLink)}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ 

@@ -167,6 +167,17 @@ export async function POST(request) {
           { status: 400, headers: rlHeaders }
         );
       }
+      const alreadyUsed = await db.collection('email_verifications').findOne({
+        email: normEmail,
+        purpose: 'signup_google_used',
+        googleId: String(googleId),
+      });
+      if (alreadyUsed) {
+        return NextResponse.json(
+          { error: 'This Google verification token has already been used.' },
+          { status: 400, headers: rlHeaders }
+        );
+      }
     } else {
       return NextResponse.json(
         { error: 'Email verification is required before creating an account.' },
@@ -199,25 +210,9 @@ export async function POST(request) {
       );
     }
 
-    // Determine target tier from request (plan or tier)
-    let targetTierId = 't0';
-    const planCandidate = (tier || plan || '').toString().trim().toLowerCase();
-    if (planCandidate) {
-      if (['t0', 't1', 't2', 't3'].includes(planCandidate)) {
-        targetTierId = planCandidate;
-      } else if (planCandidate.includes('prem') || planCandidate.includes('pro')) {
-        targetTierId = 't2';
-      } else if (planCandidate.includes('enter') || planCandidate.includes('biz') || planCandidate.includes('business')) {
-        targetTierId = 't3';
-      } else if (planCandidate.includes('start') || planCandidate.includes('basic')) {
-        targetTierId = 't1';
-      }
-    }
-
+    // Self-service signup starts on Free tier (t0) with a 30-day trial; paid tiers require billing/Super Admin
+    const targetTierId = 't0';
     let chosenTier = await db.collection('tiers').findOne({ _id: targetTierId });
-    if (!chosenTier && targetTierId !== 't0') {
-      chosenTier = await db.collection('tiers').findOne({ _id: 't0' });
-    }
 
     if (!chosenTier) {
       chosenTier = {
@@ -321,6 +316,16 @@ export async function POST(request) {
         { _id: verificationRecordId },
         { $set: { used: true, usedAt: Date.now() } }
       ).catch(() => {});
+    } else if (verifiedClaims.purpose === 'signup_google_verified') {
+      await db.collection('email_verifications').insertOne({
+        _id: new ObjectId().toString(),
+        email: normEmail,
+        purpose: 'signup_google_used',
+        googleId: String(googleId),
+        used: true,
+        usedAt: Date.now(),
+        createdAt: new Date(),
+      }).catch(() => {});
     }
 
     // Sign session token

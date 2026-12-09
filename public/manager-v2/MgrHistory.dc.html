@@ -15,10 +15,10 @@
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;overflow:hidden">
     <div style="display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-bottom:1px solid #EAEAE8">
       <label style="flex:1;min-width:220px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:#F4F4F3"><i class="icon-search" style="font-size:16px;color:#5A5A57"></i><input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search by number, name or phone" style="flex:1;border:0;background:none;font-size:{{ ui.fs }};box-shadow:none !important"></label>
-      <dc-import name="Dropdown" options="Last 7 days|Today|Last 30 days|Last 90 days" height="{{ 40 }}" weight="{{ 500 }}" font-size="{{ ui.fs }}" hint-size="160px,40px"></dc-import>
+      <dc-import name="Dropdown" options="90=Last 90 days|1=Today|7=Last 7 days|30=Last 30 days" value="{{ range }}" on-change="{{ onRange }}" height="{{ 40 }}" weight="{{ 500 }}" font-size="{{ ui.fs }}" hint-size="160px,40px"></dc-import>
       <dc-import name="Dropdown" options="all=All order types|Delivery|Pickup|Dine-in" value="{{ type }}" on-change="{{ onType }}" height="{{ 40 }}" weight="{{ 500 }}" font-size="{{ ui.fs }}" hint-size="160px,40px"></dc-import>
       <dc-import name="Dropdown" options="all=All statuses|Completed|Rejected|Cancelled" value="{{ status }}" on-change="{{ onStatus }}" height="{{ 40 }}" weight="{{ 500 }}" font-size="{{ ui.fs }}" hint-size="160px,40px"></dc-import>
-      <dc-import name="Dropdown" options="All payments|Card|Cash" height="{{ 40 }}" weight="{{ 500 }}" font-size="{{ ui.fs }}" hint-size="160px,40px"></dc-import>
+      <dc-import name="Dropdown" options="all=All payments|Card|Cash" value="{{ payFilter }}" on-change="{{ onPay }}" height="{{ 40 }}" weight="{{ 500 }}" font-size="{{ ui.fs }}" hint-size="160px,40px"></dc-import>
     </div>
     <sc-if value="{{ mobile }}"><div>
       <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
@@ -68,28 +68,10 @@
 </sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-const NAMES = [["Lina Saad","+961 3 412 908"],["Rami Khoury","+961 70 555 214"],["Maya Rizk","+961 71 323 482"],["Omar Aoun","+961 75 766 248"],["Sami Tabet","+961 79 979 769"],["Joelle Abi Nader","+961 76 766 246"],["Tarek Mansour","+961 75 979 769"],["Yara Nassar","+961 70 106 991"],["Fadi Chamoun","+961 72 139 341"],["Rita Gemayel","+961 78 313 492"],["Hadi Salem","+961 73 433 109"],["Nour Saad","+961 71 808 872"]];
-const TYPES = [["Delivery","#1F7A4D","#1F7A4D"],["Pickup","#7A5300","#FFC52E"],["Dine-in","#14110F","#14110F"]];
-const ITEMS = [["Pepperoni Party",10],["Tomato & Cheese",14],["Philly Steak",12],["BBQ Chicken",12],["Four Cheese Melt",14],["Strawberry Dream Crêpe",12],["Coca-Cola",2.5]];
-const MON = ["Oct","Nov"];
-const rows = [];
-let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-for (let i = 0; i < 48; i++) {
-  const id = 1040 - i - 1, [name, phone] = NAMES[Math.floor(rnd() * NAMES.length)], t = TYPES[Math.floor(rnd() * 3)];
-  const r = rnd(), status = r < 0.82 ? "Completed" : r < 0.92 ? "Rejected" : "Cancelled";
-  const card = rnd() < 0.55;
-  const items = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => { const [n, p] = ITEMS[Math.floor(rnd() * ITEMS.length)]; return { q: 1 + Math.floor(rnd() * 2), n, p }; });
-  const sub = items.reduce((s, x) => s + x.q * x.p, 0);
-  const tip = status === "Completed" && card && rnd() < 0.45 ? +(sub * 0.12).toFixed(2) : 0;
-  const day = 13 - Math.floor(i / 4), d = day > 0 ? `${day} Nov` : `${31 + day} Oct`;
-  const hh = String(11 + Math.floor(rnd() * 11)).padStart(2, "0"), mm = String(Math.floor(rnd() * 60)).padStart(2, "0");
-  rows.push({ id, name, phone, t, status, card, items, sub, tip, date: `${d} · ${hh}:${mm}`, failed: i === 30,
-    reason: status === "Rejected" ? ["Too busy", "Out of stock", "Closing soon"][i % 3] : status === "Cancelled" ? "Customer asked" : "" });
-}
 const money = (v) => (window.__dlCurrency || "€") + Number(v || 0).toFixed(2);
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
-  state = { rows: [], sort: "id", dir: "desc", q: "", type: "all", status: "all", tip: true, det: null };
+  state = { rows: [], sort: "id", dir: "desc", q: "", range: "90", type: "all", status: "all", payFilter: "all", tip: true, det: null };
   componentDidMount() {
     fetch('/api/orders').then(r => r.ok ? r.json() : []).then(raw => {
       if (!Array.isArray(raw)) return;
@@ -99,7 +81,7 @@ class Component extends DCLogic {
         const items = (o.items || []).map(it => ({
           q: it.quantity || it.qty || 1,
           n: typeof it.name === 'object' ? (it.name.en || it.name.de || Object.values(it.name)[0] || 'Item') : (it.name || 'Item'),
-          p: Number(it.price) || 0,
+          p: Number(it.priceCalculated ?? it.price) || 0,
         }));
         const d = o.createdAt ? new Date(o.createdAt) : new Date();
         const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -109,11 +91,12 @@ class Component extends DCLogic {
           phone: o.customer?.phone || '',
           t: typeKey,
           status,
-          card: o.paymentStatus === 'paid' || Boolean(o.isPaid),
+          card: o.paymentMethod === 'card' || o.paymentStatus === 'paid' || Boolean(o.isPaid),
           items,
-          sub: Number(o.subtotal || o.total) || 0,
+          total: Number(o.total) || 0,
           tip: Number(o.tip) || 0,
           date,
+          ts: d.getTime(),
           failed: false,
           reason: o.cancellationReason || o.rejectionReason || '',
         };
@@ -123,16 +106,26 @@ class Component extends DCLogic {
   }
   pay(r) {
     if (r.failed) return ["Card payment failed", "circle-alert", "#FFE6DE", "#C2300B", "#FFC0AC", ""];
-    if (r.status !== "Completed" && r.card) return ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8", `Refunded ${money(r.sub)}`];
+    if (r.status !== "Completed" && r.card) return ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8", `Refunded ${money(r.total)}`];
     if (r.status !== "Completed") return ["Cash · to collect", "banknote", "#fff", "#5A5A57", "#EAEAE8", ""];
     return r.card ? ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8", ""] : ["Paid · Cash", "banknote", "#fff", "#14110F", "#EAEAE8", ""];
   }
   renderVals() {
     const st = this.state, q = st.q.trim().toLowerCase().replace("#", "");
-    const list = st.rows.filter(r => (st.type === "all" || r.t[0] === st.type) && (st.status === "all" || r.status === st.status) && (!q || String(r.id).includes(q) || r.name.toLowerCase().includes(q) || r.phone.replace(/\s/g, "").includes(q.replace(/\s/g, ""))));
+    const days = parseInt(st.range || "90", 10) || 90;
+    const sinceMs = days === 1
+      ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime()
+      : Date.now() - days * 86400000;
+    const list = st.rows.filter(r =>
+      (r.ts >= sinceMs) &&
+      (st.type === "all" || r.t[0] === st.type) &&
+      (st.status === "all" || r.status === st.status) &&
+      (st.payFilter === "all" || (st.payFilter === "Card" ? r.card : !r.card)) &&
+      (!q || String(r.id).includes(q) || r.name.toLowerCase().includes(q) || r.phone.replace(/\s/g, "").includes(q.replace(/\s/g, "")))
+    );
     const sInk = (s) => s === "Completed" ? "#14110F" : "#C2300B";
     const sDot = (s) => s === "Completed" ? "#1F7A4D" : "#C2300B";
-    const K = { id: r => r.id, name: r => r.name.toLowerCase(), type: r => r.t[0], status: r => r.status, pay: r => this.pay(r)[0], total: r => r.sub + r.tip };
+    const K = { id: r => r.id, name: r => r.name.toLowerCase(), type: r => r.t[0], status: r => r.status, pay: r => this.pay(r)[0], total: r => r.total };
     const dir = st.dir === "asc" ? 1 : -1, key = K[st.sort] || K.id;
     list.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
     const COLS = [["id","Order","left"],["name","Customer","left"],["type","Channel","left"],["status","Status","left"],["pay","Payment","left"],["total","Total","right"]];
@@ -141,15 +134,19 @@ class Component extends DCLogic {
     return {
       ui: UI(this.props.mobile), mobile: !!this.props.mobile, desktop: !this.props.mobile,
       showTip: st.tip, hideTip: () => this.setState({ tip: false }),
-      q: st.q, onQ: (e) => this.setState({ q: e.target.value }), type: st.type, onType: (e) => this.setState({ type: e.target.value }), status: st.status, onStatus: (e) => this.setState({ status: e.target.value }),
+      q: st.q, onQ: (e) => this.setState({ q: e.target.value }),
+      range: st.range, onRange: (e) => this.setState({ range: e.target.value }),
+      type: st.type, onType: (e) => this.setState({ type: e.target.value }),
+      status: st.status, onStatus: (e) => this.setState({ status: e.target.value }),
+      payFilter: st.payFilter, onPay: (e) => this.setState({ payFilter: e.target.value }),
       rows: list.map(r => { const p = this.pay(r); return { id: r.id, date: r.date, name: r.name, phone: r.phone, type: r.t[0], tInk: r.t[1], tDot: r.t[2], status: r.status, sInk: sInk(r.status), sDot: sDot(r.status),
-        pay: p[0], payIcon: p[1], payBg: p[2], payInk: p[3], payBorder: p[4], refund: p[5], total: money(r.sub + r.tip), tip: r.tip ? `incl. ${money(r.tip)} tip` : "", open: () => this.setState({ det: r.id }) }; }),
+        pay: p[0], payIcon: p[1], payBg: p[2], payInk: p[3], payBorder: p[4], refund: p[5], total: money(r.total), tip: r.tip ? `incl. ${money(r.tip)} tip` : "", open: () => this.setState({ det: r.id }) }; }),
       cols: COLS.map(([k, label, align], i) => { const on = (st.sort || "id") === k; return { label, align: align === "right" ? "end" : "start", padL: i === 0 ? "16px" : "12px", padR: i === COLS.length - 1 ? "16px" : "12px", dir: align === "right" ? "row-reverse" : "row",
         ink: on ? "#14110F" : "#5A5A57", icon: on ? (st.dir === "asc" ? "arrow-up" : "arrow-down") : "arrow-up-down", iconOp: on ? 1 : 0.45, aria: on ? (st.dir === "asc" ? "ascending" : "descending") : "none",
         sort: () => this.setState(s => ({ sort: k, dir: (s.sort || "id") === k ? (s.dir === "asc" ? "desc" : "asc") : (k === "name" || k === "type" || k === "status" || k === "pay" ? "asc" : "desc") })) }; }),
       none: list.length === 0, footer: `${list.length} orders · Tips ${money(tips)}`,
       det: d ? { id: d.id, status: d.status, sInk: sInk(d.status), type: d.t[0], date: d.date, reason: d.reason, name: d.name, phone: d.phone,
-        items: d.items.map(i => ({ q: i.q, n: i.n, p: money(i.q * i.p) })), total: money(d.sub + d.tip), pay: this.pay(d)[0] + (this.pay(d)[5] ? " · " + this.pay(d)[5] : "") } : null,
+        items: d.items.map(i => ({ q: i.q, n: i.n, p: money(i.q * i.p) })), total: money(d.total), pay: this.pay(d)[0] + (this.pay(d)[5] ? " · " + this.pay(d)[5] : "") } : null,
       close: () => this.setState({ det: null }), stop: (e) => e.stopPropagation(),
     };
   }

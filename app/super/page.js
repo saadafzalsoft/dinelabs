@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 const STEPS = ['Verifying credentials', 'Checking admin permissions', 'Opening console'];
@@ -354,9 +355,9 @@ export default function SuperLoginPage() {
             <div style={{ animation: 'dl-rise .5s ease-out 300ms both', height: '1px', background: '#1f1f22', margin: '32px 0 22px' }}></div>
             <div style={{ animation: 'dl-rise .5s ease-out 320ms both', fontSize: '14px', lineHeight: 1.5, color: '#9a9aa2' }}>
               Are you a restaurant manager?{' '}
-              <a href="/manager" style={{ color: '#f4f4f5', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+              <Link href="/manager" style={{ color: '#f4f4f5', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
                 Store manager login
-              </a>
+              </Link>
             </div>
           </form>
         )}

@@ -115,7 +115,9 @@ function LiveOrdersPageContent() {
 
   // Load dismissed orders from localStorage on mount
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active || typeof window === 'undefined') return;
       try {
         const saved = localStorage.getItem('dl_dismissed_orders');
         if (saved) {
@@ -124,10 +126,9 @@ function LiveOrdersPageContent() {
       } catch (e) {
         console.error('Failed loading dismissed orders list', e);
       }
-    }
+    });
+    return () => { active = false; };
   }, []);
-
-
 
   // Check if there is an orderNo query scanning parameter to highlight & auto-open
   useEffect(() => {
@@ -136,7 +137,7 @@ function LiveOrdersPageContent() {
       if (scannedOrderNo) {
         const targetOrder = orders.find(o => o.orderNo.toString() === scannedOrderNo.toString());
         if (targetOrder) {
-          setSelectedOrder(targetOrder);
+          Promise.resolve().then(() => setSelectedOrder(targetOrder));
           // Clean search query from URL to avoid locked redirects on manual reloads
           const cleanUrl = window.location.pathname;
           window.history.replaceState({}, document.title, cleanUrl);
@@ -144,18 +145,6 @@ function LiveOrdersPageContent() {
       }
     }
   }, [orders, searchParams]);
-
-  // Persistent audio alert loop for Pending orders
-  const pendingOrdersCount = orders.filter(o => o.status === 'pending').length;
-
-  useEffect(() => {
-    if (pendingOrdersCount > 0) {
-      startNotificationSound();
-    } else {
-      stopNotificationSound();
-    }
-    return () => stopNotificationSound();
-  }, [pendingOrdersCount]);
 
   const startNotificationSound = () => {
     if (soundIntervalRef.current) return;
@@ -204,6 +193,18 @@ function LiveOrdersPageContent() {
       soundIntervalRef.current = null;
     }
   };
+
+  // Persistent audio alert loop for Pending orders
+  const pendingOrdersCount = orders.filter(o => o.status === 'pending').length;
+
+  useEffect(() => {
+    if (pendingOrdersCount > 0) {
+      startNotificationSound();
+    } else {
+      stopNotificationSound();
+    }
+    return () => stopNotificationSound();
+  }, [pendingOrdersCount]);
 
   const triggerAlertSoundToggle = () => {
     if (!audioContextRef.current) {

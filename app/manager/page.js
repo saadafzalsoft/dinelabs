@@ -607,7 +607,7 @@ export default function ManagerSignInPage() {
                 `Didn't get it? You can resend in ${cooldown}s.`
               ) : (
                 <>
-                  Didn't get it? Check your spam folder or{' '}
+                  Didn&apos;t get it? Check your spam folder or{' '}
                   <button
                     type="button"
                     onClick={(e) => { handleSendReset(e); setCode(''); }}

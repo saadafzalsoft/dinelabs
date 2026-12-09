@@ -15,7 +15,8 @@
   <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-0.03em">Your account</h1><p style="margin:4px 0 0;font-size:14px;color:#5A5A57">Your login is shared with the Dinelabs app.</p></div>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px">
     <div style="display:flex;align-items:center;gap:14px;padding:20px;border-bottom:1px solid #EAEAE8"><span style="width:52px;height:52px;border-radius:99px;background:#F4F4F3;color:#14110F;font-size:16px;font-weight:600;display:grid;place-items:center">{{ acctIni }}</span><span><b style="display:block;font-size:16px;font-weight:600">{{ acctName }}</b><span style="font-size:13px;color:#5A5A57">Owner · {{ acctStore }}</span></span></div>
-    <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px"><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Full name<input value="{{ acctName }}" onChange="{{ onAcctName }}" style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }};font-weight:400"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input value="{{ acctEmail }}" readonly style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }};font-weight:400;background:#FAFAFA"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Your phone number<input type="tel" dir="ltr" value="{{ acctPhone }}" onChange="{{ onAcctPhone }}" style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }};font-weight:400;text-align:start"><span style="font-weight:400;font-size:12px;color:#5A5A57">Our team reaches you here on WhatsApp. Customers never see it.</span></label></div>
+    <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px"><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Full name<input value="{{ acctName }}" onInput="{{ onAcctName }}" style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }};font-weight:400"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input value="{{ acctEmail }}" readonly style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }};font-weight:400;background:#FAFAFA"></label><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Your phone number<input type="tel" dir="ltr" value="{{ acctPhone }}" onInput="{{ onAcctPhone }}" style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }};font-weight:400;text-align:start"><span style="font-weight:400;font-size:12px;color:#5A5A57">Our team reaches you here on WhatsApp. Customers never see it.</span></label></div>
+    <div style="display:flex;justify-content:flex-end;padding:12px 20px;border-top:1px solid #EAEAE8"><button onClick="{{ saveProfile }}" style="height:40px;padding:0 18px;border-radius:12px;border:0;background:#14110F;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Save profile</button></div>
   </section>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px">
     <button onClick="{{ changePw }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:16px 20px;border:0;border-bottom:1px solid #EAEAE8;border-radius:14px 14px 0 0;background:#fff;cursor:pointer;text-align:start" style-hover="background:#FAFAFA"><i class="icon-key-round" style="font-size:18px"></i><b style="flex:1;font-size:14px;font-weight:600">Change password</b><i class="icon-chevron-right" style="font-size:16px;color:#5A5A57"></i></button>
@@ -52,36 +53,47 @@
   <div onClick="{{ closeDel }}" style="position:fixed;inset:0;z-index:75;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
     <div onClick="{{ stop }}" style="width:100%;max-width:460px;background:#fff;border-radius:{{ ui.radius }};padding:24px;display:flex;flex-direction:column;gap:12px;animation:{{ ui.anim }};max-height:92dvh;overflow-y:auto;padding-bottom:{{ ui.safe }}">
       <b style="font-size:18px;font-weight:600">Delete your account?</b>
-      <span style="font-size:14px;color:#14110F;line-height:1.5">Your storefront goes offline now for every branch. Everything is deleted after 30 days. Sign in before then to cancel.</span>
+      <span style="font-size:14px;color:#14110F;line-height:1.5">Your storefront goes offline now for every branch and your account is deactivated.</span>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button onClick="{{ closeDel }}" style="height:44px;padding:0 20px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Keep account</button><button onClick="{{ confirmDel }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Delete account</button></div>
+    </div>
+  </div>
+</sc-if>
+<sc-if value="{{ pwModal }}">
+  <div onClick="{{ closePw }}" style="position:fixed;inset:0;z-index:75;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
+    <div onClick="{{ stop }}" style="width:100%;max-width:440px;background:#fff;border-radius:{{ ui.radius }};padding:24px;display:flex;flex-direction:column;gap:14px;animation:{{ ui.anim }}">
+      <b style="font-size:18px;font-weight:600">Change password</b>
+      <span style="font-size:13px;color:#5A5A57">Enter the 6-digit verification code sent to {{ acctEmail }} and choose a new password.</span>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Verification code<input value="{{ pwCode }}" onInput="{{ onPwCode }}" placeholder="6-digit code" style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }}"></label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">New password<input type="password" value="{{ pwNew }}" onInput="{{ onPwNew }}" placeholder="At least 8 characters" style="height:44px;border:1px solid #DADAD7;border-radius:10px;padding:0 12px;font-size:{{ ui.fs }}"></label>
+      <sc-if value="{{ pwErr }}"><span style="font-size:13px;color:#C2300B">{{ pwErr }}</span></sc-if>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px"><button onClick="{{ closePw }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Cancel</button><button onClick="{{ submitPw }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#14110F;color:#fff;font-size:14px;font-weight:600;cursor:pointer">{{ pwBtnLabel }}</button></div>
     </div>
   </div>
 </sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
-const N0 = [
-  { icon: "receipt", title: "Hamra: payment due on 1 Dec", body: "$37.00 for Hamra. Billed through Dinelabs sales.", when: "Yesterday", cta: "Talk to sales", unread: true, ib: "#F4F4F3", ii: "#14110F" },
-  { icon: "receipt", title: "Achrafieh: payment due on 4 Dec", body: "$37.00 for Achrafieh. Billed through Dinelabs sales.", when: "Yesterday", cta: "Talk to sales", unread: true, ib: "#F4F4F3", ii: "#14110F" },
-  { icon: "sparkles", title: "Premium is on for Achrafieh", body: "Delivery, dine-in, promotions and full branding are now available for this branch.", when: "28 Oct", unread: false, ib: "#D5EEDD", ii: "#1F7A4D" },
-];
 const TRIAL_N = { icon: "gift", title: "Your 30-day Premium trial has started", body: "Premium is on for every branch, free. No card needed. We'll remind you 7 days and 1 day before it ends.", when: "Today", ib: "#FFF0C2", ii: "#7A5300" };
 const BILL_N = {
   "Trial ends in 7 days": { icon: "gem", title: "Your Premium trial ends in 7 days", body: "Then every branch moves to Free unless a payment is made. Nothing is deleted.", cta: "Talk to sales", ib: "#FFF0C2", ii: "#7A5300" },
   "Trial ends tomorrow": { icon: "gem", title: "Your Premium trial ends tomorrow", body: "Then every branch moves to Free unless a payment is made. Nothing is deleted.", cta: "Talk to sales", ib: "#FFF0C2", ii: "#7A5300" },
-  "Free, over 50 products": { icon: "eye-off", title: "Hamra moved to Free", body: "Free shows up to 50 products, so customers now see the first 50 in menu order. Choose which 50 to keep in Products. Nothing is deleted.", cta: "Talk to sales", ib: "#FFF0C2", ii: "#7A5300" },
-  "Payment late": { icon: "clock-alert", title: "Payment for Hamra is late", body: "Premium stays on until 15 Dec. After that, Premium features turn off until payment.", cta: "Talk to sales", ib: "#FFF0C2", ii: "#7A5300" },
-  "Suspended": { icon: "circle-pause", title: "Premium is off for Hamra until payment", body: "Your storefront stays open and works like Free. Premium comes back once you pay.", cta: "Talk to sales", ib: "#FDE3DB", ii: "#C2300B" },
+  "Free, over 50 products": { icon: "eye-off", title: "Moved to Free", body: "Free shows up to 50 products, so customers now see the first 50 in menu order. Choose which 50 to keep in Products. Nothing is deleted.", cta: "Talk to sales", ib: "#FFF0C2", ii: "#7A5300" },
+  "Payment late": { icon: "clock-alert", title: "Payment is late", body: "Premium features may be paused unless payment is completed.", cta: "Talk to sales", ib: "#FFF0C2", ii: "#7A5300" },
+  "Suspended": { icon: "circle-pause", title: "Premium is off until payment", body: "Your storefront stays open and works like Free. Premium comes back once you pay.", cta: "Talk to sales", ib: "#FDE3DB", ii: "#C2300B" },
 };
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 class Component extends DCLogic {
-  state = { notes: N0, lang: 0, motion: false, del: false, trialRead: false };
+  state = { notes: [], lang: 0, motion: (() => { try { return localStorage.getItem("dl_reduced_motion") === "1"; } catch (_) { return false; } })(), del: false, trialRead: false, pwModal: false, pwCode: "", pwNew: "", pwErr: "", pwBusy: false };
   t(m) { this.props.toast && this.props.toast(m); }
   componentDidMount() {
-    if (this.props.screen === "inbox") this.props.onRead && this.props.onRead();
+    if (this.state.motion) document.documentElement.classList.add('dl-reduced-motion');
+    fetch('/api/manager/account').then(r => r.ok ? r.json() : null).then(acc => {
+      if (acc) this.setState({ acctName: acc.name || '', acctEmail: acc.email || '', acctPhone: acc.phone || '' });
+    }).catch(() => {});
     fetch('/api/manager/notifications').then(r => r.ok ? r.json() : []).then(data => {
       if (Array.isArray(data) && data.length > 0) {
         this.setState({
           notes: data.map(n => ({
+            id: n.id,
             icon: n.type === 'trial' ? 'gem' : 'bell',
             ib: n.type === 'trial' ? '#FFF0C2' : '#F4F4F3',
             ii: n.type === 'trial' ? '#7A5300' : '#14110F',
@@ -94,34 +106,102 @@ class Component extends DCLogic {
       }
     }).catch(() => {});
   }
-  componentDidUpdate(pp) { if (this.props.screen === "inbox" && pp.screen !== "inbox") this.props.onRead && this.props.onRead(); }
   renderVals() {
     const langIdx = this.props.lang ? (this.props.lang === "ar" ? 1 : 0) : this.state.lang;
     const st = this.state, scr = this.props.screen;
-    const read = (i) => this.setState(s => ({ notes: s.notes.map((n, j) => j === i ? { ...n, unread: false } : n) }));
+    const read = (i) => {
+      const target = st.notes[i];
+      if (target && target.id && target.unread) {
+        fetch('/api/manager/notifications', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: target.id }) }).catch(() => {});
+      }
+      this.setState(s => ({ notes: s.notes.map((n, j) => j === i ? { ...n, unread: false } : n) }));
+    };
+    const dispName = st.acctName ?? (window.__dlTenant?.ownerName || (window.__dlTenant?.ownerEmail ? window.__dlTenant.ownerEmail.split("@")[0] : (window.__dlTenant?.name || "Store Owner")));
+    const dispEmail = st.acctEmail ?? (window.__dlTenant?.ownerEmail || "");
+    const dispPhone = st.acctPhone ?? (window.__dlTenant?.ownerPhone || window.__dlTenant?.whatsappNumber || "");
+    const iniStr = (dispName || dispEmail || "M").trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "M";
     return {
       ui: UI(this.props.mobile), mobile: !!this.props.mobile, desktop: !this.props.mobile,
       isAccount: scr === "account", isInbox: scr === "inbox",
       acctStore: window.__dlTenant?.name || "My Store",
-      acctEmail: window.__dlTenant?.ownerEmail || "",
-      acctName: st.acctName ?? (window.__dlTenant?.ownerEmail ? window.__dlTenant.ownerEmail.split("@")[0] : (window.__dlTenant?.name || "Store Owner")),
-      acctPhone: st.acctPhone ?? (window.__dlTenant?.whatsappNumber || ""),
-      acctIni: (window.__dlTenant?.name || "DL").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase(),
+      acctEmail: dispEmail,
+      acctName: dispName,
+      acctPhone: dispPhone,
+      acctIni: iniStr,
       onAcctName: (e) => this.setState({ acctName: e.target.value }),
       onAcctPhone: (e) => this.setState({ acctPhone: e.target.value }),
-      changePw: () => { const em = window.__dlTenant?.ownerEmail || ""; if (em) fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, action: 'request' }) }).catch(() => {}); this.t("We sent a reset link to " + (em || "your email")); },
+      saveProfile: async () => {
+        try {
+          const r = await fetch('/api/manager/account', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: dispName, phone: dispPhone })
+          });
+          this.t(r.ok ? "Profile updated" : "Could not save profile");
+        } catch (_) { this.t("Could not save profile"); }
+      },
+      changePw: async () => {
+        if (!dispEmail) return this.t("No email configured on account");
+        this.setState({ pwModal: true, pwCode: "", pwNew: "", pwErr: "", pwBusy: false });
+        try {
+          const r = await fetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: dispEmail, action: 'send_code' })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) this.setState({ pwErr: d.error || "Could not send code" });
+          else this.t("Verification code sent to " + dispEmail);
+        } catch (_) { this.setState({ pwErr: "Network error sending verification code" }); }
+      },
+      pwModal: !!st.pwModal, pwCode: st.pwCode, pwNew: st.pwNew, pwErr: st.pwErr,
+      pwBtnLabel: st.pwBusy ? "Updating…" : "Update password",
+      closePw: () => this.setState({ pwModal: false }),
+      onPwCode: (e) => this.setState({ pwCode: e.target.value, pwErr: "" }),
+      onPwNew: (e) => this.setState({ pwNew: e.target.value, pwErr: "" }),
+      submitPw: async () => {
+        if (st.pwBusy) return;
+        const code = (st.pwCode || "").trim(), np = st.pwNew || "";
+        if (!code) return this.setState({ pwErr: "Enter the verification code." });
+        if (np.length < 8) return this.setState({ pwErr: "Password must be at least 8 characters." });
+        this.setState({ pwBusy: true, pwErr: "" });
+        try {
+          const v = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify_code', email: dispEmail, code }) });
+          const vd = await v.json().catch(() => ({}));
+          if (!v.ok) return this.setState({ pwBusy: false, pwErr: vd.error || "Invalid code" });
+          const sRes = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'set_password', email: dispEmail, code, newPassword: np }) });
+          const sd = await sRes.json().catch(() => ({}));
+          if (!sRes.ok) return this.setState({ pwBusy: false, pwErr: sd.error || "Could not update password" });
+          this.setState({ pwModal: false, pwBusy: false });
+          this.t("Password updated. Please sign in again if prompted.");
+        } catch (_) { this.setState({ pwBusy: false, pwErr: "Network error" }); }
+      },
       langs: ["English", "العربية"].map((label, i) => ({ label, pick: () => { this.setState({ lang: i }); this.props.setLang && this.props.setLang(i === 1 ? "ar" : "en"); }, bg: langIdx === i ? "#fff" : "transparent", color: langIdx === i ? "#14110F" : "#14110F" })),
-      motionSw: st.motion ? "#14110F" : "#DADAD7", motionJ: st.motion ? "flex-end" : "flex-start", toggleMotion: () => this.setState({ motion: !st.motion }),
+      motionSw: st.motion ? "#14110F" : "#DADAD7", motionJ: st.motion ? "flex-end" : "flex-start",
+      toggleMotion: () => {
+        const next = !st.motion;
+        this.setState({ motion: next });
+        try { localStorage.setItem("dl_reduced_motion", next ? "1" : "0"); } catch (_) {}
+        document.documentElement.classList.toggle('dl-reduced-motion', next);
+      },
       signOut: () => this.props.signOut && this.props.signOut(),
       ...(() => { const L = window.DL_LANGS || [{ name: "English", native: "English" }, { name: "Arabic", native: "العربية" }];
         return { langOpts: L.map(l => ({ value: l.name, label: l.name, meta: l.native })), mgrLang: this.props.lang === "ar" ? "Arabic" : (st.mgrLang && st.mgrLang !== "Arabic" ? st.mgrLang : "English"),
           setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); if (v !== "Arabic" && v !== "English") this.t("Manager is now in " + v); } }; })(),
       del: st.del, openDelete: () => this.setState({ del: true }), closeDel: () => this.setState({ del: false }), stop: (e) => e.stopPropagation(),
-      confirmDel: () => { this.setState({ del: false }); this.t("Account set to be deleted in 30 days. Sign in before then to cancel."); },
-      markAll: () => { fetch('/api/manager/notifications', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ markAll: true }) }).catch(() => {}); this.setState(s => ({ trialRead: true, notes: s.notes.map(n => ({ ...n, unread: false })) })); this.t("All marked as read"); },
+      confirmDel: async () => {
+        try {
+          const r = await fetch('/api/manager/account', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true }) });
+          if (!r.ok) return this.t("Could not delete account");
+          this.setState({ del: false });
+          this.t("Account deleted");
+          this.props.signOut && this.props.signOut();
+        } catch (_) { this.t("Could not delete account"); }
+      },
+      markAll: () => { this.props.onRead && this.props.onRead(); fetch('/api/manager/notifications', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ markAll: true }) }).catch(() => {}); this.setState(s => ({ trialRead: true, notes: s.notes.map(n => ({ ...n, unread: false })) })); this.t("All marked as read"); },
       notes: [...(BILL_N[this.props.bill] ? [{ ...BILL_N[this.props.bill], when: "Today", unread: !st.trialRead, trial: true }] : this.props.trial ? [{ ...TRIAL_N, unread: !st.trialRead, trial: true }] : []), ...st.notes].map((n, i) => ({ ...n, bg: n.unread ? "#FAFAFA" : "#fff", weight: n.unread ? 600 : 500, iconBg: n.ib, iconInk: n.ii,
         gold: !!(n.cta && n.gold), plain: !!(n.cta && !n.gold), read: () => n.trial ? this.setState({ trialRead: true }) : read(i - (BILL_N[this.props.bill] || this.props.trial ? 1 : 0)),
-        act: (e) => { e.stopPropagation(); read(i - (BILL_N[this.props.bill] || this.props.trial ? 1 : 0)); this.t("Opening WhatsApp with Dinelabs sales"); } })),
+        act: (e) => { e.stopPropagation(); read(i - (BILL_N[this.props.bill] || this.props.trial ? 1 : 0)); window.open("https://wa.me/96176821669", "_blank"); } })),
     };
   }
 }
