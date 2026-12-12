@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { resolveTier } from '@/lib/plans';
 import { getAuthorizedTenantId } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 
@@ -88,18 +89,11 @@ export async function POST(request) {
     }
 
     if (tenant) {
-      const tierObj = await db.collection('tiers').findOne({
-        $or: [
-          { _id: 't' + tenant.tier },
-          { _id: tenant.tier },
-          { lv: parseInt(tenant.tier) },
-          { lv: tenant.tier }
-        ]
-      });
+      const tierObj = await resolveTier(db, tenant.tier);
       if (tierObj && tierObj.caps && tierObj.caps.maxTables !== undefined && tierObj.caps.maxTables > 0) {
         const count = await db.collection('tables').countDocuments({ tenantId: tenantId.toString() });
         if (count >= tierObj.caps.maxTables) {
-          return NextResponse.json({ error: `Table limit reached. Your tier is limited to ${tierObj.caps.maxTables} tables. Please upgrade your tier for more capacity.` }, { status: 403 });
+          return NextResponse.json({ error: `Table limit reached. The Free plan allows ${tierObj.caps.maxTables} tables. Upgrade to Premium for unlimited tables.` }, { status: 403 });
         }
       }
     }

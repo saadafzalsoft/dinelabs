@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://unpkg.com/lucide-static@0.460.0/font/lucide.css">
+<link rel="stylesheet" href="/vendor/lucide/lucide.css">
 </helmet>
 <div data-screen-label="Home" style="display:flex;flex-direction:column;gap:16px">
   <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
@@ -166,7 +166,7 @@
       </sc-for>
       <sc-if value="{{ liveE }}">
         <div style="flex:1;padding:24px 20px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center">
-          <img src="{{ liveE.img }}" alt="" style="width:96px;height:96px;opacity:.75;margin-bottom:4px">
+          <img loading="lazy" src="{{ liveE.img }}" alt="" style="width:96px;height:96px;opacity:.75;margin-bottom:4px">
           <b style="font-size:15px;font-weight:600">{{ liveE.title }}</b>
           <span style="font-size:13px;color:#5A5A57;max-width:260px;line-height:1.5;text-wrap:pretty">{{ liveE.sub }}</span>
           <sc-if value="{{ liveE.ctas }}"><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px"><button onClick="{{ share }}" style="height:40px;padding:0 16px;border-radius:12px;border:0;background:#14110F;color:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px"><i class="icon-send" style="font-size:15px"></i>Share storefront</button><button onClick="{{ testOrder }}" style="height:40px;padding:0 16px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:13px;font-weight:600;cursor:pointer" style-hover="border-color:#5A5A57">Place a test order</button></div></sc-if>

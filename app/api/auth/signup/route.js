@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { resolveTier } from '@/lib/plans';
 import { hashPassword, signToken, verifyToken } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta-capi';
 import { ObjectId } from 'mongodb';
@@ -234,28 +235,7 @@ export async function POST(request) {
 
     // Self-service signup starts on Free tier (t0) with a 30-day trial; paid tiers require billing/Super Admin
     const targetTierId = 't0';
-    let chosenTier = await db.collection('tiers').findOne({ _id: targetTierId });
-
-    if (!chosenTier) {
-      chosenTier = {
-        _id: 't0',
-        name: 'Tier 0',
-        tag: 'Free',
-        price: 0,
-        priceAnnual: 0,
-        lv: 0,
-        caps: {
-          maxProducts: 10,
-          maxTables: 3,
-          maxTranslations: 1,
-          langs: ['en', 'ar', 'ka', 'ru'],
-          modes: { delivery: 0, pickup: 1, dinein: 0 },
-          channels: { email: 1, telegram: 0 }
-        },
-        createdAt: new Date()
-      };
-      await db.collection('tiers').insertOne(chosenTier);
-    }
+    const chosenTier = await resolveTier(db, targetTierId);
 
     const { countryCode, countryName, baseCurrency } = resolveCountryAndCurrency(country, rawCountryCode, currency);
     const resolvedTimezone = (timezone && typeof timezone === 'string' && timezone.trim())
@@ -275,7 +255,7 @@ export async function POST(request) {
       restaurantName: store.trim(),
       logoUrl: '',
       tier: chosenTier._id,
-      tierTag: planCandidate.includes('prem') ? 'Premium' : (chosenTier.tag || 'Free'),
+      tierTag: 'Free',
       status: 'active',
       ownerName: name.trim(),
       ownerEmail: normEmail,
@@ -434,60 +414,10 @@ export async function GET(request) {
     const planParam = (searchParams.get('plan') || searchParams.get('tier') || '').trim().toLowerCase();
 
     const db = await getDb();
-    let tiers = await db.collection('tiers').find({}).toArray();
-
-    if (!tiers || tiers.length === 0) {
-      const TIERS_SEED = [
-        { _id: 't0', name: 'Tier 0', tag: 'Free', price: 0, priceAnnual: 0, lv: 0,
-          caps: { maxProducts: 10, maxTables: 3, maxTranslations: 1, langs: ['en', 'ar', 'ka', 'ru'],
-                  modes: { delivery: 0, pickup: 1, dinein: 0 }, channels: { email: 1, telegram: 0 } } },
-        { _id: 't1', name: 'Tier 1', tag: 'Starter', price: 29, priceAnnual: 290, lv: 1,
-          caps: { maxProducts: 30, maxTables: 6, maxTranslations: 1, langs: ['en', 'ar', 'ka', 'ru'],
-                  modes: { delivery: 0, pickup: 1, dinein: 0 }, channels: { email: 1, telegram: 0 } } },
-        { _id: 't2', name: 'Tier 2', tag: 'Pro', price: 79, priceAnnual: 790, lv: 2,
-          caps: { maxProducts: 150, maxTables: 20, maxTranslations: 3, langs: ['en', 'ar', 'ka', 'ru', 'es', 'fr', 'de', 'it'],
-                  modes: { delivery: 1, pickup: 1, dinein: 1 }, channels: { email: 1, telegram: 0 } } },
-        { _id: 't3', name: 'Tier 3', tag: 'Enterprise', price: 199, priceAnnual: 1990, lv: 3,
-          caps: { maxProducts: 0, maxTables: 0, maxTranslations: 8, langs: ['en', 'ar', 'ka', 'ru', 'es', 'fr', 'de', 'it'],
-                  modes: { delivery: 1, pickup: 1, dinein: 1 }, channels: { email: 1, telegram: 1 } } },
-      ];
-      await db.collection('tiers').insertMany(TIERS_SEED);
-      tiers = TIERS_SEED;
-    }
-
-    let selectedTier = null;
-
-    if (planParam) {
-      // 1. Direct match by _id, tag or name
-      selectedTier = tiers.find(t =>
-        t._id?.toLowerCase() === planParam ||
-        t.tag?.toLowerCase() === planParam ||
-        t.name?.toLowerCase() === planParam
-      );
-
-      // 2. Synonyms mapping
-      if (!selectedTier) {
-        if (planParam.includes('prem') || planParam.includes('pro')) {
-          selectedTier = tiers.find(t => t._id === 't2' || t.tag?.toLowerCase() === 'pro') || tiers.find(t => t.lv === 2);
-        } else if (planParam.includes('enter') || planParam.includes('biz') || planParam.includes('business')) {
-          selectedTier = tiers.find(t => t._id === 't3' || t.tag?.toLowerCase() === 'enterprise') || tiers.find(t => t.lv === 3);
-        } else if (planParam.includes('start') || planParam.includes('basic')) {
-          selectedTier = tiers.find(t => t._id === 't1' || t.tag?.toLowerCase() === 'starter') || tiers.find(t => t.lv === 1);
-        } else if (planParam.includes('free')) {
-          selectedTier = tiers.find(t => t._id === 't0' || t.tag?.toLowerCase() === 'free') || tiers.find(t => t.lv === 0);
-        }
-      }
-    }
-
-    if (!selectedTier) {
-      selectedTier = tiers.find(t => t._id === 't0' || t.lv === 0 || t.tag?.toLowerCase() === 'free') || tiers[0];
-    }
-
-    // Preserve "Premium" label in tag if user requested premium
-    let displayTag = selectedTier.tag || 'Free';
-    if (planParam.includes('prem') && selectedTier._id === 't2') {
-      displayTag = 'Premium';
-    }
+    // Two plans only. Self-service signup always starts on Free; ?plan=premium is shown as Premium.
+    const wantsPremium = !!planParam && !planParam.includes('free') && planParam !== 't0' && planParam !== '0';
+    const selectedTier = await resolveTier(db, wantsPremium ? 't2' : 't0');
+    const displayTag = selectedTier.tag;
 
     return NextResponse.json({
       tier: {

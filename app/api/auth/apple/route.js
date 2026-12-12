@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { signToken } from '@/lib/auth';
+import { signToken, sessionCookieFor } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { verifyAppleIdToken } from '@/lib/appleAuth';
@@ -124,7 +124,7 @@ export async function POST(request) {
     });
     response.headers.set('x-dinelabs-session', token);
     response.cookies.set({
-      name: 'dinelabs_session',
+      name: sessionCookieFor(user.role),
       value: token,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

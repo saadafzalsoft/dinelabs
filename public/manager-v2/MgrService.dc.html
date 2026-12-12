@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://unpkg.com/lucide-static@0.460.0/font/lucide.css">
+<link rel="stylesheet" href="/vendor/lucide/lucide.css">
 </helmet>
 <sc-if value="{{ isHours }}">
 <div data-screen-label="Opening hours" style="display:flex;flex-direction:column;gap:16px">
@@ -278,7 +278,7 @@
     <div onClick="{{ stop }}" role="dialog" aria-modal="true" aria-label="Table QR code" style="position:relative;width:100%;max-width:380px;background:#fff;border-radius:{{ ui.radius }};padding:24px;display:flex;flex-direction:column;align-items:stretch;gap:16px;animation:{{ ui.anim }};max-height:92dvh;overflow-y:auto">
       <button onClick="{{ closeQr }}" aria-label="Close" style="position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:12px;border:0;background:none;cursor:pointer;display:grid;place-items:center" style-hover="background:#F4F4F3"><i class="icon-x" style="font-size:18px"></i></button>
       <div style="flex-shrink:0;display:flex;flex-direction:column;gap:2px;padding-inline-end:40px"><b style="font-size:18px;font-weight:600;white-space:nowrap">Table {{ qr }}</b><span style="font-size:13px;color:#5A5A57">Print it and place it on the table.</span></div>
-      <div style="flex-shrink:0;align-self:center;padding:16px;border-radius:16px;border:1px solid #EAEAE8;background:#fff"><img src="{{ tableQrUrl }}" alt="QR code for table {{ qr }}" style="width:180px;height:180px;display:block"></div>
+      <div style="flex-shrink:0;align-self:center;padding:16px;border-radius:16px;border:1px solid #EAEAE8;background:#fff"><img loading="lazy" src="{{ tableQrUrl }}" alt="QR code for table {{ qr }}" style="width:180px;height:180px;display:block"></div>
       <span style="flex-shrink:0;align-self:center;font-size:13px;color:#5A5A57;white-space:nowrap">dinelabs.co/{{ storeSlug }}?table={{ qr }}</span>
       <div style="flex-shrink:0;display:flex;gap:8px;width:100%"><button onClick="{{ printQr }}" style="flex:1;height:44px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-hover="border-color:#5A5A57"><i class="icon-printer" style="font-size:15px"></i>Print</button><button onClick="{{ dlQr }}" style="flex:1;height:44px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="icon-download" style="font-size:15px"></i>Download</button></div>
     </div>

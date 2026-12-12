@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server';
 import { getAuthorizedSuperAdmin, hashPassword } from '@/lib/auth';
 import { isSafeImageUrl } from '@/lib/security';
 import { getDb } from '@/lib/db';
+import { isFreeTierValue, PREMIUM_TIER } from '@/lib/plans';
 import { ObjectId } from 'mongodb';
 import { cleanSlug, validateSlug } from '@/lib/slug';
 
+// Two plans: 0 = Free, 2 = Premium. Any other paid value (1, 3, 'premium') is Premium.
 function parseTierNum(raw) {
-  if (raw === undefined || raw === null) return undefined;
-  const s = String(raw).trim().toLowerCase().replace(/^t/, '');
-  const n = parseInt(s, 10);
-  return Number.isFinite(n) && n >= 0 ? n : 1;
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  return isFreeTierValue(raw) ? 0 : 2;
 }
 
 export async function GET(request) {
@@ -184,7 +184,7 @@ export async function GET(request) {
         e: a.email,
         role: 'Admin',
         status: a.status === 'deactivated' ? 'Deactivated' : (a.status === 'invited' ? 'Invited' : 'Active'),
-        last: a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleDateString() : 'Active',
+        last: a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never',
         brands: enriched.length,
         you: session && a.email === session.email
       })),
@@ -243,10 +243,9 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Manager email is already registered' }, { status: 400 });
     }
 
-    const parsedTier = parseTierNum(tier) ?? 1;
+    const parsedTier = parseTierNum(tier) ?? 0;
     const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const tenantId = new ObjectId().toString();
-    const amountMap = { 0: 0, 1: 29, 2: 79, 3: 199 };
 
     const newTenant = {
       _id: tenantId,
@@ -268,12 +267,12 @@ export async function POST(request) {
       baseCurrency: baseCurrency || 'USD',
       languages: Array.isArray(languages) && languages.length ? languages : ['en'],
       defaultLanguage: defaultLanguage || 'en',
-      assignedNotifications: assignedNotifications || { email: true, telegram: parsedTier >= 3 },
+      assignedNotifications: assignedNotifications || { email: true, telegram: parsedTier >= 2 },
       notes: String(notes || '').slice(0, 2000),
       brandNotes: String(brandNotes || '').slice(0, 2000),
       billing: billing || {
         cycle: billingCycle === 'annual' ? 'annual' : 'monthly',
-        amount: amountMap[parsedTier] ?? 29,
+        amount: parsedTier === 0 ? 0 : (billingCycle === 'annual' ? PREMIUM_TIER.priceAnnual : PREMIUM_TIER.price),
         start: new Date().toISOString().slice(0, 10),
         renewal: new Date(Date.now() + (billingCycle === 'annual' ? 365 : 30) * 86400000).toISOString().slice(0, 10)
       },

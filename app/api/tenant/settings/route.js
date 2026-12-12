@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { resolveTier, isFreeTierValue } from '@/lib/plans';
 import { getAuthorizedTenantId } from '@/lib/auth';
 import { isSafeHttpUrl, isSafeImageUrl } from '@/lib/security';
 import { ObjectId } from 'mongodb';
@@ -61,36 +62,18 @@ export async function GET(request) {
       delete tenant.pushTokens;
     }
 
-    // Lookup tenant's tier configuration to provide mode/channel capabilities
-    let tier = null;
-    if (tenant.tier !== undefined && tenant.tier !== null) {
-      tier = await db.collection('tiers').findOne({
-        $or: [
-          { _id: tenant.tier.toString() },
-          { lv: Number(tenant.tier) },
-          { name: tenant.tier }
-        ]
-      });
-    }
-    if (!tier) {
-      tier = await db.collection('tiers').findOne({
-        $or: [{ _id: 't0' }, { lv: 0 }, { tag: 'Free' }]
-      });
-    }
-
-    const tierCaps = tier?.caps || {
-      modes: { delivery: 0, pickup: 1, dinein: 0 },
-      channels: { email: 1, telegram: 0 }
-    };
-    const isFreeTier = !tier || tier._id === 't0' || tier.lv === 0 || tier.tag?.toLowerCase() === 'free' || tenant.tier === 't0' || tenant.tier === 0;
+    // Two plans: Free (t0) and Premium (t2). Older tier 1 / 3 values count as Premium.
+    const tier = await resolveTier(db, tenant.tier);
+    const tierCaps = tier.caps;
+    const isFreeTier = isFreeTierValue(tenant.tier);
 
     const responseData = {
       ...tenant,
       tierCaps,
       tierInfo: {
-        id: tier?._id || 't0',
-        name: tier?.name || 'Tier 0',
-        tag: tier?.tag || 'Free',
+        id: tier._id,
+        name: tier.name,
+        tag: tier.tag,
         isFree: isFreeTier
       }
     };
@@ -129,26 +112,8 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
     }
 
-    // Lookup tier caps
-    let tier = null;
-    if (tenant.tier !== undefined && tenant.tier !== null) {
-      tier = await db.collection('tiers').findOne({
-        $or: [
-          { _id: tenant.tier.toString() },
-          { lv: Number(tenant.tier) },
-          { name: tenant.tier }
-        ]
-      });
-    }
-    if (!tier) {
-      tier = await db.collection('tiers').findOne({
-        $or: [{ _id: 't0' }, { lv: 0 }, { tag: 'Free' }]
-      });
-    }
-    const tierCaps = tier?.caps || {
-      modes: { delivery: 0, pickup: 1, dinein: 0 },
-      channels: { email: 1, telegram: 0 }
-    };
+    // Plan caps (Free or Premium)
+    const tierCaps = (await resolveTier(db, tenant.tier)).caps;
 
     const updateObj = {};
     if (body.slug !== undefined) {
@@ -291,17 +256,17 @@ export async function PUT(request) {
     if (enabledModes !== undefined) {
       if (enabledModes.delivery && !tierCaps.modes?.delivery) {
         return NextResponse.json({
-          error: 'Delivery is disabled on the Free tier. Upgrade in Super Admin to unlock delivery.'
+          error: 'Delivery is a Premium feature. Upgrade to Premium to unlock it.'
         }, { status: 403 });
       }
       if (enabledModes.dineIn && !tierCaps.modes?.dinein) {
         return NextResponse.json({
-          error: 'Dine-in is disabled on the Free tier. Upgrade in Super Admin to unlock dine-in.'
+          error: 'Dine-in is a Premium feature. Upgrade to Premium to unlock it.'
         }, { status: 403 });
       }
       if (enabledModes.pickup && !tierCaps.modes?.pickup) {
         return NextResponse.json({
-          error: 'Pick-up is disabled on the Free tier. Upgrade in Super Admin to unlock pick-up.'
+          error: 'Pick-up is a Premium feature. Upgrade to Premium to unlock it.'
         }, { status: 403 });
       }
 
@@ -316,12 +281,12 @@ export async function PUT(request) {
     if (notifications !== undefined) {
       if (notifications.telegramEnabled && !tierCaps.channels?.telegram) {
         return NextResponse.json({
-          error: 'Telegram notifications are disabled on the Free tier. Upgrade in Super Admin to unlock.'
+          error: 'Telegram notifications are a Premium feature. Upgrade to Premium to unlock them.'
         }, { status: 403 });
       }
       if (notifications.emailEnabled && !tierCaps.channels?.email) {
         return NextResponse.json({
-          error: 'Email notifications are disabled on the Free tier. Upgrade in Super Admin to unlock.'
+          error: 'Email notifications are a Premium feature. Upgrade to Premium to unlock them.'
         }, { status: 403 });
       }
 

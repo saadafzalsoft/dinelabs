@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { resolveTier } from '@/lib/plans';
 import { getAuthorizedTenantId } from '@/lib/auth';
 import { createTranslationMap } from '@/lib/translate';
 
@@ -62,14 +63,8 @@ export async function POST(request) {
       } catch (e) {}
     }
 
-    if (tenant && (tenant.tier !== undefined && tenant.tier !== null)) {
-      const tierObj = await db.collection('tiers').findOne({
-        $or: [
-          { _id: 't' + tenant.tier },
-          { _id: String(tenant.tier) },
-          { lv: Number(tenant.tier) }
-        ]
-      });
+    if (tenant) {
+      const tierObj = await resolveTier(db, tenant.tier);
       const maxCats = tierObj?.caps?.maxCategories;
       if (maxCats !== undefined && maxCats > 0) {
         const count = await db.collection('categories').countDocuments({ tenantId: tenantId.toString() });

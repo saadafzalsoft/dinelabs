@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { verifyPassword, signToken } from '@/lib/auth';
+import { verifyPassword, signToken, sessionCookieFor } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 
@@ -118,7 +118,7 @@ export async function POST(request) {
 
     // Set HTTP-only session cookie
     response.cookies.set({
-      name: 'dinelabs_session',
+      name: sessionCookieFor(user.role),
       value: token,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

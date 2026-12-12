@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { resolveTier } from '@/lib/plans';
 import { getAuthorizedTenantId } from '@/lib/auth';
 import { isSafeImageUrl } from '@/lib/security';
 import { createTranslationMap } from '@/lib/translate';
@@ -127,19 +128,12 @@ export async function POST(request) {
       }
       return processed;
     };
-    if (tenant && tenant.tier !== undefined && tenant.tier !== null) {
-      const tierObj = await db.collection('tiers').findOne({
-        $or: [
-          { _id: 't' + tenant.tier },
-          { _id: String(tenant.tier) },
-          { lv: Number(tenant.tier) },
-          { lv: tenant.tier }
-        ]
-      });
+    if (tenant) {
+      const tierObj = await resolveTier(db, tenant.tier);
       if (tierObj && tierObj.caps && tierObj.caps.maxProducts !== undefined && tierObj.caps.maxProducts > 0) {
         const count = await db.collection('products').countDocuments({ tenantId: tenantId.toString() });
         if (count >= tierObj.caps.maxProducts) {
-          return NextResponse.json({ error: `Product limit reached. Your tier is limited to ${tierObj.caps.maxProducts} products. Please upgrade your tier for more capacity.` }, { status: 403 });
+          return NextResponse.json({ error: `Product limit reached. The Free plan allows ${tierObj.caps.maxProducts} products. Upgrade to Premium for unlimited products.` }, { status: 403 });
         }
       }
     }
