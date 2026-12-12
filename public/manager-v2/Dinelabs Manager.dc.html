@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/manager-v2/">
 <script src="./once.js"></script>
+<script src="./nav-loader.js"></script>
 <script src="./countries.js"></script>
-<script src="./Dinelabs%20Manager.logic.js?h=1s3f-jso3wg" data-dc-logic></script>
+<script src="./Dinelabs%20Manager.logic.js?h=1s5d-1yy3idk" data-dc-logic></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -1270,7 +1271,7 @@ class Component extends DCLogic {
     };
   }
   save(p) { try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); localStorage.setItem(KEY, JSON.stringify({ ...s, ...p })); } catch (e) {} }
-  go = (screen) => { if (!LABELS[screen]) return; const apply = () => { this.setState({ screen, modal: null, navOpen: false }); try { window.scrollTo(0, 0); } catch (e) {} }; this.save({ screen });
+  go = (screen) => { if (!LABELS[screen]) return; if (screen !== this.state.screen && window.__dlNav) window.__dlNav(); const apply = () => { this.setState({ screen, modal: null, navOpen: false }); try { window.scrollTo(0, 0); } catch (e) {} }; this.save({ screen });
     if (screen === this.state.screen) return apply();
     apply(); };
   pageRef = React.createRef();
