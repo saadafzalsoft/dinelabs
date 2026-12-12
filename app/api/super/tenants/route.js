@@ -25,9 +25,13 @@ export async function GET(request) {
     const adminUsers = await db.collection('users').find({ role: 'superadmin' }, { projection: { password: 0 } }).toArray();
     const orders = await db.collection('orders').find({}, { projection: { tenantId: 1, total: 1, createdAt: 1, status: 1 } }).toArray();
     const prodAgg = await db.collection('products').aggregate([{ $group: { _id: { $toString: '$tenantId' }, count: { $sum: 1 } } }]).toArray();
-    const catAgg = await db.collection('categories').aggregate([{ $group: { _id: { $toString: '$tenantId' }, count: { $sum: 1 } } }]).toArray();
+    const catAgg = await db.collection('categories').aggregate([{ $sort: { order: 1 } }, { $group: { _id: { $toString: '$tenantId' }, count: { $sum: 1 }, names: { $push: { id: { $toString: '$_id' }, name: '$name' } } } }]).toArray();
+    const perCat = await db.collection('products').aggregate([{ $unwind: '$categories' }, { $group: { _id: { $toString: '$categories' }, n: { $sum: 1 } } }]).toArray();
+    const perCatMap = Object.fromEntries(perCat.map(x => [String(x._id), x.n]));
     const prodMap = Object.fromEntries(prodAgg.map(x => [String(x._id), x.count]));
     const catMap = Object.fromEntries(catAgg.map(x => [String(x._id), x.count]));
+    // The store's real category names, in menu order, for its Menu tab in Super.
+    const catNames = Object.fromEntries(catAgg.map(x => [String(x._id), (x.names || []).slice(0, 8).map(({ id, name: n }) => ({ name: n && typeof n === 'object' ? (n.en || Object.values(n).find(v => typeof v === 'string') || '') : String(n || ''), products: perCatMap[id] || 0 })).filter(c => c.name)]));
     
     let totalOrdersCount = 0;
     let platformRevenueSum = 0;
@@ -53,17 +57,31 @@ export async function GET(request) {
         lastOrderTime = sortedOrders[0].createdAt;
       }
       
+      // The last 30 days, for "Orders 30d", "GMV 30d" and "Avg order · last 30 days" (all-time totals were shown).
+      const since30 = Date.now() - 30 * 864e5;
+      const recent = tenantOrders.filter(o => new Date(o.createdAt).getTime() >= since30 && !['declined', 'rejected', 'cancelled'].includes(o.status));
+      const orders30 = recent.length;
+      const revenue30 = recent.reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
+      const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+      const ordersThisMonth = tenantOrders.filter(o => new Date(o.createdAt).getTime() >= monthStart && !['declined', 'rejected', 'cancelled'].includes(o.status)).length;
+
       const errorRate = ordersCount > 0 ? ((declinedCount / ordersCount) * 100).toFixed(1) + '%' : '0.0%';
 
-      const { managerPasswordPlain: _omitPw, ...safeTenant } = t;
+      const { managerPasswordPlain: _omitPw, pushTokens: _omitTokens, ...safeTenant } = t;
       return {
         ...safeTenant,
         managerEmail: manager ? manager.email : (t.ownerEmail || 'N/A'),
         productsCount: prodMap[tid] || 0,
         categoriesCount: catMap[tid] || 0,
+        categoryNames: catNames[tid] || [],
+        // A phone has registered for order alerts: the owner installed the mobile app and signed in.
+        hasApp: Array.isArray(t.pushTokens) && t.pushTokens.length > 0,
         openOrders,
         totalOrders: ordersCount,
         totalRevenue: revenueSum,
+        orders30,
+        revenue30,
+        ordersThisMonth,
         lastOrderTime,
         errorRate
       };

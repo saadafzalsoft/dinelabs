@@ -329,7 +329,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     <div style="padding:32px 16px;text-align:center;border-top:1px solid #EAEAE8"><img src="assets/bill/bill-3.webp" alt="" style="width:80px;height:80px;display:block;margin:0 auto 12px"><p style="margin:0 0 12px;font-size:14px;color:#5A5A57">No stores match. Try another name, link or phone.</p><button type="button" onClick="{{ clearStoresQ }}" style="height:40px;padding:0 16px;border:1px solid #DADAD7;border-radius:12px;background:#fff;font-size:13px;font-weight:600;cursor:pointer">Clear filters</button></div>
   </sc-if>
 </div>
-<p style="margin:12px 0 0;font-size:12px;color:#5A5A57">Orders and GMV over 30 days are estimates from today's orders and this week's revenue, until order history is available.</p>
+<p style="margin:12px 0 0;font-size:12px;color:#5A5A57">Orders and GMV count the last 30 days, without declined orders.</p>
 </sc-if>
 <sc-if value="{{ is.store }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px">
@@ -1118,7 +1118,7 @@ class Component extends DCLogic {
             const langsArr = Array.isArray(t.languages) && t.languages.length ? t.languages : ['en'];
             const ownerStr = t.managerEmail || t.ownerEmail || '—';
             const cur = String(t.baseCurrency || t.currency || 'USD').toUpperCase();
-            const rawRev = Number(t.totalRevenue ?? t.revenue ?? 0);
+            const rawRev = Number(t.revenue30 ?? t.totalRevenue ?? t.revenue ?? 0);
             const lbpRate = (+String(this.state.rates?.LBP || '89500').replace(/\D/g, '')) || 89500;
             const toUsd = (amt, c) => c === 'LBP' ? amt / lbpRate : c === 'AED' ? amt / 3.6725 : c === 'SAR' ? amt / 3.75 : c === 'EUR' ? amt / 0.921 : c === 'GBP' ? amt / 0.79 : amt;
             const gmvUsd = toUsd(rawRev, cur);
@@ -1143,7 +1143,7 @@ class Component extends DCLogic {
               bill: isFree ? null : { st: isActive ? (t.billing?.st || 'paid') : 'suspended', due: t.billing?.renewal || t.billing?.due || '—', dueNote: t.billing?.dueNote || '', last: t.billing?.last || '', m: t.billing?.m || '' },
               created: t.createdAt ? String(t.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
               last: t.lastOrderTime && t.lastOrderTime !== 'No orders yet' ? new Date(t.lastOrderTime).toLocaleDateString() : 'Never',
-              orders30: Number(t.totalOrders ?? t.ordersCount ?? 0),
+              orders30: Number(t.orders30 ?? t.totalOrders ?? t.ordersCount ?? 0), ordersMonth: Number(t.ordersThisMonth ?? 0), ordersAll: Number(t.totalOrders ?? 0), hasApp: !!t.hasApp, catNames: Array.isArray(t.categoryNames) ? t.categoryNames : [],
               gmv30: gmvUsd,
               rawGmv30: rawRev,
               sales30: gmvUsd,
@@ -1159,8 +1159,8 @@ class Component extends DCLogic {
               managerPassword: '',
               phone: t.ownerPhone || t.whatsappNumber || t.phone || '—',
               storePhone: t.whatsappNumber || t.phone || '—',
-              acct: 'Super Admin',
-              heard: t.heard || 'Direct signup',
+              acct: t.accountOwner || '—',
+              heard: t.heard || '—',
               open: isActive ? 'Open' : 'Paused',
               cycle: t.billing?.cycle || 'monthly',
             };
@@ -1383,7 +1383,8 @@ class Component extends DCLogic {
     const trials = stores.filter(x => x.plan === 'Premium trial' && x.status !== 'archived');
     const paying = stores.filter(V.isPaying).length;
     const per = 'Month', m = 30 / 7;
-    const ordersW = live.reduce((a, x) => a + x.orders30, 0) * 7 / 30 * m;
+    // Real orders placed since the 1st of this month (all stores, declined ones left out).
+    const ordersW = stores.reduce((a, x) => a + (x.ordersMonth || 0), 0);
     const overdue = stores.filter(x => x.bill && x.bill.st === 'at-risk');
     const dueSoon = stores.filter(x => x.bill && x.bill.st === 'due-soon' && x.status !== 'archived');
     const near = stores.filter(x => x.plan === 'Free' && x.status !== 'archived' && x.products / (+s.plans.Free.products || 50) >= +s.thresholds.limit / 100);
@@ -1423,7 +1424,7 @@ class Component extends DCLogic {
       todoCount, todo, todoActive: todo.filter(t => t.hasAction), todoIdle: todo.filter(t => t.idle), hasIdle: todo.some(t => t.idle), showIdle: !!s.showIdle, toggleIdle: () => this.setState({ showIdle: !this.state.showIdle }), idleIcon: s.showIdle ? 'icon-chevron-up' : 'icon-chevron-down', idleLabel: todo.filter(t => t.idle).length + ' other checks with nothing to do', ...(() => { const T0 = Date.now(), dAgo = x => Math.round((T0 - Date.parse(x.created)) / 864e5); const su = stores.filter(x => x.status !== 'demo' && dAgo(x) >= 0 && dAgo(x) <= 30).sort((a, b) => dAgo(a) - dAgo(b)); return { suEmpty: !su.length, suCount: su.length + ' in the last 30 days', signups: su.slice(0, 5).map(x => { const d = dAgo(x); return { name: x.name, ini: V.ini(x.name), when: d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago', sub: x.type + ' · ' + x.ownerName + ' · ' + x.created, status: V.statusB(x), setup: x.products ? x.products + ' products' : 'No menu yet', setupIcon: x.products ? 'icon-utensils' : 'icon-circle-dashed', setupBg: x.products ? '#F4F4F3' : '#FFF0C2', setupC: x.products ? '#14110F' : '#7A5300', onClick: () => this.openStore(x.id) }; }) }; })(), viewSignups: () => this.nav('stores', { newF: true, statusF: [], planF: [], attnF: false, storesQ: '' }),
       kLive: String(live.length), kLiveSub: stores.filter(x => x.status === 'onboarding').length + ' setting up · ' + trials.length + ' on Premium trial',
       kOrdersL: 'Orders this month',
-      kOrders: Math.round(ordersW).toLocaleString('en-US'), kOrdersSub: live.filter(x => x.orders30 > 0).length + ' active stores · estimated',
+      kOrders: Math.round(ordersW).toLocaleString('en-US'), kOrdersSub: stores.filter(x => (x.ordersMonth || 0) > 0).length + ' stores with orders this month',
       kMrr: V.money2(stores.filter(V.isPaying).reduce((a, x) => a + V.mrrOf(x), 0)), kMrrSub: paying + ' paying branches · yearly counted as 1/12 a month',
       bars, yTicks, chartSub: P.sub,
       recent, viewActivity: () => this.nav('activity'), openThresholds: () => this.nav('settings')
@@ -1508,7 +1509,7 @@ class Component extends DCLogic {
     const pays = s.payments.filter(p => p.store === x.name).map(p => ({ ...p, amount: V.money2(V.price) }));
     const tabs = ['Overview', 'Setup', 'Menu', 'Billing', 'Activity'];
     const it = {}; tabs.forEach(t => it[t] = s.storeTab === t);
-    const cats = (x.type === 'Pizza' ? ['Pizzas', 'Sides', 'Dips', 'Drinks', 'Desserts'] : x.type === 'Coffee shop' ? ['Coffee', 'Iced', 'Matcha', 'Bakery'] : ['Mains', 'Sides', 'Salads', 'Drinks']).slice(0, Math.max(0, Math.min(5, x.cats)));
+    const cats = (x.catNames || []).slice(0, 5);
     return {
       sd: {
         name: x.name, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', hasPass: !!x.managerPassword, managerPassword: x.managerPassword || '', brand: x.brand, status: V.statusB(x), sdd: this.statusDD(V, x), showOpen: x.status === 'live', openL: x.open || 'Open', openBg: (x.open || 'Open') === 'Open' ? '#D5EEDD' : '#FFF0C2', openFg: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#7A5300', openDot: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#FFC52E',
@@ -1523,8 +1524,8 @@ class Component extends DCLogic {
         details: [['Business', x.type], ['Country', (this.countries().find(c => c[0] === (x.country || 'LB') || c[1] === x.country) || [])[1] || x.country || 'Lebanon'], ['Currency', x.currency || 'USD'], ['Storefront languages', x.langList], ['Opening hours', hrs], ['Restaurant phone', x.storePhone || x.phone], ['Heard about us', x.heard || '—'], ['Created', x.created], ['Account owner', x.acct], ['Address', x.area]].map(([k, v]) => ({ k, v })),
         notes, noNotes: notes.length === 0, acts, noActs: acts.length === 0, recentActs: acts.slice(0, 4),
         pays, noPays: pays.length === 0, billPlan: V.planLabel(x), billAmount: x.plan === 'Premium' && x.status !== 'demo' ? V.amtL(x) : '$0', billDue: bill ? bill.due + ' · ' + bill.dueNote : '—', billBadge: bill ? V.billB(x) : V.B(free ? 'Free' : x.status === 'demo' ? 'Complimentary' : 'Trial', 'neutral'), canRecord: !!bill && bill.st !== 'paid',
-        cats: cats.map((c, i) => ({ c, n: Math.max(1, Math.round(x.products / Math.max(1, x.cats)) + (i % 3) - 1) })), noMenu: x.products === 0, catsCount: x.cats + ' categories', prodCount: x.products + ' products',
-        setup: [['Add your logo', !!x.logoUrl], ['Add your menu', x.products > 0], ['Set your address', !!x.area && x.area !== '—'], ['Set your opening hours', x.hours === 'Configured'], ['Choose your order types', (x.types || []).length > 0], ['Place a test order', x.orders30 > 0], ['Share your link', x.status !== 'onboarding'], ['Get the mobile app', x.orders30 > 0]].map(([k, ok]) => ({ k, ok, no: !ok, st: ok ? 'Done' : 'Not yet' })),
+        cats: cats.map(c => ({ c: c.name, n: c.products })), noMenu: x.products === 0, catsCount: x.cats + ' categories', prodCount: x.products + ' products',
+        setup: [['Add your logo', !!x.logoUrl], ['Add your menu', x.products > 0], ['Set your address', !!x.area && x.area !== '—'], ['Set your opening hours', x.hours === 'Configured'], ['Choose your order types', (x.types || []).length > 0], ['Get a first order', (x.ordersAll || 0) > 0], ['Share your link', x.status !== 'onboarding'], ['Get the mobile app', !!x.hasApp]].map(([k, ok]) => ({ k, ok, no: !ok, st: ok ? 'Done' : 'Not yet' })),
         t: it, tabs: V.utab(tabs, s.storeTab, 'storeTab', {})
       },
       noteDraft: s.noteDraft, onNoteDraft: e => this.setState({ noteDraft: e.target.value }),

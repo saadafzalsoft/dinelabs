@@ -336,7 +336,7 @@ class Component extends DCLogic {
     Promise.all([
       fetch('/api/categories').then(r => r.ok ? r.json() : []),
       fetch('/api/products').then(r => r.ok ? r.json() : []),
-      fetch('/api/orders').then(r => r.ok ? r.json() : []),
+      fetch('/api/orders?since=' + (Date.now() - 90 * 864e5)).then(r => r.ok ? r.json() : []),
     ]).then(([rawCats, rawProds, rawOrders]) => {
       const catMap = {};
       if (Array.isArray(rawCats)) {
@@ -364,21 +364,31 @@ class Component extends DCLogic {
       const nm = typeof p.name === 'object' ? (p.name.en || p.name.de || Object.values(p.name)[0] || '') : (p.name || '');
       if (nm) prodByName[nm.toLowerCase()] = p;
     });
-    const insights = Array.isArray(st.liveStats?.productInsights) ? st.liveStats.productInsights : [];
-    const AP = insights.length > 0
-      ? insights.map(x => {
-          const pr = prodByName[String(x.name || '').toLowerCase()];
-          const cat = pr ? (catMap[String(pr.categories?.[0] || pr.categoryId || pr.category)] || 'Menu') : 'Menu';
-          const imgUrl = pr?.imageUrl || pr?.image || '';
-          const price = Number(pr?.price) || 0;
-          return { name: x.name, cat, v: x.views || 0, s: x.ordered || 0, pct: x.pct || 0, rev: (x.ordered || 0) * price, img: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3", pts: [0, 0, 0, 0, 0, 0, 0, x.ordered || 0], ch: 0 };
-        })
-      : rawProds.map(pr => {
-          const nm = typeof pr.name === 'object' ? (pr.name.en || pr.name.de || Object.values(pr.name)[0] || 'Product') : (pr.name || 'Product');
-          const cat = catMap[String(pr.categories?.[0] || pr.categoryId || pr.category)] || 'Menu';
-          const imgUrl = pr.imageUrl || pr.image || '';
-          return { name: nm, cat, v: 0, s: 0, pct: 0, rev: 0, img: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3", pts: [0, 0, 0, 0, 0, 0, 0, 0], ch: 0 };
-        });
+    // Sales come from this store's real orders in the chosen period, matched by product id (names can be
+    // translated or renamed). Views come from the server's page-view counts.
+    const sinceMs = Date.now() - perDays * 864e5;
+    const sold = new Map(), rev = new Map();
+    (Array.isArray(st.liveOrders) ? st.liveOrders : []).forEach(o => {
+      if (["declined", "rejected", "cancelled"].includes(String(o.status || "").toLowerCase())) return;
+      const at = new Date(o.createdAt || o.placedAt || 0).getTime();
+      if (!at || at < sinceMs) return;
+      (Array.isArray(o.items) ? o.items : []).forEach(it => {
+        let id = it.productId ? String(it.productId) : "";
+        if (!id) { const nm = typeof it.name === 'object' ? (it.name.en || Object.values(it.name)[0] || '') : (it.name || ''); const pr = prodByName[String(nm).toLowerCase()]; id = pr ? String(pr._id || pr.id) : ""; }
+        if (!id) return;
+        const q = Number(it.qty || it.quantity) || 1, unit = Number(it.priceCalculated ?? it.price) || 0;
+        sold.set(id, (sold.get(id) || 0) + q); rev.set(id, (rev.get(id) || 0) + unit * q);
+      });
+    });
+    const viewsById = new Map((Array.isArray(st.liveStats?.productInsights) ? st.liveStats.productInsights : []).map(x => [String(x.id), Number(x.views) || 0]));
+    const AP = rawProds.map(pr => {
+      const id = String(pr._id || pr.id);
+      const nm = typeof pr.name === 'object' ? (pr.name.en || pr.name.de || Object.values(pr.name)[0] || 'Product') : (pr.name || 'Product');
+      const cat = catMap[String(pr.categories?.[0] || pr.categoryId || pr.category)] || 'Menu';
+      const imgUrl = pr.imageUrl || pr.image || '';
+      const v = viewsById.get(id) || 0, s = sold.get(id) || 0;
+      return { name: nm, cat, v, s, pct: v > 0 ? Math.min(100, Math.round((s / v) * 100)) : 0, rev: Math.round((rev.get(id) || 0) * 100) / 100, img: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3", pts: [0, 0, 0, 0, 0, 0, 0, s], ch: 0 };
+    });
     const usd = (n) => { const cur = window.__dlCurrency || "€", num = Number(n || 0), a = Math.abs(num), fmt = d => Number(d.toFixed(2)).toString(); return a >= 1e6 ? cur + fmt(num / 1e6) + "M" : a >= 1e3 ? cur + fmt(num / 1e3) + "K" : cur + Math.round(num).toLocaleString("en-US"); };
     const openPromo = (prods) => { window.__dlPendingPromo = prods; this.props.go && this.props.go("promotions"); };
     const low = AP.filter(p => p.pct < 7 && p.v > 20).sort((a, b) => b.v - a.v).slice(0, 2);

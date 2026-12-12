@@ -293,14 +293,15 @@ class Component extends DCLogic {
       goBranding: (e) => { e.preventDefault(); this.props.go && this.props.go("branding"); },
       ...(() => { const L = window.DL_LANGS || [{ name: "English", native: "English", value: "English", label: "English" }, { name: "Arabic", native: "العربية", value: "Arabic", label: "Arabic" }];
         const main = st.mainLang || "English", extra = st.extraLangs || [], free = ["free", "suspended"].includes(this.props.plan), room = free ? Math.max(0, 1 - extra.length) : 99;
-        const mgr = st.mgrLang || (this.props.lang === "ar" ? "Arabic" : "English");
+        // One setting: the language Manager is shown in right now (Account and Store profile read the same value).
+    const mgr = this.props.lang === "ar" ? "Arabic" : "English";
         return { langOpts: L.map(l => ({ value: l.name, label: l.name, meta: l.native })), mgrLangOpts: [{ value: "English", label: "English", meta: "English" }, { value: "Arabic", label: "Arabic", meta: "العربية" }], mainLang: main,
           setMainLang: (e) => { const v = e.target.value; const nextExtra = extra.filter(x => x !== v); this.setState({ mainLang: v, extraLangs: nextExtra }); this.saveLanguages(v, nextExtra, mgr); this.t("Main language saved"); },
           extraLangs: extra.map(n => ({ name: n, native: (L.find(l => l.name === n) || {}).native || "", remove: () => { const nextExtra = extra.filter(x => x !== n); this.setState({ extraLangs: nextExtra }); this.saveLanguages(main, nextExtra, mgr); this.t(n + " removed"); } })),
           canAddLang: room > 0, addLangOpts: L.filter(l => l.name !== main && !extra.includes(l.name)).map(l => ({ value: l.name, label: l.name, meta: l.native })),
           addLang: (e) => { const v = e.target.value; if (v && !extra.includes(v)) { const nextExtra = [...extra, v]; this.setState({ extraLangs: nextExtra }); this.saveLanguages(main, nextExtra, mgr); this.t(v + " added and saved."); } },
           langNote: free && room === 0 ? "Free shows your menu in 2 languages. Talk to sales to add more." : "We translate your menu automatically. You can edit any translation in Products.",
-          mgrLang: mgr, setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.saveLanguages(main, extra, v); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); if (v !== "Arabic" && v !== "English") this.t("Manager is now in " + v); } }; })(),
+          mgrLang: mgr, setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.saveLanguages(main, extra, v); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); } }; })(),
       ...(() => { const ctry = st.country || "United States", opts = ((window.DL_CURRENCY || {})[ctry] || [["USD", "US dollar"]]).map(([c, n]) => n + " (" + c + ")"), cur = (st.currency && opts.includes(st.currency)) ? st.currency : (opts.find(o => o.includes("(" + (st.currencyCode || "") + ")")) || opts[0]);
         return { country: ctry, setCountry: (e) => { const v = e && e.target ? e.target.value : e; this.setState({ country: v, currency: null, currencyCode: null }); },
           currencies: opts.map(o => ({ value: o, label: o })), currency: cur, setCurrency: (e) => this.setState({ currency: e && e.target ? e.target.value : e }),

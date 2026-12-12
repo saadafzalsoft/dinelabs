@@ -196,10 +196,17 @@ export async function GET(request) {
       }
     }
 
-    const productInsights = products.slice(0, 12).map((p) => {
+    // Every product (not just the first 12), matched by id when the order line has one.
+    const orderedById = new Map();
+    for (const o of validOrders) {
+      for (const it of o.items || []) {
+        if (it.productId) orderedById.set(String(it.productId), (orderedById.get(String(it.productId)) || 0) + (Number(it.quantity || it.qty) || 1));
+      }
+    }
+    const productInsights = products.map((p) => {
       const id = p._id?.toString();
       const name = getItemName({ name: p.name });
-      const ordered = productOrderCounts.get(name) || 0;
+      const ordered = orderedById.get(id) || productOrderCounts.get(name) || 0;
       const pViews = (Number(p.views) || 0) + (productViewCounts.get(id) || 0);
       const pct = pViews > 0 ? Math.min(100, Math.round((ordered / pViews) * 100)) : 0;
       return { id, name, views: pViews, ordered, pct };

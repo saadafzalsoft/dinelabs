@@ -186,8 +186,9 @@ class Component extends DCLogic {
       },
       signOut: () => this.props.signOut && this.props.signOut(),
       ...(() => { const L = window.DL_LANGS || [{ name: "English", native: "English" }, { name: "Arabic", native: "العربية" }];
-        return { langOpts: L.map(l => ({ value: l.name, label: l.name, meta: l.native })), mgrLang: this.props.lang === "ar" ? "Arabic" : (st.mgrLang && st.mgrLang !== "Arabic" ? st.mgrLang : "English"),
-          setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); if (v !== "Arabic" && v !== "English") this.t("Manager is now in " + v); } }; })(),
+        return { // Manager itself is only written in English and Arabic.
+      langOpts: [{ value: "English", label: "English", meta: "English" }, { value: "Arabic", label: "Arabic", meta: "العربية" }], mgrLang: this.props.lang === "ar" ? "Arabic" : "English",
+          setMgrLang: (e) => { const v = e.target.value; this.setState({ mgrLang: v }); this.props.setLang && this.props.setLang(v === "Arabic" ? "ar" : "en"); } }; })(),
       del: st.del, openDelete: () => this.setState({ del: true }), closeDel: () => this.setState({ del: false }), stop: (e) => e.stopPropagation(),
       confirmDel: async () => {
         try {
