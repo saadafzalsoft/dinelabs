@@ -371,7 +371,7 @@ class Component extends DCLogic {
       const items = [];
       const oList = Array.isArray(st.liveOrders) ? st.liveOrders : [];
       const pList = Array.isArray(st.liveProducts) ? st.liveProducts : [];
-      const pending = oList.filter(o => (o.status || '').toLowerCase() === 'pending');
+      const pending = oList.filter(o => ['pending', 'sent', 'new'].includes((o.status || '').toLowerCase()));
       if (pending.length > 0) items.push(["red", "circle-alert", `${pending.length} pending order${pending.length > 1 ? 's' : ''}`, "Waiting to be accepted", "Open", "orders"]);
       const out = pList.filter(x => x.isAvailable === false);
       if (out.length > 0) items.push(["amber", "package-x", `${out.length} product${out.length > 1 ? 's' : ''} out of stock`, out.slice(0, 2).map(x => typeof x.name === 'object' ? (x.name.en || Object.values(x.name)[0]) : x.name).join(", "), "Restock", "products"]);
@@ -456,7 +456,7 @@ class Component extends DCLogic {
       },
       donutLeave: () => st.ch && this.setState({ ch: null }),
       ...(() => {
-        const active = (Array.isArray(st.liveOrders) ? st.liveOrders : []).filter(o => !['completed','declined','rejected','cancelled','delivered'].includes((o.status || '').toLowerCase())).slice(0, 5);
+        const active = (Array.isArray(st.liveOrders) ? st.liveOrders : []).filter(o => !['completed','declined','rejected','cancelled','delivered','done'].includes((o.status || '').toLowerCase())).slice(0, 5);
         const live = active.map(o => {
           const ot = (o.type || o.orderType || 'pickup').toLowerCase();
           const isDel = ot === 'delivery', isDine = ot === 'dine-in' || ot === 'dinein';
@@ -464,7 +464,7 @@ class Component extends DCLogic {
           return {
             id: o.orderNo || o.orderNumber || String(o._id || '').slice(-4),
             status: o.status || 'Pending',
-            dot: (o.status || '').toLowerCase() === 'pending' ? '#FF4A1C' : '#14110F',
+            dot: ['pending', 'sent'].includes((o.status || '').toLowerCase()) ? '#FF4A1C' : '#14110F',
             sub: `${cName} · ${(o.items || []).length} items · ${o.type || o.orderType || 'Pickup'}`,
             total: money(o.total || 0),
             ago: o.createdAt ? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : 'now',

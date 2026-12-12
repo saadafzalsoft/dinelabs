@@ -9,6 +9,30 @@ const GOOGLE_CLIENT_ID =
   process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
   '28204657433-vfefa5u8a7jrrk8qge1df26f25cie4tn.apps.googleusercontent.com';
 
+// ID token from GSI One Tap / renderButton
+async function verifyIdToken(credential) {
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+  if (!r.ok) throw new Error(await r.text());
+  const p = await r.json();
+  if (p.aud !== GOOGLE_CLIENT_ID) throw new Error('audience mismatch: ' + p.aud);
+  return p;
+}
+
+// Access token from the OAuth token client (our own Google button).
+// The token must have been issued to OUR client ID, otherwise any site's
+// token could be replayed here to sign in as its owner.
+async function verifyAccessToken(accessToken) {
+  const ti = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!ti.ok) throw new Error(await ti.text());
+  const info = await ti.json();
+  if (info.aud !== GOOGLE_CLIENT_ID && info.azp !== GOOGLE_CLIENT_ID) throw new Error('audience mismatch: ' + info.aud);
+  const ui = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!ui.ok) throw new Error(await ui.text());
+  const u = await ui.json();
+  if (!u.email || u.sub !== info.sub) throw new Error('userinfo mismatch');
+  return u;
+}
+
 export async function POST(request) {
   try {
     const clientIp = getClientIp(request);
@@ -25,42 +49,26 @@ export async function POST(request) {
       );
     }
 
-    const { credential, action = 'login', portal = 'manager' } = await request.json();
+    const { credential, accessToken, action = 'login', portal = 'manager' } = await request.json();
 
-    if (!credential) {
+    if (!credential && !accessToken) {
       return NextResponse.json(
         { error: 'Google authentication credential is required.' },
         { status: 400, headers: rlHeaders }
       );
     }
 
-    // Verify token with Google's tokeninfo API
-    const googleRes = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
-      { method: 'GET' }
-    );
-
-    if (!googleRes.ok) {
-      const errText = await googleRes.text();
-      console.error('Google token verification failed:', errText);
+    let payload;
+    try {
+      payload = accessToken ? await verifyAccessToken(accessToken) : await verifyIdToken(credential);
+    } catch (e) {
+      console.error('Google token verification failed:', e.message);
       return NextResponse.json(
         { error: 'Google authentication failed. Please try again.' },
         { status: 401, headers: rlHeaders }
       );
     }
 
-    const payload = await googleRes.json();
-
-    // Verify Audience (Client ID)
-    if (payload.aud !== GOOGLE_CLIENT_ID) {
-      console.error('Google token audience mismatch:', payload.aud, 'expected:', GOOGLE_CLIENT_ID);
-      return NextResponse.json(
-        { error: 'Invalid Google client ID token.' },
-        { status: 401, headers: rlHeaders }
-      );
-    }
-
-    // Verify Email is verified
     if (payload.email_verified !== 'true' && payload.email_verified !== true) {
       return NextResponse.json(
         { error: 'Your Google email is not verified. Please verify your Google account first.' },

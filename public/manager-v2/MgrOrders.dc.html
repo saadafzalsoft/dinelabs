@@ -122,14 +122,16 @@ const REASONS = ["Out of stock", "Too busy", "Closing soon", "Customer asked", "
 const NEXT = { new: ["Accept", "preparing"], preparing: ["Ready", "ready"], ready: ["Complete", "done"] };
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
 function mapOrder(o) {
-  const stMap = { pending: "new", new: "new", accepted: "preparing", preparing: "preparing", ready: "ready", shipped: "ready" };
+  // Legacy statuses (pending/accepted/shipped) and storefront v2 statuses (sent/preparing/onway) both land here.
+  const stMap = { pending: "new", new: "new", sent: "new", accepted: "preparing", preparing: "preparing", ready: "ready", shipped: "ready", onway: "ready" };
   const status = stMap[o.status];
   if (!status) return null;
   const type = o.type === "dine-in" || o.type === "dinein" ? "dinein" : o.type === "delivery" ? "delivery" : "pickup";
   const min = o.createdAt ? Math.max(0, Math.floor((Date.now() - new Date(o.createdAt).getTime()) / 60000)) : 0;
   const items = (o.items || []).map(it => {
     const nm = typeof it.name === "object" ? (it.name.en || it.name.de || Object.values(it.name)[0] || "Item") : (it.name || "Item");
-    const ads = Array.isArray(it.addons) ? it.addons.map(a => typeof a === "object" ? (a.en || a.de || a.name?.en || a.name || Object.values(a)[0]) : String(a)) : [];
+    const rawAds = Array.isArray(it.addons) && it.addons.length ? it.addons : (Array.isArray(it.opts) ? it.opts : []);
+    const ads = rawAds.map(a => typeof a === "object" ? (a.en || a.de || a.name?.en || a.name || Object.values(a)[0]) : String(a));
     const img = it.imageUrl || it.image || "";
     return [it.quantity || it.qty || 1, String(nm), Number(it.priceCalculated ?? it.price) || 0, ads, img];
   });
@@ -178,17 +180,20 @@ class Component extends DCLogic {
       const raw = await res.json();
       if (!Array.isArray(raw)) return;
       const activeOrders = raw.map(mapOrder).filter(Boolean);
-      const completed = raw.filter(o => o.status === 'completed' || o.status === 'delivered').length;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const completed = raw.filter(o => (o.status === 'completed' || o.status === 'delivered' || o.status === 'done') && new Date(o.updatedAt || o.createdAt).getTime() >= today.getTime()).length;
       this.setState({ orders: activeOrders, completed });
     } catch (e) {}
   }
   componentDidMount() {
     this.loadProducts();
     this.loadOrders();
-    this._iv = setInterval(() => this.loadOrders(), 5000);
+    // The shell's live stream fires 'dl:orders' on every new/updated order; the timer is only a fallback.
+    this._onLive = () => this.loadOrders(); window.addEventListener('dl:orders', this._onLive);
+    this._iv = setInterval(() => { if (!document.hidden) this.loadOrders(); }, 15000);
     this.report();
   }
-  componentWillUnmount() { clearInterval(this._iv); }
+  componentWillUnmount() { clearInterval(this._iv); window.removeEventListener('dl:orders', this._onLive); }
   componentDidUpdate() { this.report(); }
   report() { const n = this.state.orders.filter(o => o.status === "new").length; this.props.onCount && this.props.onCount(n); }
   async advance(id) {

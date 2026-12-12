@@ -43,12 +43,39 @@ export async function GET(request) {
     const startOfMonth = startOfToday - 29 * 86400000;
 
     const validOrders = orders.filter((o) => !['declined', 'rejected', 'cancelled'].includes(o.status));
-    const defaultPrep = Number(tenant?.prepMinutes) || Number(tenant?.waitTimes?.pickup) || 15;
+
+    // An order counts on the day it was completed (when it was), else when it was placed: an old order
+    // completed today is today's sale, the same rule Order history uses.
+    const whenMs = (o) => {
+      const done = o.status === 'completed' || o.status === 'delivered' || o.status === 'done';
+      const t = done ? Number(o.times?.completed) || new Date(o.completedAt || o.updatedAt || o.createdAt).getTime() : new Date(o.createdAt).getTime();
+      return Number.isFinite(t) ? t : 0;
+    };
+    // Real prep: accepted → ready, from the order's own timestamps. Orders without both stamps don't count.
+    const prepMin = (o) => {
+      const t = o.times || {};
+      const from = Number(t.preparing || t.accepted), to = Number(t.ready);
+      if (!from || !to || to <= from) return 0;
+      const m = (to - from) / 60000;
+      return m > 0 && m < 600 ? m : 0;
+    };
+    // Shares that always add up to exactly 100 (largest remainder), from the same orders as the totals.
+    const splitOf = (list) => {
+      const n = { delivery: 0, pickup: 0, dinein: 0 };
+      for (const o of list) { const k = o.type === 'dine-in' || o.type === 'dinein' ? 'dinein' : o.type === 'delivery' ? 'delivery' : o.type === 'pickup' ? 'pickup' : null; if (k) n[k]++; }
+      const total = n.delivery + n.pickup + n.dinein;
+      if (!total) return { delivery: 0, pickup: 0, dinein: 0 };
+      const raw = Object.entries(n).map(([k, v]) => [k, (v / total) * 100]);
+      const out = Object.fromEntries(raw.map(([k, v]) => [k, Math.floor(v)]));
+      let left = 100 - Object.values(out).reduce((a, b) => a + b, 0);
+      for (const [k] of [...raw].sort((a, b) => (b[1] % 1) - (a[1] % 1))) { if (left <= 0) break; out[k]++; left--; }
+      return out;
+    };
 
     const computePeriod = (sinceMs, prevSinceMs, bucketCount, bucketFn, labels) => {
-      const subset = validOrders.filter((o) => new Date(o.createdAt).getTime() >= sinceMs);
+      const subset = validOrders.filter((o) => whenMs(o) >= sinceMs);
       const prevSubset = validOrders.filter((o) => {
-        const ts = new Date(o.createdAt).getTime();
+        const ts = whenMs(o);
         return ts >= prevSinceMs && ts < sinceMs;
       });
       const periodViews = views.filter((v) => new Date(v.createdAt).getTime() >= sinceMs).length;
@@ -64,18 +91,16 @@ export async function GET(request) {
       const avg = count ? sales / count : 0;
       const prevAvg = prevCount ? prevSales / prevCount : 0;
 
-      const prepDurations = subset
-        .map(o => Number(o.deliveryMinutes) || 0)
-        .filter(m => m > 0);
-      const prep = prepDurations.length > 0
-        ? Math.round(prepDurations.reduce((s, m) => s + m, 0) / prepDurations.length)
-        : defaultPrep;
+      // No orders in the period → no average (0), never a made-up default.
+      const avgPrep = (list) => { const d = list.map(prepMin).filter((m) => m > 0); return d.length ? Math.round(d.reduce((s, m) => s + m, 0) / d.length) : 0; };
+      const prep = avgPrep(subset);
+      const prevPrep = avgPrep(prevSubset);
 
       const bars = new Array(bucketCount).fill(0);
       const topMap = new Map();
 
       for (const o of subset) {
-        const idx = bucketFn(new Date(o.createdAt));
+        const idx = bucketFn(new Date(whenMs(o)));
         if (idx >= 0 && idx < bucketCount) {
           bars[idx] += Number(o.total) || 0;
         }
@@ -99,12 +124,13 @@ export async function GET(request) {
           sales: pctDelta(sales, prevSales),
           orders: pctDelta(count, prevCount),
           avg: pctDelta(avg, prevAvg),
-          prep: 0,
+          prep: prep && prevPrep ? pctDelta(prep, prevPrep) : 0,
           views: pctDelta(periodViews, prevViews),
         },
         bars: bars.map((v) => Math.round(v * 100) / 100),
         labels,
         top,
+        split: splitOf(subset),
       };
     };
 
@@ -115,7 +141,7 @@ export async function GET(request) {
       (d) => Math.min(11, Math.max(0, Math.floor((d.getHours() - 10) / 1))),
       ['10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21']
     );
-    today.vs = 'today';
+    today.vs = 'vs yesterday';
 
     const weekLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const week = computePeriod(
@@ -125,26 +151,19 @@ export async function GET(request) {
       (d) => (d.getDay() + 6) % 7,
       weekLabels
     );
-    week.vs = 'last 7 days';
+    week.vs = 'vs the 7 days before';
 
     const month = computePeriod(
       startOfMonth,
       startOfMonth - 30 * 86400000,
       4,
-      (d) => Math.max(0, Math.min(3, Math.floor((now.getTime() - d.getTime()) / (7 * 86400000)))),
+      (d) => 3 - Math.max(0, Math.min(3, Math.floor((now.getTime() - d.getTime()) / (7 * 86400000)))), // Wk 4 = the latest week
       ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4']
     );
-    month.vs = 'last 30 days';
+    month.vs = 'vs the 30 days before';
 
-    const totalValid = validOrders.length || 1;
-    const deliveryN = validOrders.filter((o) => o.type === 'delivery').length;
-    const pickupN = validOrders.filter((o) => o.type === 'pickup').length;
-    const dineinN = validOrders.filter((o) => o.type === 'dine-in' || o.type === 'dinein').length;
-    const split = validOrders.length > 0 ? {
-      delivery: Math.round((deliveryN / totalValid) * 100),
-      pickup: Math.round((pickupN / totalValid) * 100),
-      dinein: Math.round((dineinN / totalValid) * 100),
-    } : { delivery: 0, pickup: 0, dinein: 0 };
+    // Kept for older clients: the last 30 days' split. Each period also carries its own.
+    const split = month.split;
 
     // Real customer breakdown
     const custOrderCounts = new Map();

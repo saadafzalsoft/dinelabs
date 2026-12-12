@@ -48,7 +48,7 @@ export async function POST(request) {
     const {
       name, description, price, discountedPrice, imageUrl, categories,
       modifierGroups, isFeatured, isAvailable, variations, addons, removals,
-      labels, tags, availability, keep, lang = 'en'
+      labels, tags, availability, keep, calories, protein, lang = 'en'
     } = body;
 
     const cleanNameStr = extractTextName(name, lang);
@@ -162,6 +162,8 @@ export async function POST(request) {
       addons: await processOptionsWithTranslations(addons),
       removals: await processRemovalsWithTranslations(removals),
       discountedPrice: parseFloat(discountedPrice) || 0,
+      ...(calories ? { calories: String(calories).slice(0, 20) } : {}),
+      ...(protein ? { protein: String(protein).slice(0, 20) } : {}),
       order: 99,
       createdAt: new Date(),
     };
@@ -367,6 +369,8 @@ export async function PUT(request) {
     if (body.modifierGroups !== undefined) {
       updateObj.modifierGroups = body.modifierGroups;
     }
+    if (body.calories !== undefined) updateObj.calories = String(body.calories || '').slice(0, 20);
+    if (body.protein !== undefined) updateObj.protein = String(body.protein || '').slice(0, 20);
     if (body.order !== undefined) {
       updateObj.order = parseInt(body.order, 10) || 0;
     }

@@ -39,7 +39,7 @@ export async function GET(request) {
       
       const ordersCount = tenantOrders.length;
       const declinedCount = tenantOrders.filter(o => ['declined', 'rejected', 'cancelled'].includes(o.status)).length;
-      const openOrders = tenantOrders.filter(o => ['pending', 'accepted', 'ready', 'shipped'].includes(o.status)).length;
+      const openOrders = tenantOrders.filter(o => ['pending', 'accepted', 'ready', 'shipped', 'sent', 'preparing', 'onway'].includes(o.status)).length;
       const revenueSum = tenantOrders
         .filter(o => !['declined', 'rejected', 'cancelled'].includes(o.status))
         .reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);

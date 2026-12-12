@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 function applySecurityHeaders(response) {
-  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('X-XSS-Protection', '1; mode=block');
@@ -31,6 +31,14 @@ export function proxy(request) {
     pathname === '/super-v2/Dinelabs Super v3.dc.html'
   ) {
     return applySecurityHeaders(NextResponse.redirect(new URL('/super' + search, request.url)));
+  }
+
+  // Allow direct App Router Branding route /manager/<slug>/branding through cleanly when session cookie exists
+  if (/^\/manager\/[^/]+\/branding\/?$/.test(pathname)) {
+    if (!request.cookies.get('dinelabs_session')?.value) {
+      return applySecurityHeaders(NextResponse.redirect(new URL('/manager', request.url)));
+    }
+    return applySecurityHeaders(NextResponse.next());
   }
 
   // Serve Manager and Super internally via rewrite so the browser keeps clean /manager and /super URLs

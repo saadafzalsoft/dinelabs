@@ -15,6 +15,7 @@ export async function GET(request) {
       authenticated: true,
       userId: session.userId,
       email: session.email,
+      name: session.name || '',
       role: session.role,
       tenantId: session.tenantId,
       tenantSlug: session.tenantSlug,

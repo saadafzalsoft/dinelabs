@@ -1797,7 +1797,7 @@ class Component extends DCLogic {
     const planNote = isBrand ? 'No charge for the brand. Its first store starts on a 30-day Premium trial. Pick each store’s country when you add it.' : firstStore ? 'First store of ' + brand + ' · starts on a 30-day Premium trial.' : trialSrc ? 'Shares ' + brand + "'s Premium trial · " + trialSrc.trialLeft + ' days left.' : brand ? 'Starts on Free. Switch it to Premium from the store page once the owner agrees with sales.' : 'Every branch picks Free or Premium on its own.';
     const e = a.errs || {}, eb = {}; ['brandName', 'brand', 'area', 'slug', 'owner', 'oName', 'phone', 'oEmail', 'oPw'].forEach(k => eb[k] = e[k] ? '#C2300B' : '#DADAD7');
     const seg = (l, on, fn) => ({ l, on, bg: on ? '#fff' : 'transparent', sh: on ? '0 1px 2px rgba(20,17,15,.08)' : 'none', fw: on ? 600 : 500, onClick: fn });
-    const BIZ = { Restaurant: 'Dine-in, takeaway or delivery.', 'Coffee shop': 'Coffee, drinks and light bites.', Bakery: 'Bread, pastries and baked goods.', 'Cloud kitchen': 'Delivery and pickup only, no seating.', Bar: 'Drinks first, food on the side.', 'Dessert shop': 'Sweets, ice cream and chocolate.' };
+    const BIZ = { Restaurant: 'Dine-in, takeaway or delivery.', 'Coffee shop': 'Coffee, drinks and light bites.', Bakery: 'Bread, pastries and baked goods.', 'Cloud kitchen': 'Delivery and pickup only, no seating.', Bar: 'Drinks first, food on the side.', 'Dessert shop': 'Sweets, ice cream and chocolate.', 'Grocery market': 'Groceries and everyday essentials.' };
     const CT = this.countries();
     const create = () => {
       const er = {};

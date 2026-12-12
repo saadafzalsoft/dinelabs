@@ -73,6 +73,7 @@ export async function POST(request) {
       website_hp,
       googleId,
       googlePicture,
+      appleId,
       authProvider,
       tier,
       plan,
@@ -87,9 +88,12 @@ export async function POST(request) {
       );
     }
 
-    if (!name || !email || !password || !store || !slug) {
+    // Say exactly what's missing, so the app can send the person back to the right step.
+    const missing = [[name, 'your name'], [email, 'your email'], [password, 'a password'], [store, 'your restaurant name'], [slug, 'your storefront link']]
+      .filter(([v]) => !String(v || '').trim()).map(([, label]) => label);
+    if (missing.length) {
       return NextResponse.json(
-        { error: 'All required fields must be filled out.' },
+        { error: `Please add ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`, missing },
         { status: 400, headers: rlHeaders }
       );
     }
@@ -175,6 +179,24 @@ export async function POST(request) {
       if (alreadyUsed) {
         return NextResponse.json(
           { error: 'This Google verification token has already been used.' },
+          { status: 400, headers: rlHeaders }
+        );
+      }
+    } else if (verifiedClaims.purpose === 'signup_apple_verified') {
+      if (authProvider !== 'apple' || !appleId || appleId !== verifiedClaims.appleId) {
+        return NextResponse.json(
+          { error: 'Apple account verification mismatch. Please try again.' },
+          { status: 400, headers: rlHeaders }
+        );
+      }
+      const appleUsed = await db.collection('email_verifications').findOne({
+        email: normEmail,
+        purpose: 'signup_apple_used',
+        appleId: String(appleId),
+      });
+      if (appleUsed) {
+        return NextResponse.json(
+          { error: 'This Apple verification has already been used.' },
           { status: 400, headers: rlHeaders }
         );
       }
@@ -300,6 +322,7 @@ export async function POST(request) {
       emailVerified: true,
       ...(authProvider ? { authProvider } : {}),
       ...(googleId ? { googleId } : {}),
+      ...(appleId && verifiedClaims.purpose === 'signup_apple_verified' ? { appleId: String(appleId) } : {}),
       ...(googlePicture ? { picture: googlePicture } : {}),
       createdAt: new Date()
     };
@@ -322,6 +345,16 @@ export async function POST(request) {
         email: normEmail,
         purpose: 'signup_google_used',
         googleId: String(googleId),
+        used: true,
+        usedAt: Date.now(),
+        createdAt: new Date(),
+      }).catch(() => {});
+    } else if (verifiedClaims.purpose === 'signup_apple_verified') {
+      await db.collection('email_verifications').insertOne({
+        _id: new ObjectId().toString(),
+        email: normEmail,
+        purpose: 'signup_apple_used',
+        appleId: String(appleId),
         used: true,
         usedAt: Date.now(),
         createdAt: new Date(),
@@ -368,6 +401,7 @@ export async function POST(request) {
       countryCode,
       baseCurrency,
       timezone: resolvedTimezone,
+      token, // the mobile app keeps this as its Bearer session (web uses the cookie below)
     });
 
     // Set HTTP-only session cookie

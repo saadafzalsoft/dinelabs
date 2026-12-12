@@ -41,6 +41,7 @@ export async function GET(request) {
     const encoder = new TextEncoder();
     let heartbeatTimer = null;
     let orderListener = null;
+    let updateListener = null;
 
     const stream = new ReadableStream({
       start(controller) {
@@ -67,10 +68,21 @@ export async function GET(request) {
         };
 
         orderEvents.on('order:' + tid, orderListener);
+
+        // Status changes made anywhere (web Manager, another phone) reach every open screen.
+        updateListener = (u) => {
+          try {
+            controller.enqueue(encoder.encode('event: order_updated\ndata: ' + JSON.stringify(u) + '\n\n'));
+          } catch (err) {
+            console.error('SSE encode error:', err);
+          }
+        };
+        orderEvents.on('update:' + tid, updateListener);
       },
       cancel() {
         if (heartbeatTimer) clearInterval(heartbeatTimer);
         if (orderListener) orderEvents.off('order:' + tid, orderListener);
+        if (updateListener) orderEvents.off('update:' + tid, updateListener);
       }
     });
 

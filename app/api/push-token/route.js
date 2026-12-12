@@ -43,3 +43,27 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+/** A phone that signs out or moves to another branch stops ringing for this one. */
+export async function DELETE(request) {
+  try {
+    const tenantId = await getAuthorizedTenantId(request, getDb);
+    if (!tenantId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const body = await request.json().catch(() => ({}));
+    const cleanToken = typeof body.pushToken === 'string' ? body.pushToken.trim() : '';
+    if (!cleanToken) {
+      return NextResponse.json({ error: 'pushToken is required' }, { status: 400 });
+    }
+    const db = await getDb();
+    const queryId = tenantId.toString();
+    const ids = [queryId];
+    if (ObjectId.isValid(queryId)) ids.push(new ObjectId(queryId));
+    await db.collection('tenants').updateOne({ _id: { $in: ids } }, { $pull: { pushTokens: cleanToken } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Push token DELETE error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

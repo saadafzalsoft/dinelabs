@@ -1,0 +1,231 @@
+/* =================================================================================================================
+   Dinelabs store page · design system (review round 3)
+   One stylesheet, written from scratch. Everything reads the theme variables from theme/engine.ts
+   (--bg --ink --accent --on-accent --surface --line --muted --accent-text --raised, status colours, --r-*)
+   and responds to the page's own width (container queries), so it works in frames and on the live page.
+
+   Scale
+   - Space: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40
+   - Type:  12/16 · 13/18 · 15/22 (body) · 17/24 · 20/26 · 26/30 · 32/36
+   - Radius: --r-card --r-img --r-btn --r-chip --r-field --r-logo --r-sheet, from the owner's roundness setting
+   ================================================================================================================= */
+.sp{overflow-wrap:break-word;--ease:cubic-bezier(.32,.72,0,1);--gut:16px;--hair:1px solid var(--line);
+  position:relative;container:sp/inline-size;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--font);
+  font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.sp *,.sp *::before,.sp *::after{box-sizing:border-box;min-width:0}
+.sp :where(h1,h2,h3,h4,p,ul,ol,figure){margin:0;padding:0}
+.sp :where(ul,ol){list-style:none}
+.sp :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+.sp :where(a){color:inherit}
+.sp :where(input,textarea,select){font:inherit;color:inherit}
+.sp :where(img){display:block;max-width:100%}
+.sp :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sp,.sp *{scrollbar-width:none}
+.sp::-webkit-scrollbar,.sp *::-webkit-scrollbar{display:none;width:0;height:0}
+.sp .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sp .head{font-family:var(--head-font,var(--font));font-weight:var(--head)}
+.sp .mute{color:var(--muted)}
+.sp .flip{transition:transform .2s var(--ease)}
+.sp[dir=rtl] .flip{transform:scaleX(-1)}
+.sp .spin{animation:spin .9s linear infinite}
+.sp .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp .two{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.wrap{width:100%;max-width:1240px;margin-inline:auto;padding-inline:var(--gut)}
+.skip{position:absolute;inset-inline-start:12px;top:calc(var(--safe-top,0px) + 8px);z-index:90;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;transform:translateY(-200%);transition:transform .15s}
+.skip:focus{transform:none}
+#menu:focus{outline:none}
+
+/* ---- Buttons ---------------------------------------------------------------------------------------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding-inline:20px;border-radius:var(--r-btn);font-size:15px;font-weight:700;line-height:20px;white-space:nowrap;transition:transform .15s var(--ease),background .2s,opacity .2s}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{cursor:not-allowed;opacity:.5}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.sec{background:var(--surface);color:var(--ink)}
+.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{height:36px;padding-inline:14px;font-size:14px}
+.btn.block{display:flex;width:100%}
+.btn.split{justify-content:space-between;padding-inline:20px}
+.btn.split>span:last-child{font-variant-numeric:tabular-nums}
+/* Label + price. When both don't fit (small phones, LBP totals), the whole label drops out of sight and the price
+   stays: the label wraps onto a second line that the button hides. Never a cut word or a lone "…". */
+.btn.split{flex-direction:row-reverse;flex-wrap:wrap;align-content:flex-start;overflow:hidden;column-gap:12px;row-gap:0}
+.btn.split>span{line-height:48px;white-space:nowrap}
+.btn.split>span:last-child{order:-1;flex-shrink:0}
+.ibtn{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:99px;background:var(--surface);color:var(--ink);transition:transform .15s var(--ease)}
+.ibtn:active{transform:scale(.92)}
+.link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.link.mute{color:var(--muted)}
+@media (hover:hover){.btn.sec:hover,.ibtn:hover{background:color-mix(in srgb,var(--ink) 11%,var(--bg))}.btn.line:hover{box-shadow:inset 0 0 0 1px var(--muted)}}
+
+/* ---- Chips, tags --------------------------------------------------------------------------------------------- */
+.chip{display:inline-flex;align-items:center;gap:6px;flex:none;height:36px;padding-inline:14px;border-radius:var(--r-chip);background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s}
+.chip[aria-pressed=true],.chip[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.chip:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding-inline:8px;border-radius:99px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;line-height:16px;white-space:nowrap}
+.tag.veg{color:var(--success)}
+.tag.hot{color:var(--danger)}
+.tag.new{color:var(--accent-text)}
+
+/* ---- Segmented switch with a sliding thumb ----------------------------------------------------------------- */
+.sp .seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border-radius:min(calc(var(--r-btn) + 4px),18px);background:var(--surface)}
+.sp .seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n,2));border-radius:min(var(--r-btn),14px);background:var(--raised);box-shadow:0 1px 3px rgba(0,0,0,.12);transform:translateX(calc(var(--i,0) * 100%));transition:transform .38s var(--ease)}
+.sp[dir=rtl] .seg::before{left:auto;right:4px;transform:translateX(calc(var(--i,0) * -100%))}
+.sp .seg>button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 8px;border-radius:min(var(--r-btn),14px);color:var(--muted);font-size:15px;font-weight:700;transition:color .25s}
+.sp .seg>button[aria-checked=true]{color:var(--ink)}
+.sp .seg>button:disabled{opacity:.45;cursor:not-allowed}
+.sp .seg>button small{font-size:13px;font-weight:500}
+
+/* ---- List rows (settings-style: icon, text, end) --------------------------------------------------------- */
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding-block:12px;border-bottom:var(--hair);color:var(--ink);text-align:start;text-decoration:none}
+.row:last-child{border-bottom:0}
+.row .ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:99px;background:var(--surface);color:var(--ink)}
+.row .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.row .tx b{font-size:15px;font-weight:600;line-height:20px}
+.row .tx small{font-size:13px;line-height:18px;color:var(--muted)}
+.row .end{flex:none;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.row[aria-checked=true] .tx b,.row[aria-pressed=true] .tx b{color:var(--accent-text)}
+.row.off .tx b{color:var(--muted)}
+button.row{cursor:pointer}
+@media (hover:hover){button.row:hover .tx b{text-decoration:underline;text-underline-offset:3px}}
+.radio{position:relative;flex:none;width:22px;height:22px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--muted)}
+[aria-checked=true]>.radio{box-shadow:inset 0 0 0 2px var(--accent)}
+[aria-checked=true]>.radio::after{content:"";position:absolute;inset:5px;border-radius:99px;background:var(--accent)}
+.check{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--muted);color:var(--on-accent)}
+[aria-checked=true]>.check{background:var(--accent);box-shadow:none}
+
+/* ---- Stepper -------------------------------------------------------------------------------------------- */
+.step{display:inline-flex;align-items:center;height:36px;border-radius:var(--r-btn);box-shadow:inset 0 0 0 1px var(--line);background:var(--raised)}
+.step button{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-btn);color:var(--ink)}
+.step button:disabled{opacity:.35}
+.step span{min-width:22px;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.step.lg{height:48px}.step.lg button{width:48px;height:48px}.step.lg span{min-width:28px;font-size:17px}
+
+/* ---- Fields ------------------------------------------------------------------------------------------------ */
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld>label,.fld>.lb{font-size:14px;font-weight:600}
+.fld>label small,.fld>.lb small{font-weight:400;color:var(--muted)}
+.in{width:100%;height:48px;padding-inline:14px;border:0;border-radius:var(--r-field);background:var(--surface);color:var(--ink);font-size:16px;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .15s,background .15s}
+textarea.in{height:auto;min-height:72px;padding-block:12px;resize:vertical;border-radius:min(var(--r-field),16px)}
+.in::placeholder{color:var(--muted)}
+.in:focus{outline:none;background:var(--raised);box-shadow:inset 0 0 0 2px var(--focus)}
+.fld.err .in,.in[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--danger);background:var(--danger-bg)}
+.fld .hint{font-size:13px;line-height:18px;color:var(--muted)}
+.fld .err-t{display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--danger)}
+button.in{display:flex;align-items:center;gap:10px;text-align:start;cursor:pointer}
+button.in>span{flex:1}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@container sp (max-width:359px){.pair{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Search box with rotating ideas ------------------------------------------------------------------------ */
+.srch{display:flex;align-items:center;gap:10px;height:44px;padding-inline:14px;border-radius:var(--r-field);background:var(--surface);color:var(--muted);transition:box-shadow .2s,background .2s}
+.srch:focus-within{background:var(--raised);box-shadow:inset 0 0 0 2px var(--focus)}
+.sp .srch input:focus-visible,.sp .co-tel input:focus-visible,.sp .co-tel select:focus-visible{outline:none} /* the wrapper draws the ring */
+.srch .in-w{position:relative;flex:1;display:flex;align-items:center;height:100%}
+.srch input{flex:1;height:100%;border:0;background:none;color:var(--ink);font-size:16px;outline:none}
+.srch .ph{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;color:var(--muted);font-size:16px;overflow:hidden;white-space:nowrap}
+.srch .ph>span{overflow:hidden;text-overflow:ellipsis;animation:phin .45s var(--ease) both}
+.srch .x{display:grid;place-items:center;width:28px;height:28px;border-radius:99px;background:var(--line);color:var(--ink)}
+
+/* ---- Add button (on photos and rows) ---------------------------------------------------------------------- */
+.add{position:relative;display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:99px;background:var(--raised);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.04);font-weight:700;font-size:15px;transition:transform .15s var(--ease)}
+.add:active{transform:scale(.88)}
+.add.on{background:var(--accent);color:var(--on-accent)}
+.add .q{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit}
+.add .q.hit{animation:addring .5s ease-out,roll .3s var(--ease)}
+
+/* ---- Bottom sheets (side panel / dialog from 640 px) ------------------------------------------------------ */
+.sh-root{position:fixed;inset:0;z-index:50}
+.sh-scrim{position:absolute;inset:0;background:var(--scrim);animation:fadein .22s ease both}
+.sh{position:absolute;inset-inline:0;bottom:0;max-height:90%;display:flex;flex-direction:column;background:var(--raised);color:var(--ink);border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.18);outline:none;padding-bottom:env(safe-area-inset-bottom,0px);animation:shup .42s var(--ease) both}
+.sh-root.leaving .sh-scrim{animation:fadeout .2s ease both}
+.sh-root.leaving .sh{animation:shdown .22s ease-in both}
+.sh-grip{flex:none;width:36px;height:5px;margin:8px auto 0;border-radius:9px;background:var(--line)}
+.sh-head{flex:none;display:flex;align-items:center;gap:12px;padding:12px 20px 8px}
+.sh-head h2{flex:1;font-size:20px;line-height:26px}
+.sh-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 24px}
+.sh-foot{flex:none;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));border-top:var(--hair);background:var(--raised)}
+.sh-x{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:99px;background:var(--surface);color:var(--ink)}
+.sh.full{height:calc(100% - var(--safe-top,0px) - 12px);max-height:none}
+.sh-sub{font-size:14px;line-height:20px;color:var(--muted);margin:-2px 0 16px}
+.sh-h3{font-size:13px;line-height:18px;font-weight:600;color:var(--muted);margin:20px 0 4px}
+.sh-h3:first-child{margin-top:4px}
+.sh-empty{padding:24px 0;text-align:center;color:var(--muted);font-size:14px}
+
+/* ---- Toast, empty state, notes ---------------------------------------------------------------------------- */
+.toast{position:fixed;inset-inline:16px;top:calc(var(--safe-top,0px) + env(safe-area-inset-top,0px) + 12px);z-index:60;display:flex;align-items:center;gap:12px;max-width:440px;margin-inline:auto;padding:12px 16px;border-radius:min(var(--r-card),16px);background:var(--ink);color:var(--bg);font-size:14px;line-height:20px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:toastin .32s var(--ease) both}
+.toast span{flex:1}
+.toast button{flex:none;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--bg)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:20px}
+.empty b{color:var(--ink);font-size:17px;line-height:24px}
+.empty .ic{display:grid;place-items:center;width:56px;height:56px;margin-bottom:6px;border-radius:99px;background:var(--surface);color:var(--muted)}
+.note{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:min(var(--r-card),14px);background:var(--surface);font-size:14px;line-height:20px}
+.note>svg{flex:none;margin-top:1px}
+.note.bad{background:var(--danger-bg);color:var(--danger);font-weight:600}
+.note.warn{background:var(--warn-bg);color:var(--warn);font-weight:600}
+.bk-busy{flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px}
+.bk-busy .link{color:inherit}
+.note.good{background:var(--success-bg);color:var(--success);font-weight:600}
+.sk{border-radius:8px;background:linear-gradient(90deg,var(--surface) 0%,color-mix(in srgb,var(--surface) 55%,var(--bg)) 50%,var(--surface) 100%);background-size:200% 100%;animation:shim 1.3s linear infinite}
+
+/* ---- Fades at the ends of sideways rows ------------------------------------------------------------------- */
+.fade[data-fe="1"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+.fade[data-fs="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
+.fade[data-fs="1"][data-fe="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.sp[dir=rtl] .fade[data-fe="1"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}
+.sp[dir=rtl] .fade[data-fs="1"]{-webkit-mask-image:linear-gradient(to left,transparent,#000 40px);mask-image:linear-gradient(to left,transparent,#000 40px)}
+.sp[dir=rtl] .fade[data-fs="1"][data-fe="1"]{-webkit-mask-image:linear-gradient(to left,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut);margin-inline:calc(-1 * var(--gut));padding-inline:var(--gut)}
+.hscroll>*{flex:none;scroll-snap-align:start}
+
+/* ---- Photos fade in when loaded ------------------------------------------------------------------------- */
+img.fi{opacity:0;transition:opacity .4s ease}
+img.fi.ok{opacity:1}
+
+/* ---- Motion ------------------------------------------------------------------------------------------------ */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shim{to{background-position:-200% 0}}
+@keyframes fadein{from{opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+@keyframes shup{from{transform:translateY(100%)}}
+@keyframes shdown{to{transform:translateY(100%)}}
+@keyframes shside{from{transform:translateX(100%)}}
+@keyframes shsidertl{from{transform:translateX(-100%)}}
+@keyframes shsideout{to{transform:translateX(100%)}}
+@keyframes shsideoutrtl{to{transform:translateX(-100%)}}
+@keyframes dlgin{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}}
+@keyframes dlgout{to{opacity:0;transform:translate(-50%,-49%) scale(.98)}}
+@keyframes toastin{from{opacity:0;transform:translateY(-12px)}}
+@keyframes toastup{from{opacity:0;transform:translateY(12px)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes roll{from{transform:translateY(45%);opacity:0}}
+@keyframes phin{from{transform:translateY(70%);opacity:0}}
+@keyframes addring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@keyframes barin{from{transform:translateY(130%)}}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+::view-transition-old(root){animation:vtout .16s ease both}
+::view-transition-new(root){animation:vtin .3s cubic-bezier(.32,.72,0,1) both}
+@keyframes vtout{to{opacity:0}}
+@keyframes vtin{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){.sp *,.sp *::before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}img.fi{opacity:1}::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* ---- Sheets become panels from 640 px ------------------------------------------------------------------- */
+@container sp (min-width:640px){
+  .sp{--gut:24px}
+  .sh.side{inset-block:0;inset-inline-start:auto;width:440px;max-height:none;height:auto;border-radius:0;animation-name:shside}
+  .sp[dir=rtl] .sh.side{animation-name:shsidertl}
+  .sh-root.leaving .sh.side{animation-name:shsideout}
+  .sp[dir=rtl] .sh-root.leaving .sh.side{animation-name:shsideoutrtl}
+  .sh.side .sh-grip{display:none}
+  .sh.side .sh-head{padding-top:20px}
+  .sh.dialog{inset:auto;left:50%;top:50%;width:min(560px,calc(100% - 48px));height:auto;max-height:min(88%,880px);border-radius:min(calc(var(--r-card) + 8px),28px);transform:translate(-50%,-50%);animation:dlgin .28s var(--ease) both;padding-bottom:0}
+  .sh-root.leaving .sh.dialog{animation:dlgout .18s ease-in both}
+  .sh.dialog .sh-grip{display:none}
+  .toast{top:auto;bottom:24px;inset-inline:24px auto;width:380px;margin:0;animation-name:toastup}
+}
+.btn.split>span:only-child{margin-inline:auto}
+/* A short label ("Add", "Checkout") where the full one can't sit beside the price. */
+.btn.split:has(.lbl){container-type:inline-size}
+.btn.split .ls{display:none}
+@container (max-width:239px){.btn.split .lf{display:none}.btn.split .ls{display:inline}}
+.bk-foot .btn.split .ls{display:none}.bk-foot .btn.split .lf{display:inline}
+@container (max-width:299px){.bk-foot .btn.split .lf{display:none}.bk-foot .btn.split .ls{display:inline}}

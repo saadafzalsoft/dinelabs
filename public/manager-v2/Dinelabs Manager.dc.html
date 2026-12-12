@@ -90,7 +90,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
         <p style="margin:0 0 12px;font-size:16px;color:#5A5A57">Sign in to manage your menu, orders and storefront.</p>
         <button type="button" onClick="{{ appleSignIn }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 384 512" aria-hidden="true" style="margin-top:-3px"><path fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>Continue with Apple</button>
         <button type="button" onClick="{{ googleSignIn }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
-        <div id="dl-google-btn-wrap" style="display:flex;justify-content:center"></div>
         <div style="display:flex;align-items:center;gap:12px;color:#5A5A57;font-size:13px;margin:6px 0"><span style="flex:1;height:1px;background:#EAEAE8"></span>or with email<span style="flex:1;height:1px;background:#EAEAE8"></span></div>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" placeholder="you@restaurant.com" value="{{ loginEmail }}" onChange="{{ setLoginEmail }}" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></label>
         <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500"><span style="display:flex;justify-content:space-between">Password<a href="#" onClick="{{ openForgot }}" style="font-weight:500;color:#14110F">Forgot password?</a></span><input type="password" value="{{ loginPass }}" onChange="{{ setLoginPass }}" placeholder="••••••••" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px"></label>
@@ -110,7 +109,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
               <p style="margin:0 0 12px;font-size:16px;color:#5A5A57;text-wrap:pretty">Online ordering for your restaurant, set up in minutes.</p>
               <button type="button" onClick="{{ suApple }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 384 512" aria-hidden="true" style="margin-top:-3px"><path fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"></path></svg>Continue with Apple</button>
               <button type="button" onClick="{{ suGoogle }}" style="height:52px;border-radius:999px;background:#fff;border:1px solid #DADAD7;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer" style-hover="border-color:#5A5A57"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>Continue with Google</button>
-              <div id="dl-google-su-wrap" style="display:flex;justify-content:center"></div>
               <div style="display:flex;align-items:center;gap:12px;color:#5A5A57;font-size:13px;margin:6px 0"><span style="flex:1;height:1px;background:#EAEAE8"></span>or with email<span style="flex:1;height:1px;background:#EAEAE8"></span></div>
               
               <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Email<input type="email" value="{{ f.email }}" onChange="{{ fx.email }}" autocomplete="email" placeholder="you@restaurant.com" style="height:48px;border:1px solid #DADAD7;border-radius:10px;padding:0 14px;font-size:16px;font-weight:400"></label>
@@ -585,7 +583,7 @@ const CURRENCY_LIST = () => {
 };
 const FD = (d, ar, mon) => d.toLocaleDateString(ar ? "ar-LB-u-nu-latn" : "en-GB", { day: "numeric", month: mon || "long" });
 
-const KIND_CATS = { "Restaurant": ["Starters", "Mains", "Drinks"], "Coffee shop": ["Coffee", "Iced", "Bites"], "Bakery": ["Bread", "Pastries", "Cakes"], "Cloud kitchen": ["Popular", "Mains", "Sides"], "Bar": ["Cocktails", "Beer and wine", "Bites"], "Dessert shop": ["Ice cream", "Crêpes", "Chocolate"] };
+const KIND_CATS = { "Restaurant": ["Starters", "Mains", "Drinks"], "Coffee shop": ["Coffee", "Iced", "Bites"], "Bakery": ["Bread", "Pastries", "Cakes"], "Cloud kitchen": ["Popular", "Mains", "Sides"], "Bar": ["Cocktails", "Beer and wine", "Bites"], "Dessert shop": ["Ice cream", "Crêpes", "Chocolate"], "Grocery market": ["Fruit and vegetables", "Dairy and eggs", "Snacks and drinks"] };
 const COUNTRIES = [
   ["Lebanon", "+961", "71 123 456", "LB"],
   ["United Arab Emirates", "+971", "50 123 4567", "AE"],
@@ -611,7 +609,7 @@ const CLIST = () => window.DL_COUNTRIES ? window.DL_COUNTRIES : COUNTRIES.map(([
 const DIALS = () => CLIST().map(c => ({ value: c.value, label: c.meta, meta: c.value, flag: c.flag }));
 const HEARD = ["Instagram", "Facebook", "TikTok", "Google search", "A friend or another restaurant", "The Dinelabs team contacted me", "Other"];
 const MAX_IMG = 5 * 1048576, MAX_PDF = 10 * 1048576, MAX_FILES = 20;
-const KINDS = [["Restaurant", "utensils", "Dine-in, takeaway or delivery"], ["Coffee shop", "coffee", "Coffee, drinks and light bites"], ["Bakery", "croissant", "Bread, pastries and baked goods"], ["Cloud kitchen", "cooking-pot", "Delivery and pickup only, no seating"], ["Bar", "wine", "Drinks first, food on the side"], ["Dessert shop", "ice-cream-cone", "Sweets, ice cream and chocolate"]];
+const KINDS = [["Restaurant", "utensils", "Dine-in, takeaway or delivery"], ["Coffee shop", "coffee", "Coffee, drinks and light bites"], ["Bakery", "croissant", "Bread, pastries and baked goods"], ["Cloud kitchen", "cooking-pot", "Delivery and pickup only, no seating"], ["Bar", "wine", "Drinks first, food on the side"], ["Dessert shop", "ice-cream-cone", "Sweets, ice cream and chocolate"], ["Grocery market", "shopping-basket", "Groceries and everyday essentials"]];
 const PHONES = ["blockparty","juniper","kuro","cloudnine","frankies","casa","maisoncacao","forno"];
 const BP = 860;
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0" };
@@ -670,13 +668,24 @@ class Component extends DCLogic {
     if (this._alertTitleIv) { clearInterval(this._alertTitleIv); this._alertTitleIv = null; }
     if (typeof document !== 'undefined') document.title = 'Dinelabs Manager';
   }
+  openOrderStream() {
+    if (this._es || typeof EventSource === 'undefined') return;
+    try {
+      const es = new EventSource('/api/orders/stream');
+      const kick = () => { if (this.state.signedOut) return; clearTimeout(this._kickT); this._kickT = setTimeout(() => { this.pollOrders(true); try { window.dispatchEvent(new Event('dl:orders')); } catch (e) {} }, 300); };
+      es.addEventListener('new_order', kick);
+      es.addEventListener('order_updated', kick);
+      es.onerror = () => { es.close(); this._es = null; if (!this.state.signedOut) { clearTimeout(this._esRetry); this._esRetry = setTimeout(() => this.openOrderStream(), 15000); } };
+      this._es = es;
+    } catch (e) {}
+  }
   async pollOrders(notify = true) {
     try {
       const r = await fetch('/api/orders');
       if (!r.ok) return;
       const orders = await r.json();
       if (!Array.isArray(orders)) return;
-      const pending = orders.filter(o => o.status === 'pending' || o.status === 'new');
+      const pending = orders.filter(o => o.status === 'pending' || o.status === 'new' || o.status === 'sent');
       let hasFresh = false;
       if (!this._knownOrderIds) {
         this._knownOrderIds = new Set(orders.map(o => String(o._id || o.id)));
@@ -732,7 +741,9 @@ class Component extends DCLogic {
           });
         }).catch(() => {});
         await this.pollOrders(false);
-        if (!this._orderIv) this._orderIv = setInterval(() => { if (!this.state.signedOut) this.pollOrders(true); }, 10000);
+        // Live push: the server streams new/updated orders, so polling is only the safety net.
+        this.openOrderStream();
+        if (!this._orderIv) this._orderIv = setInterval(() => { if (!this.state.signedOut) this.pollOrders(true); }, 15000);
         return true;
       }
     } catch (e) {}
@@ -916,7 +927,7 @@ class Component extends DCLogic {
     setTimeout(() => ["MgrHome","MgrOrders","MgrHistory","MgrProducts","MgrMenu","MgrGrowth","MgrService","MgrStore","MgrBrand","MgrAccount","Dropdown"].forEach(n => fetch(`./${n}.dc.html`).catch(() => {})), 800);
     this.iv = setInterval(() => this.setState(s => ({ storeIdx: (s.storeIdx + 1) % 8 })), 3600);
   }
-  componentWillUnmount() { window.removeEventListener("resize", this.onResize); clearInterval(this.iv); clearInterval(this._orderIv); clearInterval(this._cdIv); clearTimeout(this._slugTimer); clearTimeout(this.ct); this.stopOrderAlert(); clearTimeout(this.tt); (this.bt || []).forEach(clearTimeout); }
+  componentWillUnmount() { window.removeEventListener("resize", this.onResize); clearInterval(this.iv); clearInterval(this._orderIv); if (this._es) { this._es.close(); this._es = null; } clearTimeout(this._esRetry); clearTimeout(this._kickT); clearInterval(this._cdIv); clearTimeout(this._slugTimer); clearTimeout(this.ct); this.stopOrderAlert(); clearTimeout(this.tt); (this.bt || []).forEach(clearTimeout); }
   suGo(n) { this.setState(s => ({ su: n, suDir: n > s.su ? "fwd" : "back", suErr: "", suExistingEmail: false })); }
   async sendSignupOtp(isResend = false) {
     const f = this.state.f;
@@ -1049,7 +1060,7 @@ class Component extends DCLogic {
           kind: f.kind,
           plan: this.state.signupPlan || '',
           verificationToken: f.verificationToken,
-          ...(f.social ? { authProvider: 'google', googleId: f.googleId, googlePicture: f.googlePicture } : {}),
+          ...(f.social ? (f.socialProvider === 'apple' ? { authProvider: 'apple', appleId: f.appleId } : { authProvider: 'google', googleId: f.googleId, googlePicture: f.googlePicture }) : {}),
           ...(hasMenu ? { signupMenu: { link: (f.menuLink || '').trim(), files: uploadedFiles, status: 'pending' } } : {}),
         }),
       });
@@ -1262,18 +1273,75 @@ class Component extends DCLogic {
     apply(); };
   pageRef = React.createRef();
   toast = (msg) => { clearTimeout(this.tt); this.setState({ toastMsg: msg }); this.tt = setTimeout(() => this.setState({ toastMsg: "" }), 2600); };
+  // Sign in with Apple (web): Apple's JS opens its popup and hands back an identity token,
+  // which /api/auth/apple verifies. Works only on a domain and return URL registered on the
+  // Services ID com.dinelabs.web (not on localhost).
+  startAppleAuth(action) {
+    const isSignupFlow = action === 'signup';
+    const fail = (msg) => { this.setState(isSignupFlow ? { suErr: msg, signingIn: false } : { loginErr: msg, signingIn: false }); };
+    const load = () => new Promise((res, rej) => {
+      if (window.AppleID && window.AppleID.auth) return res();
+      const el = document.createElement('script');
+      el.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
+      el.onload = () => res(); el.onerror = () => rej(new Error('load'));
+      document.head.appendChild(el);
+    });
+    const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    (async () => {
+      try { await load(); } catch (e) { fail("Couldn't reach Apple. Check your connection and try again."); return; }
+      const nonce = rand(), state = rand();
+      try {
+        window.AppleID.auth.init({ clientId: 'com.dinelabs.web', scope: 'name email', redirectURI: location.origin + '/manager', state, nonce, usePopup: true });
+      } catch (e) { fail('Apple Sign-In could not start. Please use Google or email.'); return; }
+      let r;
+      try { r = await window.AppleID.auth.signIn(); }
+      catch (e) {
+        const code = e && e.error;
+        if (code === 'popup_closed_by_user' || code === 'user_cancelled_authorize') return;
+        fail('Apple Sign-In failed' + (code ? ' (' + code + ')' : '') + '. Please try again.'); return;
+      }
+      if (!r || !r.authorization || !r.authorization.id_token) { fail('Apple did not return a sign-in token. Please try again.'); return; }
+      if (r.authorization.state && r.authorization.state !== state) { fail('Apple Sign-In was interrupted. Please try again.'); return; }
+      const nm = r.user && r.user.name ? [r.user.name.firstName, r.user.name.lastName].filter(Boolean).join(' ') : '';
+      this.setState({ signingIn: true, loginErr: '', suErr: '', suExistingEmail: false });
+      try {
+        const res = await fetch('/api/auth/apple', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: r.authorization.id_token, nonce, name: nm, action: isSignupFlow ? 'verify_signup' : 'login', portal: 'manager' }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.setState({ signingIn: false, ...(isSignupFlow ? { suErr: data.error || 'Apple verification failed', suExistingEmail: !!data.existingUser } : { loginErr: data.error || 'Apple sign-in failed' }) });
+          this.toast(data.error || 'Apple sign-in failed');
+          return;
+        }
+        if (isSignupFlow) {
+          const randomPass = 'Ap_' + rand().slice(0, 16) + '!9Aa';
+          this.setState(s => ({ signingIn: false, suErr: '', suExistingEmail: false,
+            f: { ...s.f, name: data.name || s.f.name, email: data.email || s.f.email, pass: randomPass, social: true, socialProvider: 'apple', appleId: data.appleId || '', googleId: '', googlePicture: '', verificationToken: data.verificationToken || '' } }));
+          this.suGo(2);
+          return;
+        }
+        await this.loadLiveSession();
+        this.syncUrl('/manager');
+        this.setState({ signedOut: false, signingIn: false, screen: "home", fresh: false });
+        this.save({ signedOut: false, screen: "home" });
+      } catch (e) { fail(isSignupFlow ? 'Network error during Apple sign-up.' : 'Network error during Apple sign-in.'); }
+    })();
+  }
   startGoogleAuth(action, wrapId) {
     const clientId = '28204657433-vfefa5u8a7jrrk8qge1df26f25cie4tn.apps.googleusercontent.com';
     const isSignupFlow = action === 'signup';
-    const handleCred = async (resp) => {
-      if (!resp || !resp.credential) return;
+    const handleToken = async (accessToken) => {
+      if (!accessToken) return;
       this.setState({ signingIn: true, loginErr: "", suErr: "", suExistingEmail: false });
       try {
         const res = await fetch('/api/auth/google', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            credential: resp.credential,
+            accessToken,
             action: isSignupFlow ? 'verify_signup' : 'login',
             portal: 'manager',
           })
@@ -1301,6 +1369,7 @@ class Component extends DCLogic {
               email: data.email || s.f.email,
               pass: randomPass,
               social: true,
+              socialProvider: 'google',
               googleId: data.googleId || '',
               googlePicture: data.picture || '',
               verificationToken: data.verificationToken || '',
@@ -1320,28 +1389,41 @@ class Component extends DCLogic {
         });
       }
     };
+    // Our own button opens Google's OAuth popup directly via the token client.
+    // (One Tap prompt() is often suppressed by Chrome; the old fallback then
+    // injected a second Google-rendered button, which is what users saw.)
+    const fail = (msg) => this.setState(isSignupFlow ? { suErr: msg } : { loginErr: msg });
     const run = () => {
-      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
-        this.setState(isSignupFlow ? { suErr: 'Google Sign-In is still loading. Please try again.' } : { loginErr: 'Google Sign-In is still loading. Please try again.' });
+      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        fail('Google Sign-In is still loading. Please try again.');
         return;
       }
-      window.google.accounts.id.initialize({ client_id: clientId, callback: handleCred });
-      window.google.accounts.id.prompt((notification) => {
-        if (notification && (notification.isNotDisplayed() || notification.isSkippedMoment())) {
-          const el = document.getElementById(wrapId);
-          if (el) {
-            el.innerHTML = '';
-            window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 320, text: isSignupFlow ? 'signup_with' : 'continue_with' });
-          }
-        }
-      });
+      this._gTok = this._gTok || {};
+      if (!this._gTok[action]) {
+        this._gTok[action] = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'openid email profile',
+          prompt: 'select_account',
+          callback: (resp) => {
+            if (resp && resp.error) { fail(resp.error_description || 'Google sign-in was cancelled.'); return; }
+            handleToken(resp && resp.access_token);
+          },
+          error_callback: (err) => {
+            if (err && err.type === 'popup_closed') return;
+            fail(err && err.type === 'popup_failed_to_open'
+              ? 'Your browser blocked the Google popup. Allow popups for this site and try again.'
+              : 'Google sign-in failed. Please try again.');
+          },
+        });
+      }
+      this._gTok[action].requestAccessToken();
     };
-    if (window.google && window.google.accounts && window.google.accounts.id) return run();
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return run();
     const sc = document.createElement('script');
     sc.src = 'https://accounts.google.com/gsi/client';
     sc.async = true;
     sc.onload = run;
-    sc.onerror = () => this.setState(isSignupFlow ? { suErr: 'Could not load Google Sign-In.' } : { loginErr: 'Could not load Google Sign-In.' });
+    sc.onerror = () => fail('Could not load Google Sign-In.');
     document.head.appendChild(sc);
   }
   renderVals() {
@@ -1414,8 +1496,8 @@ class Component extends DCLogic {
       setLoginEmail: (e) => this.setState({ loginEmail: e.target.value, loginErr: "" }),
       setLoginPass: (e) => this.setState({ loginPass: e.target.value, loginErr: "" }),
       signInLabel: st.signingIn ? "…" : "Sign in",
-      appleSignIn: () => this.setState({ loginErr: "Apple Sign-In is not configured on web yet. Please use Continue with Google or your email & password." }),
-      suApple: () => this.toast("Apple Sign-In is not configured on web yet. Please use Continue with Google or sign up with email."),
+      appleSignIn: () => this.startAppleAuth('login'),
+      suApple: () => this.startAppleAuth('signup'),
       googleSignIn: () => this.startGoogleAuth('login', 'dl-google-btn-wrap'),
       suGoogle: () => this.startGoogleAuth('signup', 'dl-google-su-wrap'),
       openForgot: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ fpOpen: true, fpStep: 1, fpEmail: st.loginEmail || "", fpCode: "", fpNewPass: "", fpErr: "", fpBusy: false }); },
@@ -1521,7 +1603,7 @@ class Component extends DCLogic {
           talkSales: () => window.open("https://wa.me/96176821669", "_blank"),
         };
       })(),
-      signOut: () => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); window.__dlTenant = null; this.setState({ signedOut: true, tenant: null }); this.save({ signedOut: true }); },
+      signOut: () => { if (this._es) { this._es.close(); this._es = null; } fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); window.__dlTenant = null; this.setState({ signedOut: true, tenant: null }); this.save({ signedOut: true }); },
       storePhones: PHONES.map((n, i) => { const d = ((i - st.storeIdx + 12) % 8) - 4, a = Math.abs(d), sh = (b, y, r, o) => `blur(${b}px) drop-shadow(0 ${y}px ${r}px rgba(20,17,15,${o}))`;
         return { src: `assets/phones/${n}.webp`, dx: d * 74, rot: 0, s: a === 0 ? 1 : a === 1 ? 0.8 : 0.66, o: a === 0 ? 1 : a === 1 ? 0.5 : 0, z: 10 - a, f: a === 0 ? sh(0, 24, 40, 0.18) : sh(1.5, 12, 20, 0.08) }; }),
       storeDots: Array.from({ length: 8 }, (_, i) => ({ w: i === st.storeIdx ? 22 : 6, c: i === st.storeIdx ? "#14110F" : "#DADAD7" })),
@@ -1534,7 +1616,7 @@ class Component extends DCLogic {
       goHome: () => this.go("home"), goAccount: () => ns === "smart" || ns === "combined" ? this.setState(s => ({ acctOpen: !s.acctOpen })) : this.go("account"),
       acctOpen: (ns === "smart" || ns === "combined") && !!st.acctOpen, closeAcct: () => this.setState({ acctOpen: false }),
       acctItems: (ns === "combined" ? [["branches", "Branches", "building-2"], ["plan", "Plan", "gem"], ["account", "Your account", "user-round"]] : [["branches", "Branches", "building-2"], ["branding", "Branding", "palette"], ["account", "Your account", "user-round"]]).map(([k, label, icon]) => ({ label, icon, sep: k === "account", on: scr === k, bg: scr === k ? "#F4F4F3" : "transparent", go: () => { this.setState({ acctOpen: false, navOpen: false }); this.go(k); } })),
-      acctSignOut: () => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); window.__dlTenant = null; this.setState({ acctOpen: false, signedOut: true, tenant: null }); this.save({ signedOut: true }); }, goBranches: () => this.go("branches"), goInbox: () => this.go("inbox"),
+      acctSignOut: () => { if (this._es) { this._es.close(); this._es = null; } fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); window.__dlTenant = null; this.setState({ acctOpen: false, signedOut: true, tenant: null }); this.save({ signedOut: true }); }, goBranches: () => this.go("branches"), goInbox: () => this.go("inbox"),
       accountBg: scr === "account" ? "#F4F4F3" : "transparent",
       branchPage: !BRAND_WIDE.includes(scr),
       switcherLabel: st.tenant?.name || st.tenant?.restaurantName || "My Store",

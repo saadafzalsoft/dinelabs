@@ -176,6 +176,7 @@ export async function PUT(request) {
       const cleanRest = String(body.restaurantName).trim().slice(0, 120);
       if (cleanRest) updateObj.restaurantName = cleanRest;
     }
+    if (body.branchName !== undefined) updateObj.branchName = String(body.branchName || '').trim().slice(0, 120);
     if (body.brandName !== undefined) updateObj.brandName = String(body.brandName || '').trim().slice(0, 120);
     if (body.ownerName !== undefined) updateObj.ownerName = String(body.ownerName || '').trim().slice(0, 120);
     if (body.phone !== undefined) updateObj.phone = String(body.phone || '').trim().slice(0, 40);
@@ -222,6 +223,7 @@ export async function PUT(request) {
       updateObj.googleMapsLink = gLink;
     }
     if (body.pausedUntil !== undefined) updateObj.pausedUntil = body.pausedUntil;
+    if (body.pausedTypes !== undefined) updateObj.pausedTypes = ['all', 'delivery', 'pickup', 'dinein'].includes(body.pausedTypes) ? body.pausedTypes : null;
     if (body.pauseReason !== undefined) updateObj.pauseReason = String(body.pauseReason || '').trim().slice(0, 200);
     if (body.specialDates !== undefined) {
       updateObj.specialDates = Array.isArray(body.specialDates) ? body.specialDates.slice(0, 100) : [];
@@ -243,7 +245,10 @@ export async function PUT(request) {
             id: String(z.id || new ObjectId().toString()),
             name: String(z.name || '').trim().slice(0, 100),
             fee: Math.max(0, Number(z.fee) || 0),
-            minOrder: Math.max(0, Number(z.minOrder) || 0),
+            minOrder: Math.max(0, Number(z.minOrder ?? z.min) || 0),
+            // Ring zones (from the app and Manager): how far the ring reaches and the delivery time range.
+            ...(Number(z.km) > 0 ? { km: Math.min(100, Number(z.km)) } : {}),
+            ...(Array.isArray(z.time) && z.time.length === 2 ? { time: [Math.max(0, Number(z.time[0]) || 0), Math.max(0, Number(z.time[1]) || 0)] } : {}),
           }))
         : [];
     }
@@ -267,7 +272,7 @@ export async function PUT(request) {
         updateObj.notifications.whatsappNumber = cleanWa;
       }
     }
-    if (body.country !== undefined) updateObj.country = String(body.country || '').trim().slice(0, 12);
+    if (body.country !== undefined) updateObj.country = String(body.country || '').trim().slice(0, 64);
     if (body.timezone !== undefined) updateObj.timezone = String(body.timezone || '').trim().slice(0, 80);
     if (body.managerLanguage !== undefined) updateObj.managerLanguage = String(body.managerLanguage || '').trim().slice(0, 12);
     if (body.website !== undefined) {

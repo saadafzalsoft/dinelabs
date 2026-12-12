@@ -21,6 +21,7 @@ async function translateOptions(options, tenantLangs, lang) {
       price: Math.max(0, parseFloat(opt?.price) || 0),
       isAvailable: avail,
       available: avail,
+      ...(opt?.isDefault ? { isDefault: true } : {}),
     });
   }
   return translatedOptions;

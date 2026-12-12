@@ -247,22 +247,26 @@ export async function PUT(request) {
       );
     }
 
+    const token = session.role !== 'superadmin' ? signToken({
+      userId: session.userId,
+      email: session.email,
+      name: session.name,
+      role: session.role || 'manager',
+      tenantId: target._id.toString(),
+      tenantSlug: target.slug,
+    }) : null;
+
     const res = NextResponse.json({
       success: true,
       branch: {
         id: target._id.toString(),
         slug: target.slug,
         name: target.restaurantName || target.name || target.slug,
-      }
+      },
+      ...(token ? { token } : {}), // the mobile app swaps its Bearer session to the new branch
     });
 
-    if (session.role !== 'superadmin') {
-      const token = signToken({
-        userId: session.userId,
-        email: session.email,
-        role: session.role || 'manager',
-        tenantId: target._id.toString(),
-      });
+    if (token) {
       res.cookies.set('dinelabs_session', token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',

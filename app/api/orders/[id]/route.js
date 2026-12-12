@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getSessionFromRequest, getAuthorizedTenantId } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
+import { emitOrderUpdate } from '@/lib/orderEvents';
 import { sendOrderStatusUpdateNotification } from '@/lib/notifications';
+import { getOrder as getMemOrder, moveOrder as moveMemOrder, adaptDbOrderToPlaced, toStoreOrderStatus } from '@/server/data';
 
 const VALID_TRANSITIONS = {
   pending: ['pending', 'accepted', 'ready', 'shipped', 'completed', 'declined'],
@@ -27,8 +29,10 @@ export async function GET(request, { params }) {
       matchIds.push(new ObjectId(id.toString()));
     } catch (e) {}
 
-    const order = await db.collection('orders').findOne({ _id: { $in: matchIds } });
+    const order = await db.collection('orders').findOne({ $or: [{ _id: { $in: matchIds } }, { id: String(id) }] });
     if (!order) {
+      const mem = await getMemOrder(id.toString());
+      if (mem) return NextResponse.json(mem, { headers: { 'Cache-Control': 'no-store' } });
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
@@ -39,30 +43,30 @@ export async function GET(request, { params }) {
       (authTenantId && String(authTenantId) === String(order.tenantId))
     );
     if (!isAuthorized) {
+      const adapted = adaptDbOrderToPlaced(order);
       const safeOrder = {
+        ...adapted,
         _id: order._id,
         orderNo: order.orderNo,
         tenantId: order.tenantId,
-        status: order.status,
-        type: order.type,
-        items: order.items,
-        subtotal: order.subtotal,
-        deliveryFee: order.deliveryFee,
-        discount: order.discount,
-        tip: order.tip,
-        total: order.total,
+        subtotal: adapted.totals.subtotal,
+        deliveryFee: adapted.totals.fee,
+        discount: adapted.totals.discount,
+        tip: adapted.totals.tip,
+        total: adapted.totals.total,
         deliveryMinutes: order.deliveryMinutes,
         cancellationReason: order.cancellationReason,
         createdAt: order.createdAt,
         customer: {
           name: order.customer?.name ? String(order.customer.name).split(' ')[0] : 'Guest',
-          tableNo: order.customer?.tableNo || '',
+          phone: '',
+          tableNo: order.customer?.tableNo || (adapted.table ? String(adapted.table) : ''),
         },
       };
-      return NextResponse.json(safeOrder);
+      return NextResponse.json(safeOrder, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    return NextResponse.json(order);
+    return NextResponse.json({ ...order, ...adaptDbOrderToPlaced(order) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Order GET error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -97,7 +101,7 @@ export async function PUT(request, { params }) {
       matchIds.push(new ObjectId(id.toString()));
     } catch (e) {}
 
-    const order = await db.collection('orders').findOne({ _id: { $in: matchIds } });
+    const order = await db.collection('orders').findOne({ $or: [{ _id: { $in: matchIds } }, { id: String(id) }] });
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
@@ -106,17 +110,24 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: 'Unauthorized tenant access to order' }, { status: 403 });
     }
 
-    const currentStatus = order.status || 'pending';
-    const nextAllowed = VALID_TRANSITIONS[currentStatus] || allowedStatuses;
+    const currentLegacy = { sent: 'pending', preparing: 'accepted', onway: 'shipped', done: 'completed', rejected: 'declined', cancelled: 'declined' }[order.status] || order.status || 'pending';
+    const nextAllowed = VALID_TRANSITIONS[currentLegacy] || allowedStatuses;
     if (!nextAllowed.includes(status)) {
       return NextResponse.json(
-        { error: `Cannot transition order from '${currentStatus}' to '${status}'` },
+        { error: `Cannot transition order from '${currentLegacy}' to '${status}'` },
         { status: 400 }
       );
     }
 
     // Build update object
-    const updateFields = { status, updatedAt: new Date() };
+    const mappedStore = toStoreOrderStatus(status);
+    const updateFields = {
+      status,
+      updatedAt: new Date(),
+      // Only stamp a step the first time the order reaches it: re-sending the same status
+      // (e.g. adding +10 min to an accepted order) must not reset its accepted time.
+      times: (() => { const t = { ...(order.times || { sent: order.at || Date.now() }) }; if (!t[mappedStore]) t[mappedStore] = Date.now(); return t; })(),
+    };
     if (deliveryMinutes !== undefined && deliveryMinutes !== null) {
       const mins = parseInt(deliveryMinutes, 10);
       if (Number.isFinite(mins)) {
@@ -124,13 +135,16 @@ export async function PUT(request, { params }) {
       }
     }
     if (cancellationReason !== undefined) {
-      updateFields.cancellationReason = String(cancellationReason || '').trim().slice(0, 300);
+      const cleanReason = String(cancellationReason || '').trim().slice(0, 300);
+      updateFields.cancellationReason = cleanReason;
+      updateFields.reason = cleanReason;
     }
 
     await db.collection('orders').updateOne(
-      { _id: { $in: matchIds } },
+      { _id: order._id },
       { $set: updateFields }
     );
+    emitOrderUpdate(tenantId, { ...order, ...updateFields });
 
     // Send status update notification to customer asynchronously
     try {
@@ -154,6 +168,76 @@ export async function PUT(request, { params }) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Order status modification error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+const V2_NEXT = {
+  sent: ['preparing', 'rejected'],
+  preparing: ['ready', 'onway', 'cancelled'],
+  ready: ['done'],
+  onway: ['done'],
+  done: [],
+  rejected: [],
+  cancelled: [],
+};
+
+/** PATCH /api/orders/:id — Storefront v2 / Manager forward-only status moves ({ status, readyAt?, reason?, reasonAr? }). */
+export async function PATCH(request, { params }) {
+  try {
+    const { id } = await params;
+    const tenantId = await getAuthorizedTenantId(request, getDb);
+    if (!tenantId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const nextStatus = body?.status;
+
+    const db = await getDb();
+    const matchIds = [id.toString()];
+    try { matchIds.push(new ObjectId(id.toString())); } catch {}
+
+    const order = await db.collection('orders').findOne({ $or: [{ _id: { $in: matchIds } }, { id: String(id) }] });
+    if (!order) {
+      const mem = await getMemOrder(id.toString());
+      if (!mem) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+      if (!nextStatus || !V2_NEXT[mem.status]?.includes(nextStatus)) {
+        return NextResponse.json({ error: 'bad_transition', from: mem.status, to: nextStatus }, { status: 422 });
+      }
+      const updatedMem = await moveMemOrder(id.toString(), nextStatus, { readyAt: body.readyAt, reason: body.reason, reasonAr: body.reasonAr });
+      return NextResponse.json(updatedMem);
+    }
+
+    if (String(order.tenantId) !== String(tenantId)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const curStoreStatus = toStoreOrderStatus(order.status);
+    if (!nextStatus || !V2_NEXT[curStoreStatus]?.includes(nextStatus)) {
+      return NextResponse.json({ error: 'bad_transition', from: curStoreStatus, to: nextStatus }, { status: 422 });
+    }
+
+    const nextTimes = { ...(order.times || { sent: order.at || Date.now() }) };
+    if (!nextTimes[nextStatus]) nextTimes[nextStatus] = Date.now();
+    const patchFields = {
+      status: nextStatus,
+      times: nextTimes,
+      updatedAt: new Date(),
+    };
+    if (body.readyAt !== undefined) patchFields.readyAt = String(body.readyAt || '').slice(0, 16);
+    if (body.reason !== undefined) {
+      patchFields.reason = String(body.reason || '').slice(0, 300);
+      patchFields.cancellationReason = patchFields.reason;
+    }
+    if (body.reasonAr !== undefined) patchFields.reasonAr = String(body.reasonAr || '').slice(0, 300);
+
+    await db.collection('orders').updateOne({ _id: order._id }, { $set: patchFields });
+    const updated = { ...order, ...patchFields };
+    emitOrderUpdate(order.tenantId, updated);
+    return NextResponse.json(adaptDbOrderToPlaced(updated));
+  } catch (error) {
+    console.error('Order PATCH error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -17,9 +17,10 @@ export async function GET(request) {
     const tenant = tenantId ? await db.collection('tenants').findOne({ _id: tenantId.toString() }) : null;
 
     return NextResponse.json({
-      name: user?.name || tenant?.ownerName || '',
+      // `??` not `||`: a value the owner cleared on purpose ('') must stay cleared, not fall back.
+      name: user?.name ?? tenant?.ownerName ?? '',
       email: user?.email || session.email || '',
-      phone: user?.phone || tenant?.ownerPhone || tenant?.whatsappNumber || '',
+      phone: user?.phone ?? tenant?.ownerPhone ?? tenant?.whatsappNumber ?? '',
       role: session.role || 'manager',
       tenantId: tenantId || null,
     });

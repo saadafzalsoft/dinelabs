@@ -97,9 +97,9 @@
     <div style="position:absolute;inset:0;z-index:20;border-radius:14px;display:flex;align-items:flex-start;justify-content:center;padding-top:32px;animation:fadein .25s both">
       <div style="position:sticky;top:88px;width:min(360px,calc(100% - 32px));background:#fff;border:1px solid #EAEAE8;border-radius:16px;box-shadow:0 12px 32px rgba(20,17,15,.12);padding:20px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
         <img src="assets/bill/sleepy.webp" alt="" style="width:80px;height:80px">
-        <b style="font-size:17px;font-weight:600">Delivery is off</b>
-        <span style="font-size:14px;color:#5A5A57;line-height:1.5;text-wrap:pretty">Customers can't pick delivery right now. Your zones are saved for when you turn it back on.</span>
-        <button onClick="{{ toggleDel }}" style="margin-top:8px;height:44px;padding:0 20px;border-radius:12px;border:0;background:#14110F;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px"><i class="icon-bike" style="font-size:16px"></i>Turn on delivery</button>
+        <b style="font-size:17px;font-weight:600">{{ delOffTitle }}</b>
+        <span style="font-size:14px;color:#5A5A57;line-height:1.5;text-wrap:pretty">{{ delOffText }}</span>
+        <button onClick="{{ toggleDel }}" style="margin-top:8px;height:44px;padding:0 20px;border-radius:12px;border:0;background:#14110F;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px"><i class="icon-bike" style="font-size:16px"></i>{{ delOffBtn }}</button>
       </div>
     </div>
   </sc-if>
@@ -360,6 +360,9 @@ class Component extends DCLogic {
       }
       this.setState({
         del: raw.enabledModes?.delivery ?? true,
+        // The store's plan decides whether delivery can be switched on (same check as the server).
+        delLocked: !!raw.tierCaps?.modes && !raw.tierCaps.modes.delivery,
+        planTag: raw.tierInfo?.tag || "Free",
         pick: raw.enabledModes?.pickup ?? true,
         dine: raw.enabledModes?.dineIn ?? true,
         lat: typeof raw.lat === 'number' ? raw.lat : null,
@@ -373,7 +376,7 @@ class Component extends DCLogic {
     }).catch(() => {});
     fetch('/api/tables').then(r => r.ok ? r.json() : []).then(tbls => {
       if (Array.isArray(tbls)) {
-        this.setState({ tables: tbls.map((t, i) => ({ id: t._id, n: t.name || String(i + 1), seats: t.chairs || 4 })) });
+        this.setState({ tables: tbls.map((t, i) => ({ id: t._id, n: String(t.name || "").replace(/^\s*(table|tbl|t)[\s#_-]*/i, "").trim() || String(i + 1), seats: t.chairs || 4 })) });
       }
     }).catch(() => {});
   }
@@ -508,7 +511,10 @@ class Component extends DCLogic {
       offFilter: !st.del && st.zones.length > 0 ? "grayscale(1)" : "none", offOp: !st.del && st.zones.length > 0 ? 0.45 : 1, offPe: !st.del && st.zones.length > 0 ? "none" : "auto",
       delSub: this.props.hasLocation === false ? "Add your store location, then set your zones." : st.zones.length ? "Customers inside your zones can choose delivery at checkout." : "Set up at least one zone below to start taking delivery orders.",
       delLive: this.props.hasLocation === false ? "Needs location" : !st.zones.length ? "Needs a zone" : st.del ? "Live on storefront" : "Off", delDot: !st.zones.length ? "#C28A00" : st.del ? "#1F7A4D" : "#5A5A57", delSw: sw(st.del && st.zones.length > 0)[0], delJ: sw(st.del && st.zones.length > 0)[1],
-      toggleDel: () => { if (!st.zones.length) return this.t("Add at least one zone to turn on delivery"); const next = !st.del; this.setState({ del: next }); this.saveModes({ delivery: next, pickup: st.pick, dineIn: st.dine }, { del: st.del }).then(ok => { if (ok) this.t(next ? "Delivery is on" : "Delivery is off"); }); },
+      delOffTitle: st.delLocked ? "Delivery isn't on your plan" : "Delivery is off",
+      delOffText: st.delLocked ? `The ${st.planTag} plan takes pickup orders only. Your zones are saved; message us on WhatsApp and we'll switch delivery on.` : "Customers can't pick delivery right now. Your zones are saved for when you turn it back on.",
+      delOffBtn: st.delLocked ? "Message us to turn it on" : "Turn on delivery",
+      toggleDel: () => { if (st.delLocked && !st.del) { window.open("https://wa.me/96176821669?text=" + encodeURIComponent("Hi, I'd like to turn on delivery for my store."), "_blank", "noopener"); return; } if (!st.zones.length) return this.t("Add at least one zone to turn on delivery"); const next = !st.del; this.setState({ del: next }); this.saveModes({ delivery: next, pickup: st.pick, dineIn: st.dine }, { del: st.del }).then(ok => { if (ok) this.t(next ? "Delivery is on" : "Delivery is off"); }); },
       ...(() => { const grey = (off) => ({ filter: off ? "grayscale(1)" : "none", op: off ? 0.45 : 1, pe: off ? "none" : "auto" }); const mob = !!this.props.mobile;
         const pf = +st.pf || 0, pt = +st.pt || 0;
         return {
@@ -565,7 +571,7 @@ class Component extends DCLogic {
         const r = await fetch('/api/tables', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(nextN), chairs: SEATS[(nextN - 1) % 8], location: 'Main Floor' }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) return this.t(d.error || "Could not add table");
-        if (d.table) { this.setState(s => ({ tables: [...s.tables, { id: d.table._id, n: d.table.name, seats: d.table.chairs || 4 }] })); this.t(`Table ${d.table.name} added`); }
+        if (d.table) { this.setState(s => ({ tables: [...s.tables, { id: d.table._id, n: String(d.table.name || nextN).replace(/^\s*(table|tbl|t)[\s#_-]*/i, "").trim() || String(nextN), seats: d.table.chairs || 4 }] })); this.t(`Table ${d.table.name} added`); }
       },
       qr: st.qr,
       tableQrUrl: st.qr ? `/api/qr?text=${encodeURIComponent((typeof window !== "undefined" ? window.location.origin : "https://dinelabs.co") + "/" + (window.__dlTenant?.slug || "store") + "?table=" + encodeURIComponent(st.qr))}` : "",
