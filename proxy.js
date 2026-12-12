@@ -1,19 +1,18 @@
 import { NextResponse } from 'next/server';
 
 // Content-Security-Policy. Next.js and the GTM snippet use inline scripts, so 'unsafe-inline' stays
-// for scripts. Manager and Super compile their pages in the browser (Babel), so only those two get
-// 'unsafe-eval'. Set CSP_REPORT_ONLY=1 to send it as report-only while checking a new third party.
+// for scripts. No 'unsafe-eval' in production: Manager and Super run precompiled page logic
+// (scripts/build-dc-logic.mjs). Dev keeps it for hot reload. Set CSP_REPORT_ONLY=1 to send the
+// policy as report-only while checking a new third party.
 const GTM = 'https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com';
 // Tags GTM loads today: Microsoft Clarity, HubSpot, Meta pixel and its param builder (jsDelivr).
 const TAGS = 'https://*.clarity.ms https://c.bing.com https://*.hs-scripts.com https://*.hs-analytics.net https://*.hs-banner.com https://*.hscollectedforms.net https://*.hubspot.com https://*.hsforms.com https://*.hsforms.net https://*.hubapi.com https://*.usemessages.com https://connect.facebook.net https://www.facebook.com https://cdn.jsdelivr.net';
 const SIGN_IN = 'https://accounts.google.com https://appleid.cdn-apple.com https://appleid.apple.com';
-function buildCsp(pathname) {
-  const portal = pathname === '/manager' || pathname.startsWith('/manager/') || pathname === '/super' || pathname.startsWith('/super/') ||
-    pathname.startsWith('/manager-v2/') || pathname.startsWith('/super-v2/');
+function buildCsp() {
   const dev = process.env.NODE_ENV !== 'production';
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${portal || dev ? " 'unsafe-eval'" : ''} ${GTM} ${SIGN_IN} ${TAGS}`,
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} ${GTM} ${SIGN_IN} ${TAGS}`,
     "style-src 'self' 'unsafe-inline' https://*.hubspot.com https://*.hs-banner.com https://fonts.googleapis.com https://cdnjs.cloudflare.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
     "img-src 'self' data: blob: https:",
@@ -32,7 +31,7 @@ function buildCsp(pathname) {
 
 function applySecurityHeaders(response, pathname = '/') {
   const header = process.env.CSP_REPORT_ONLY === '1' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
-  response.headers.set(header, buildCsp(pathname));
+  response.headers.set(header, buildCsp());
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

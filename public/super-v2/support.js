@@ -839,7 +839,24 @@
       return {};
     }
   };
+  // Same hash as scripts/build-dc-logic.mjs: FNV-1a over UTF-16 code units, plus the length.
+  function dcHash(s) {
+    let h2 = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h2 ^= s.charCodeAt(i);
+      h2 = Math.imul(h2, 16777619) >>> 0;
+    }
+    return s.length.toString(36) + "-" + h2.toString(36);
+  }
+  function compiledDcLogic(src) {
+    const c = window.__dcCompiled;
+    const fn = c ? c[dcHash(src)] : void 0;
+    return typeof fn === "function" ? fn : null;
+  }
   function evalDcLogic(src) {
+    // Precompiled at build time (scripts/build-dc-logic.mjs): no eval, works under a strict CSP.
+    const pre = compiledDcLogic(src);
+    if (pre) return pre(StreamableLogic, StreamableLogic, getReact());
     //! nosemgrep: eval-and-function-constructor
     const fn = new Function(
       "DCLogic",
@@ -1698,8 +1715,22 @@
       }
       registry.bump(name);
     }
+    const logicTried = /* @__PURE__ */ new Set();
     function updateJs(name, src) {
       const r = registry.get(name);
+      // Load the page's precompiled logic file first when it is not here yet (sibling pages).
+      if (!compiledDcLogic(src)) {
+        const key = dcHash(src);
+        if (!logicTried.has(key)) {
+          logicTried.add(key);
+          const seq0 = r.jsSeq = (r.jsSeq || 0) + 1;
+          loadScript(COMPONENT_DIR + "/" + encodeURIComponent(name) + ".logic.js?h=" + key).catch(() => {
+          }).then(() => {
+            if (r.jsSeq === seq0) updateJs(name, src);
+          });
+          return;
+        }
+      }
       const seq = r.jsSeq = (r.jsSeq || 0) + 1;
       try {
         const Cls = evalDcLogic(src);
