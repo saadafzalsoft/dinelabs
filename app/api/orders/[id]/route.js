@@ -57,6 +57,8 @@ export async function GET(request, { params }) {
         deliveryMinutes: order.deliveryMinutes,
         cancellationReason: order.cancellationReason,
         createdAt: order.createdAt,
+        // Without sign-in, only the area: the street, building and phone stay with the customer's own device.
+        address: adapted.address ? { area: adapted.address.area, areaText: adapted.address.areaText } : undefined,
         customer: {
           name: order.customer?.name ? String(order.customer.name).split(' ')[0] : 'Guest',
           phone: '',

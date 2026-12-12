@@ -520,3 +520,19 @@
 .sp[dir=rtl][data-look=pop] :is(.bbar .btn.pri,.bk-foot .btn.pri,.co-place .btn.pri,.is-add){box-shadow:-3px 3px 0 var(--ink)}
 .sp[data-look=pop] .tab-ind{background:var(--accent)}
 .sp[data-look=pop] .tab[aria-current=true]{color:var(--on-accent)}
+
+/* Offers: running promotions under the header, the next one to unlock in the basket and at checkout. */
+.offers{display:flex;gap:8px;margin:14px 0 0;padding:0 0 2px;list-style:none;overflow-x:auto;scrollbar-width:none}
+.offers::-webkit-scrollbar{display:none}
+.offers li{flex:none}
+.offer{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--raised);color:var(--ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+.offer svg{flex:none;color:var(--accent-text)}
+button.offer{cursor:pointer}
+button.offer:hover{border-color:var(--ink)}
+.it-off{display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:6px;background:var(--success-bg);color:var(--success);font-size:12px;font-weight:700;line-height:18px;vertical-align:middle}
+.unlock{display:flex;flex-direction:column;gap:6px;padding:10px 12px;margin-bottom:10px;border-radius:min(var(--r-card),12px);background:var(--surface)}
+.co-sum .unlock{margin:12px 0 0}
+.unlock-got{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:var(--success)}
+.unlock-next{margin:0;font-size:13px;font-weight:600;color:var(--ink)}
+.unlock-bar{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.unlock-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s var(--ease)}

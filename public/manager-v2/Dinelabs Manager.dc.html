@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/manager-v2/">
+<script src="./once.js"></script>
 <script src="./countries.js"></script>
 <script src="./support.js"></script>
 </head>
@@ -168,8 +169,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#14110F !impor
               <button onClick="{{ suNext }}" disabled="{{ suBlocked }}" style="height:52px;margin-top:8px;border-radius:999px;background:#14110F;color:#fff;border:0;font-size:15px;font-weight:600;cursor:{{ suCursor }};opacity:{{ suOp }};display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s">Continue</button>
             </sc-if>
             <sc-if value="{{ su.s5 }}">
-              <div style="display:flex;align-items:center;gap:10px"><h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">Add your menu</h1><span style="height:24px;padding:0 10px;border-radius:99px;background:#F4F4F3;color:#5A5A57;font-size:12px;font-weight:600;display:grid;place-items:center">Optional</span></div>
-              <p style="margin:0 0 12px;font-size:16px;color:#5A5A57;text-wrap:pretty">Send the menu you already have. Our AI turns it into your online menu in about a minute, and you check everything in Products before it's live.</p>
+              <div style="display:flex;align-items:center;gap:10px"><h1 style="margin:0;font-size:{{ authH1 }}px;font-weight:600;letter-spacing:-0.03em">Add your menu</h1><span style="height:24px;padding:0 10px;border-radius:99px;background:#F4F4F3;color:#5A5A57;font-size:12px;font-weight:600;display:grid;place-items:center">Optional</span><span style="height:24px;padding:0 10px;border-radius:99px;background:#FFF0C2;color:#7A5300;font-size:12px;font-weight:600;display:grid;place-items:center">AI import · Coming soon</span></div>
+              <p style="margin:0 0 12px;font-size:16px;color:#5A5A57;text-wrap:pretty">Automatic AI import is coming soon. For now, send the menu you already have and our team adds it for you. You check everything in Products before it's live.</p>
               <div style="display:flex;flex-direction:column;gap:10px">
                 <sc-if value="{{ canCamera }}"><label style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;border:1px solid #DADAD7;background:#fff;cursor:pointer;text-align:start;font-size:15px;font-weight:600" style-hover="border-color:#14110F"><span style="width:40px;height:40px;flex-shrink:0;border-radius:12px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-camera" style="font-size:19px"></i></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">Take a photo<span style="font-size:13px;font-weight:400;color:#5A5A57">Snap each page, up to 5 MB each</span></span><i class="icon-chevron-right" style="font-size:18px;color:#5A5A57"></i><input type="file" accept="image/*" capture="environment" onChange="{{ addFiles }}" style="display:none"></label></sc-if>
                 <label style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;border:1px solid #DADAD7;background:#fff;cursor:pointer;text-align:start;font-size:15px;font-weight:600" style-hover="border-color:#14110F"><span style="width:40px;height:40px;flex-shrink:0;border-radius:12px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-images" style="font-size:19px"></i></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">Upload photos<span style="font-size:13px;font-weight:400;color:#5A5A57">JPG or PNG, up to 5 MB each</span></span><i class="icon-chevron-right" style="font-size:18px;color:#5A5A57"></i><input type="file" accept="image/*" multiple="{{ true }}" onChange="{{ addFiles }}" style="display:none"></label>
@@ -1261,9 +1262,9 @@ class Component extends DCLogic {
       menuFiles: f.files.map(m => ({ ...m, remove: (e) => { e.preventDefault(); this.setState(s => ({ fileErr: "", f: { ...s.f, files: s.f.files.filter(x => x.id !== m.id) } })); } })),
       hasFiles: f.files.length > 0, filesLabel: (f.files.length === 1 ? "1 file added" : f.files.length + " files added") + ` · up to ${MAX_FILES}`,
       linkOpen: !!st.linkOpen || !!f.menuLink, toggleLink: () => this.setState(s => ({ linkOpen: !(s.linkOpen || s.f.menuLink) })), linkChev: (st.linkOpen || f.menuLink) ? "rotate(180deg)" : "none", linkBorder: (st.linkOpen || f.menuLink) ? "1px solid #14110F" : "1px solid #DADAD7",
-      menuCta: hasMenu ? "Create my storefront" : "Skip for now", noMenu: !hasMenu,
+      menuCta: hasMenu ? "Send my menu and continue" : "Skip for now", noMenu: !hasMenu,
       suName: pvName || "your storefront",
-      buildItems: [["Creating your storefront", "store"], [hasMenu ? "Reading your menu with AI" : "Preparing an empty menu", "receipt-text"], ["Unwrapping a little gift", "gift"]].map(([label, icon], i) => { const done = st.build > i, act = st.build === i;
+      buildItems: [["Creating your storefront", "store"], [hasMenu ? "Sending your menu to our team" : "Preparing an empty menu", "receipt-text"], ["Unwrapping a little gift", "gift"]].map(([label, icon], i) => { const done = st.build > i, act = st.build === i;
         return { label, icon: done ? "check" : act ? "loader-circle" : icon, spin: act ? "dlSpin 1s linear infinite" : "none", bg: done ? "#14110F" : "#fff", icInk: done ? "#fff" : act ? "#14110F" : "#C9C9C5", ring: done ? "0" : act ? "1.5px solid #14110F" : "1.5px solid #EAEAE8", ink: done || act ? "#14110F" : "#5A5A57", w: act ? 600 : 500 }; }),
     };
   }

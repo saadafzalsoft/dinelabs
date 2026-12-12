@@ -228,7 +228,8 @@ class Component extends DCLogic {
   view(o) {
     const t = T[o.type];
     const targetPrep = this.state.prep[o.id] || t.prep;
-    const lateTxt = o.status === "new" && o.min >= 10 ? `Late · ${o.min} min` : o.status === "preparing" && o.min > targetPrep ? `Late · ${o.min - targetPrep} min` : "";
+    const dur = (n) => n >= 1440 ? `${Math.floor(n / 1440)} d` : n >= 60 ? `${Math.floor(n / 60)} h` : `${n} min`;
+    const lateTxt = o.status === "new" && o.min >= 10 ? `Late · ${dur(o.min)}` : o.status === "preparing" && o.min > targetPrep ? `Late · ${dur(o.min - targetPrep)}` : "";
     const who = o.type === "dinein" ? `Table ${o.table}` : o.type === "delivery" ? `${o.customer} · ${o.address}${o.km ? ` · ${o.km} km` : ""}` : `${o.customer} · ready in ${o.ready ?? 15} min`;
     const pay = o.pay === "paid" ? ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8"] : o.pay === "failed" ? ["Card payment failed", "circle-alert", "#FFE6DE", "#C2300B", "#FFC0AC"] : ["Cash · to collect", "banknote", "#fff", "#14110F", "#EAEAE8"];
     const [nextLabel] = NEXT[o.status];

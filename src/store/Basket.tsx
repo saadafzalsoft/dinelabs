@@ -8,6 +8,7 @@ import { promoTotals } from "../data/logic";
 import { Sheet } from "./Sheet";
 import { useEdgeFade } from "./fade";
 import { Img } from "./Cards";
+import { Unlock } from "./Offers";
 
 /** How many orders a customer can have in progress at once here (matches the server). */
 export const MAX_OPEN = 3;
@@ -125,6 +126,7 @@ function Foot() {
   const { subtotal, basketStop, minDel, busy } = useTotals();
   return (
     <div className="bk-foot">
+      <Unlock subtotal={subtotal} stage="basket" />
       {busy ? <p className="note warn bk-busy" role="status"><span>{busy}</span>{track ? <button className="link" onClick={track}>{t(lang, "trackIt")}</button> : null}</p>
         : basketStop ? <p className="note bad" role="status">{basketStop}</p>
         : minDel && subtotal < minDel ? <p className="bk-min">{t(lang, "minFrom", { v: m(minDel) })}</p>

@@ -68,7 +68,12 @@ export async function GET(request) {
   }
 }
 
+// Branch names being created right now, per owner. A second click while the first is still copying
+// the menu must not make a second branch.
+const creating = globalThis.__dlBranchCreating || (globalThis.__dlBranchCreating = new Set());
+
 export async function POST(request) {
+  let lockKey = '';
   try {
     const session = getSessionFromRequest(request);
     if (!session) {
@@ -93,6 +98,39 @@ export async function POST(request) {
     const ownedTenants = await db.collection('tenants').find(ownedFilter).toArray();
     const currentTenant = ownedTenants.find(t => t._id.toString() === (session.tenantId?.toString() || user?.tenantId?.toString())) || ownedTenants[0];
 
+    const cleanName = name.trim().slice(0, 120);
+    lockKey = `${session.email}|${cleanName.toLowerCase()}`;
+    if (creating.has(lockKey)) {
+      return NextResponse.json({ error: 'This branch is already being created. Wait a moment.' }, { status: 409 });
+    }
+    creating.add(lockKey);
+
+    // One branch per name for each owner: repeated clicks or a retry must not make copies.
+    const escaped = cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const sameName = await db.collection('tenants').findOne({
+      ownerEmail: session.email,
+      status: { $ne: 'archived' },
+      $or: [{ restaurantName: { $regex: `^${escaped}$`, $options: 'i' } }, { name: { $regex: `^${escaped}$`, $options: 'i' } }],
+    });
+    if (sameName) {
+      return NextResponse.json({ error: `You already have a branch called "${cleanName}".`, id: sameName._id.toString(), slug: sameName.slug }, { status: 409 });
+    }
+
+    // Check the menu source before creating anything, so a refused copy leaves no half-made branch.
+    const reqCopy = copyFromId || copyFrom;
+    let sourceTenant = null;
+    if (reqCopy && reqCopy !== 'Blank menu') {
+      const reqStr = String(reqCopy).trim();
+      sourceTenant = ownedTenants.find(t =>
+        t._id.toString() === reqStr ||
+        (t.restaurantName || t.name || '').toLowerCase() === reqStr.toLowerCase() ||
+        (t.slug || '').toLowerCase() === reqStr.toLowerCase()
+      );
+      if (!sourceTenant) {
+        return NextResponse.json({ error: 'Unauthorized source branch for menu copy' }, { status: 403 });
+      }
+    }
+
     let slugBase = cleanSlug(name) || `branch-${Date.now()}`;
     const vSlug = validateSlug(slugBase);
     if (!vSlug.valid) {
@@ -107,8 +145,8 @@ export async function POST(request) {
     const newTenantId = new ObjectId().toString();
     const newTenant = {
       _id: newTenantId,
-      name: name.trim().slice(0, 120),
-      restaurantName: name.trim().slice(0, 120),
+      name: cleanName,
+      restaurantName: cleanName,
       brandName: currentTenant?.brandName || currentTenant?.name || '',
       ownerName: currentTenant?.ownerName || user?.name || '',
       ownerPhone: currentTenant?.ownerPhone || user?.phone || '',
@@ -116,7 +154,9 @@ export async function POST(request) {
       address: address?.trim().slice(0, 300) || '',
       country: country || currentTenant?.country || '',
       timezone: timezone || currentTenant?.timezone || '',
-      baseCurrency: baseCurrency || currentTenant?.baseCurrency || '$',
+      // Another country means another currency: leave it empty so the storefront uses that country's own
+      // currency, instead of copying this store's (a German branch of a Lebanese store showed USD).
+      baseCurrency: baseCurrency || (country && country !== currentTenant?.country ? '' : (currentTenant?.baseCurrency || '')),
       languages: currentTenant?.languages || ['en'],
       defaultLanguage: currentTenant?.defaultLanguage || 'en',
       tier: currentTenant?.tier ?? 't0',
@@ -136,18 +176,7 @@ export async function POST(request) {
       await db.collection('users').updateOne({ _id: user._id }, { $set: { tenantIds: existingIds } });
     }
 
-    // Resolve copy source ONLY from caller's owned tenants (prevents cross-tenant menu theft)
-    const reqCopy = copyFromId || copyFrom;
-    if (reqCopy && reqCopy !== 'Blank menu') {
-      const reqStr = String(reqCopy).trim();
-      const sourceTenant = ownedTenants.find(t =>
-        t._id.toString() === reqStr ||
-        (t.restaurantName || t.name || '').toLowerCase() === reqStr.toLowerCase() ||
-        (t.slug || '').toLowerCase() === reqStr.toLowerCase()
-      );
-      if (!sourceTenant) {
-        return NextResponse.json({ error: 'Unauthorized source branch for menu copy' }, { status: 403 });
-      }
+    if (sourceTenant) {
       const srcId = sourceTenant._id.toString();
       const [cats, modGroups, prods] = await Promise.all([
         db.collection('categories').find({ tenantId: srcId }).toArray(),
@@ -155,18 +184,20 @@ export async function POST(request) {
         db.collection('products').find({ tenantId: srcId }).toArray(),
       ]);
       const catIdMap = new Map();
-      for (const c of cats) {
+      const newCats = cats.map(c => {
         const newCid = new ObjectId().toString();
         catIdMap.set(c._id.toString(), newCid);
-        await db.collection('categories').insertOne({ ...c, _id: newCid, tenantId: newTenantId, createdAt: new Date() });
-      }
+        return { ...c, _id: newCid, tenantId: newTenantId, createdAt: new Date() };
+      });
+      if (newCats.length) await db.collection('categories').insertMany(newCats);
       const modIdMap = new Map();
-      for (const mg of modGroups) {
+      const newGroups = modGroups.map(mg => {
         const newMgId = new ObjectId().toString();
         modIdMap.set(mg._id.toString(), newMgId);
-        await db.collection('modifierGroups').insertOne({ ...mg, _id: newMgId, tenantId: newTenantId, createdAt: new Date() });
-      }
-      for (const p of prods) {
+        return { ...mg, _id: newMgId, tenantId: newTenantId, createdAt: new Date() };
+      });
+      if (newGroups.length) await db.collection('modifierGroups').insertMany(newGroups);
+      const newProds = prods.map(p => {
         const newPid = new ObjectId().toString();
         const mappedCategories = Array.isArray(p.categories)
           ? p.categories.map(cid => catIdMap.get(String(cid)) || String(cid))
@@ -175,7 +206,7 @@ export async function POST(request) {
           ? p.modifierGroups.map(mid => modIdMap.get(String(mid)) || String(mid))
           : [];
         const mappedCat = p.categoryId ? (catIdMap.get(String(p.categoryId)) || p.categoryId) : undefined;
-        await db.collection('products').insertOne({
+        return {
           ...p,
           _id: newPid,
           tenantId: newTenantId,
@@ -183,8 +214,9 @@ export async function POST(request) {
           modifierGroups: mappedMods,
           ...(mappedCat ? { categoryId: mappedCat } : {}),
           createdAt: new Date(),
-        });
-      }
+        };
+      });
+      if (newProds.length) await db.collection('products').insertMany(newProds);
     }
 
     return NextResponse.json({
@@ -201,6 +233,8 @@ export async function POST(request) {
   } catch (error) {
     console.error('Branches POST error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  } finally {
+    if (lockKey) creating.delete(lockKey);
   }
 }
 

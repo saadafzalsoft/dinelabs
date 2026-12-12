@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/super-v2/">
+<script src="./once.js"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -1387,7 +1388,7 @@ class Component extends DCLogic {
     const dueSoon = stores.filter(x => x.bill && x.bill.st === 'due-soon' && x.status !== 'archived');
     const near = stores.filter(x => x.plan === 'Free' && x.status !== 'archived' && x.products / (+s.plans.Free.products || 50) >= +s.thresholds.limit / 100);
     const ending = trials.filter(x => x.trialLeft <= +s.thresholds.trial);
-    const stuck = stores.filter(x => x.status === 'onboarding' && Math.round((Date.parse('16 Nov 2026') - Date.parse(x.created)) / 864e5) >= +s.thresholds.stuck);
+    const stuck = stores.filter(x => x.status === 'onboarding' && Math.round((Date.now() - Date.parse(x.created)) / 864e5) >= +s.thresholds.stuck);
     const quiet = stores.filter(x => x.health === 'quiet');
     const item = (icon, tone, title, sub, action, onAct, n) => { const t = V.T[tone]; return { icon, title, sub, action, onAct, hasAction: !!n, idle: !n, idleText: n === null ? 'Not tracked' : 'Nothing to do', dot: n ? t[2] : 'transparent', ibg: n ? t[0] : '#F4F4F3', ifg: n ? t[1] : '#5A5A57', fw: n ? 600 : 500 }; };
     const remindTxt = x => s.tmpl.remind.replace('{owner}', (x.ownerName || '').split(' ')[0]).replace('{store}', x.name).replace('{date}', x.bill.due).replace('{price}', V.money2(V.price));
@@ -1435,7 +1436,7 @@ class Component extends DCLogic {
     const q = s.storesQ.trim().toLowerCase();
     const stF = s.statusF || [], plF = s.planF || [];
     const stKey = { 'Setting up': 'onboarding', Live: 'live', Suspended: 'suspended', Demo: 'demo', Archived: 'archived' };
-    const T0 = Date.parse('16 Nov 2026'), dAgo = x => Math.round((T0 - Date.parse(x.created)) / 864e5), isNew = x => x.status !== 'demo' && dAgo(x) >= 0 && dAgo(x) <= 30;
+    const T0 = Date.now(), dAgo = x => Math.round((T0 - Date.parse(x.created)) / 864e5), isNew = x => x.status !== 'demo' && dAgo(x) >= 0 && dAgo(x) <= 30;
     const list0 = stores.filter(x => !stF.length || stF.some(k => stKey[k] === x.status)).filter(x => !plF.length || plF.includes(x.plan)).filter(x => !s.attnF || attn(x)).filter(x => !s.newF || isNew(x)).filter(x => !q || (x.name + ' ' + x.slug + ' ' + x.ownerName + ' ' + x.phone + ' ' + x.brand).toLowerCase().includes(q));
     const list = [...list0].sort((a, b) => dAgo(a) - dAgo(b));
     const branches = b => stores.filter(x => x.brand === b).length;
@@ -1659,7 +1660,7 @@ class Component extends DCLogic {
       bAny: bSt.length > 0 || !!s.billAttn, bClear: () => this.setState({ billStF: [], billAttn: false, billQ: '', menu: null }),
       billViewSeg: V.seg(['Subscriptions', 'Payments'], s.billView, 'billView'), isSubs: s.billView === 'Subscriptions', isPays: s.billView === 'Payments',
       billQ: s.billQ || '', onBillQ: e => this.setState({ billQ: e.target.value }),
-      bMrr: V.money2(stores.filter(V.isPaying).reduce((a, x) => a + V.mrrOf(x), 0)), bMrrSub: paying + ' paying · ' + stores.filter(x => V.isPaying(x) && V.cyc(x) === 'yearly').length + ' yearly', bCollected: V.money2(s.payments.filter(p => p.date.includes('Nov')).reduce((a, p) => a + (p.amt != null ? p.amt : /1 year/.test(p.m) ? V.yearP : V.price), 0)), bCollectedSub: s.payments.filter(p => p.date.includes('Nov')).length + ' payments in Nov 2026',
+      bMrr: V.money2(stores.filter(V.isPaying).reduce((a, x) => a + V.mrrOf(x), 0)), bMrrSub: paying + ' paying · ' + stores.filter(x => V.isPaying(x) && V.cyc(x) === 'yearly').length + ' yearly', bCollected: V.money2(s.payments.filter(p => p.date.includes(new Date().toLocaleString('en', { month: 'short' }))).reduce((a, p) => a + (p.amt != null ? p.amt : /1 year/.test(p.m) ? V.yearP : V.price), 0)), bCollectedSub: s.payments.filter(p => p.date.includes(new Date().toLocaleString('en', { month: 'short' }))).length + ' payments in ' + new Date().toLocaleString('en', { month: 'short', year: 'numeric' }),
       bOut: V.money2(outN * V.price), bOutSub: outN + ' stores · overdue, at risk or suspended', bTrials: String(trials7), bTrialsSub: trials7 ? 'They move to Free unless a payment is recorded' : 'None this week',
       payRows: V.sortBy(s.payments.filter(p => !(s.payQ || '') || (p.store + ' ' + p.m + ' ' + p.by).toLowerCase().includes(s.payQ.toLowerCase())), 'pays', { store: p => p.store, date: p => dv(p.date), m: p => p.m, by: p => p.by, amount: p => p.amt != null ? p.amt : /1 year/.test(p.m) ? V.yearP : V.price }).map(p => { const st = stores.find(x => x.name === p.store); return { ...p, ini: V.ini(p.store), amount: V.money2(p.amt != null ? p.amt : /1 year/.test(p.m) ? V.yearP : V.price), onClick: () => st && this.openStore(st.id) }; }),
       payHeads: V.heads('pays', [['store', 'Store', 'l'], ['date', 'Date', 'l', 1], ['m', 'Method', 'l'], ['by', 'Recorded by', 'l'], ['amount', 'Amount', 'r', 1]]), payQ: s.payQ || '', onPayQ: e => this.setState({ payQ: e.target.value }), payShown: s.payments.length + ' payments',
@@ -1677,7 +1678,7 @@ class Component extends DCLogic {
   }
   plansVals() {
     const s = this.state, P = this.props || {}, pl = s.plans;
-    const feats = [['pickup', 'Pickup, opening hours, tips, email alerts'], ['customers', 'Customers'], ['translation', 'Order translation'], ['delivery', 'Delivery'], ['dineIn', 'Dine-in and table QR codes'], ['addons', 'Add-ons'], ['payments', 'Online payments'], ['promotions', 'Promotions'], ['labels', 'Custom menu labels']];
+    const feats = [['pickup', 'Pickup, opening hours, tips'], ['customers', 'Customers'], ['translation', 'Order translation'], ['delivery', 'Delivery'], ['dineIn', 'Dine-in and table QR codes'], ['addons', 'Add-ons'], ['payments', 'Online payments'], ['promotions', 'Promotions'], ['labels', 'Custom menu labels']];
     const rows = p => [{ k: 'Limits', head: true }, ...[['Products', p.products], ['Menu languages', p.langs], ['Menu analysis', p.analysis], ['Branding', p.branding]].map(([k, v]) => ({ k, v: (!v || String(v) === '0') ? '' : String(v) })), { k: 'Included', head: true }, ...feats.map(([key, k]) => ({ k, check: !!p[key] }))]
       .map(r => ({ ...r, isHead: !!r.head, isRow: !r.head, isVal: !r.head && r.check === undefined && !!r.v, on: r.check === true, off: r.check === false || (!r.head && r.check === undefined && !r.v) }));
     const cnt = k => s.stores.filter(x => x.status !== 'archived' && x.status !== 'demo' && (k === 'Free' ? x.plan === 'Free' : x.plan !== 'Free')).length;
@@ -1730,7 +1731,7 @@ class Component extends DCLogic {
       setTodo: rows([['thresholds', 'stuck', 'Setup stuck after', 'Still setting up (no orders yet) this many days after sign-up.', 'days'], ['thresholds', 'quiet', 'Went quiet after', 'No orders after having orders.', 'days'], ['thresholds', 'limit', 'Near the Free product limit at', 'Free stores that may want Premium.', '%'], ['thresholds', 'trial', 'Trial ending within', 'Trials move to Free automatically unless a payment is recorded.', 'days']]),
       setTmpls: [['remind', 'Payment reminder']].map(([k, t], i) => ({ t, v: s.tmpl[k], bt: i ? '1px solid #EAEAE8' : '0', on: e => this.setState({ tmpl: { ...this.state.tmpl, [k]: e.target.value } }) })),
       setMethods: Object.keys(s.payMethods).map(k => { const on = !!s.payMethods[k]; return { l: k, soon: false, bd: on ? '#14110F' : '#DADAD7', box: on ? '#14110F' : '#fff', ic: on ? 'icon-check' : '', fg: '#14110F', cur: 'pointer', onClick: () => { this.setState({ payMethods: { ...this.state.payMethods, [k]: !on } }); } }; }),
-      setRates: [{ l: '1 USD in Lebanese pounds (LBP)', sub: 'Market rate · you set this one', v: s.rates.LBP, edit: true, auto: false, on: e => this.setState({ rates: { ...this.state.rates, LBP: e.target.value.replace(/[^\d,]/g, '') } }), bt: '0' }, ...s.autoRates.map(([c, v]) => ({ l: '1 USD in ' + c, sub: 'Updated automatically today', v, edit: false, auto: true, bt: '1px solid #EAEAE8' }))],
+      setRates: [{ l: '1 USD in Lebanese pounds (LBP)', sub: 'Market rate · you set this one', v: s.rates.LBP, edit: true, auto: false, on: e => this.setState({ rates: { ...this.state.rates, LBP: e.target.value.replace(/[^\d,]/g, '') } }), bt: '0' }, ...s.autoRates.map(([c, v]) => ({ l: '1 USD in ' + c, sub: 'Fixed rate · edit it here', v, edit: false, auto: true, bt: '1px solid #EAEAE8' }))],
       saveSettings: async () => {
         try {
           const r = await fetch('/api/super/state', {
@@ -1924,7 +1925,7 @@ class Component extends DCLogic {
       const fld = (k, l, im) => ({ l, v: String(d[k] ?? ''), im, on: e => setD({ [k]: e.target.value }) });
       x = { title: 'Edit ' + m.key,
         fields: [...(prem ? [fld('price', 'Price a month ($)', 'decimal'), fld('yearly', 'Price a year ($)', 'decimal')] : []), fld('products', 'Products', 'text'), fld('langs', 'Menu languages', 'text'), fld('analysis', 'Menu analysis', 'text'), fld('branding', 'Branding', 'text')],
-        feats: [['pickup', 'Pickup, hours, tips, email alerts'], ['customers', 'Customers'], ['translation', 'Order translation'], ['delivery', 'Delivery'], ['dineIn', 'Dine-in and table QR codes'], ['addons', 'Add-ons'], ['payments', 'Online payments'], ['promotions', 'Promotions'], ['labels', 'Custom menu labels']].map(([k, l]) => { const on = !!d[k]; return { l, bd: on ? '#14110F' : '#DADAD7', box: on ? '#14110F' : '#fff', ic: on ? 'icon-check' : '', onClick: () => setD({ [k]: !on }) }; }),
+        feats: [['pickup', 'Pickup, hours, tips'], ['customers', 'Customers'], ['translation', 'Order translation'], ['delivery', 'Delivery'], ['dineIn', 'Dine-in and table QR codes'], ['addons', 'Add-ons'], ['payments', 'Online payments'], ['promotions', 'Promotions'], ['labels', 'Custom menu labels']].map(([k, l]) => { const on = !!d[k]; return { l, bd: on ? '#14110F' : '#DADAD7', box: on ? '#14110F' : '#fff', ic: on ? 'icon-check' : '', onClick: () => setD({ [k]: !on }) }; }),
         note: prem ? "Applies to every branch on Premium and the Premium trial right away. A new price is charged from each branch's next payment." : 'Applies to every store on Free right away. Nothing is deleted when a limit goes down.',
         onConfirm: async () => {
           const old = s.plans[m.key];

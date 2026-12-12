@@ -81,9 +81,11 @@ export function toT(val: unknown, fallback = ""): T {
   if (!val) return { en: fallback, ar: fallback };
   if (typeof val === "string") return { en: val, ar: val };
   if (typeof val === "object") {
+    // Only plain-text values count: bad saved data (a nested object) must not print "[object Object]".
     const rec = val as Record<string, unknown>;
-    const en = String(rec.en || rec.fr || Object.values(rec).find(Boolean) || fallback || "");
-    const ar = String(rec.ar || en || fallback || "");
+    const s = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+    const en = s(rec.en) || s(rec.fr) || Object.values(rec).map(s).find(Boolean) || fallback || "";
+    const ar = s(rec.ar) || en || fallback || "";
     return { en, ar };
   }
   return { en: String(val), ar: String(val) };

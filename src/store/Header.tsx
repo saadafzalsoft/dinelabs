@@ -4,6 +4,7 @@ import { openLine, orderTypes } from "../data/logic";
 import { t } from "../ui/strings";
 import { useC } from "./ctx";
 import { Flag, MenuLines } from "./Flag";
+import { Offers } from "./Offers";
 
 const LNAME: Record<string, [string, string]> = { en: ["English", "الإنجليزية"], ar: ["Arabic", "العربية"], fr: ["French", "الفرنسية"] };
 export const langName = (l: string, ar: boolean) => LNAME[l]?.[ar ? 1 : 0] || l;
@@ -69,5 +70,6 @@ export function Header() {
       </div>
       {table ? <div className="wrap"><p className="note hd-table"><Utensils size={18} /><span><b>{t(lang, "table", { n: table })}</b> · {t(lang, "dineinHere", { n: table })}</span></p></div> : null}
       {store.announcement && b.plan === "premium" ? <div className="wrap"><p className="hd-ann"><Megaphone size={16} />{tr(store.announcement, lang)}</p></div> : null}
+      <Offers />
     </header>);
 }

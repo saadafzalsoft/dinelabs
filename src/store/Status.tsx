@@ -125,7 +125,7 @@ export function StatusPage({ o, back, again }: { o: PlacedOrder; back: () => voi
         <aside className="os-card">
           <h2>{t(lang, "details")}</h2>
           <div className="os-where">
-            {o.type === "delivery" && o.address ? <><MapPin size={18} /><span><small>{t(lang, "deliverTo2")}</small><b>{o.address.areaText || tr(area?.name, lang)} · {o.address.street}, {o.address.building}</b>{o.address.floor || o.address.landmark ? <small>{[o.address.floor, o.address.landmark].filter(Boolean).join(" · ")}</small> : null}</span></>
+            {o.type === "delivery" && o.address ? <><MapPin size={18} /><span><small>{t(lang, "deliverTo2")}</small><b>{o.address.areaText || tr(area?.name, lang)}{o.address.street ? ` · ${[o.address.street, o.address.building].filter(Boolean).join(", ")}` : ""}</b>{o.address.floor || o.address.landmark ? <small>{[o.address.floor, o.address.landmark].filter(Boolean).join(" · ")}</small> : null}</span></>
               : o.type === "dinein" ? <><Utensils size={18} /><span><small>{t(lang, "dinein")}</small><b>{t(lang, "table", { n: o.table || "" })}</b></span></>
               : <><StoreIcon size={18} /><span><small>{t(lang, "pickupAt")}</small><b>{tr(b.address, lang)}</b><a className="lnk" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address.en)}`}><Navigation size={13} /> {t(lang, "directions")}</a></span></>}
           </div>

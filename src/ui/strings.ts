@@ -118,6 +118,12 @@ const S = {
   oneOrderSrv: ["You already have 3 orders in progress here, the most at once. You can place a new one when one of them is done.", "لديك 3 طلبات قيد التنفيذ هنا، وهو الحد الأقصى. يمكنك تقديم طلب جديد عند انتهاء أحدها."],
   closedSend: ["The store stopped taking orders just now. Your basket is saved.", "توقف المتجر عن استقبال الطلبات للتو. سلتك محفوظة."],
   trackIt: ["Track it", "تتبّعه"],
+  offers: ["Offers", "العروض"], offFreeOver: ["Free delivery over {v}", "توصيل مجاني للطلبات فوق {v}"],
+  offPctAll: ["{n}% off everything", "خصم {n}% على كل شيء"], offPctSome: ["{n}% off selected items", "خصم {n}% على أصناف مختارة"],
+  offAmt: ["{v} off your order", "خصم {v} على طلبك"], offOver: ["{x} over {v}", "{x} فوق {v}"], offCode: ["{x} · code {c}", "{x} · الرمز {c}"],
+  offOnly: ["{x} · {t} only", "{x} · {t} فقط"], codeAdded: ["Code {c} added. It's taken off at checkout.", "تمت إضافة الرمز {c}. يُخصم عند الدفع."],
+  unlockFree: ["Add {v} more for free delivery", "أضف {v} لتحصل على توصيل مجاني"], unlockDeal: ["Add {v} more to get {x}", "أضف {v} لتحصل على {x}"],
+  gotDeal: ["{x} is applied", "تم تطبيق {x}"],
 } as const;
 export type Key = keyof typeof S;
 export function t(lang: Lang, k: Key, v: Record<string, string | number> = {}) {

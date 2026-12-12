@@ -7,6 +7,7 @@ import { useC } from "./ctx";
 import { useTotals } from "./Basket";
 import { linePrice, summary } from "./lines";
 import { loadCustomer, type Address } from "./saved";
+import { Unlock } from "./Offers";
 import { DIALS, dialFor, flagOf } from "../data/dial";
 
 export interface CheckoutData {
@@ -286,6 +287,7 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
               {tot.tip ? <div><dt>{t(lang, "tipLine")}</dt><dd>{m(tot.tip)}</dd></div> : null}
               <div className="tot"><dt>{t(lang, "total")}</dt><dd>{m(tot.total)}</dd></div>
             </dl>
+            <Unlock subtotal={tot.subtotal} stage="checkout" />
           </section>
           {placeBlock("desk")}
           <p className="co-terms">{t(lang, "terms", { s: sname })}</p>

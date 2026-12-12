@@ -2,6 +2,16 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getAuthorizedTenantId } from '@/lib/auth';
 import { createTranslationMap } from '@/lib/translate';
+
+// A name sent per language ({ en, ar }) keeps only plain-text values: a nested object once saved as
+// "[object Object]" and took the storefront down.
+function cleanNameMap(name) {
+  const out = {};
+  for (const [k, v] of Object.entries(name)) {
+    if (/^[a-z]{2}$/.test(k) && typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, 120);
+  }
+  return Object.keys(out).length ? out : null;
+}
 import { ObjectId } from 'mongodb';
 
 export async function GET(request) {
@@ -71,8 +81,9 @@ export async function POST(request) {
 
     const tenantLangs = tenant?.languages || ['en', 'ar'];
     const nameMap = (typeof name === 'object' && name !== null)
-      ? name
+      ? cleanNameMap(name)
       : await createTranslationMap(String(name).trim(), tenantLangs, lang);
+    if (!nameMap) return NextResponse.json({ error: 'Category name is required' }, { status: 400 });
 
     // Get highest order
     const categories = await db.collection('categories')
@@ -149,8 +160,9 @@ export async function PUT(request) {
     const updateObj = {};
     if (name !== undefined) {
       updateObj.name = (typeof name === 'object' && name !== null)
-        ? name
+        ? cleanNameMap(name)
         : await createTranslationMap(String(name).trim(), tenantLangs, lang);
+      if (!updateObj.name) return NextResponse.json({ error: 'Category name is required' }, { status: 400 });
     }
     if (isPinned !== undefined) {
       // Pinned Category Feature: Staff can star a single category. The starred category is pinned to the top.

@@ -3,6 +3,7 @@ import { Flame, Leaf, Plus, Sparkles } from "lucide-react";
 import { tr, type Product } from "../data/types";
 import { t } from "../ui/strings";
 import { useBumps, useC } from "./ctx";
+import { OffTag } from "./Offers";
 import { defaults, hasChoices, missing, mkLine, summary } from "./lines";
 
 const LAB: Record<string, [string, string]> = { Spicy: ["Spicy", "حار"], Vegetarian: ["Vegetarian", "نباتي"], Vegan: ["Vegan", "نباتي صرف"], Meat: ["Meat", "لحوم"], New: ["New", "جديد"], "Chef's pick": ["Chef's pick", "اختيار الشيف"] };
@@ -64,7 +65,7 @@ export function Card({ p, hl, i = 9 }: { p: Product; hl?: string; i?: number }) 
       <div className="it-tx">
         <h3 className="it-nm two"><Hl s={tr(p.name, lang)} q={hl} /></h3>
         {p.desc && layout !== "grid" ? <p className="it-ds two">{tr(p.desc, lang)}</p> : null}
-        <div className="it-meta"><span className="it-pr">{m(p.price)}</span>{p.stock ? <span className="it-so">{stockLine(p)}</span> : <Labels p={p} />}</div>
+        <div className="it-meta"><span className="it-pr">{m(p.price)}</span><OffTag p={p} />{p.stock ? <span className="it-so">{stockLine(p)}</span> : <Labels p={p} />}</div>
       </div>
       {layout === "list" && photo ? <div className="it-ph"><Img src={p.photo!} lazy={i > 3} /><AddCtl p={p} /></div> : null}
       {!photo ? <div className="it-end"><AddCtl p={p} /></div> : null}
@@ -78,7 +79,7 @@ export function PopCard({ p, i = 0 }: { p: Product; i?: number }) {
       <Hit p={p} />
       <div className="pc-ph"><Img src={p.photo!} w={312} h={224} lazy={i > 2} /><AddCtl p={p} /></div>
       <h3 className="pc-nm one">{tr(p.name, lang)}</h3>
-      <p className="pc-pr">{m(p.price)}</p>
+      <p className="pc-pr">{m(p.price)} <OffTag p={p} /></p>
     </article>);
 }
 /** Loading placeholders in the store's own colours, shaped like the real layout. */

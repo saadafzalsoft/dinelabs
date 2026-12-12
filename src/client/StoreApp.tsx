@@ -9,6 +9,13 @@ import { StorePage, type Extras, type Line, type PlacedOrder, type View } from "
 import { NO_EXTRAS } from "@/store/ctx";
 import { FINAL, loadBasket, loadOrders, saveBasket, saveOrder } from "@/store/saved";
 import { effectiveBranding, tokens } from "@/theme/engine";
+
+/** The server shows an order's address and phone only to the store; the customer's own copy on this device keeps them. */
+function withLocal(slug: string, x: PlacedOrder): PlacedOrder {
+  const mine = loadOrders(slug).find((o) => o.id === x.id);
+  if (!mine) return x;
+  return { ...x, customer: mine.customer?.phone ? mine.customer : x.customer, address: mine.address?.street ? mine.address : x.address };
+}
 import { applyDoc, type BrandingDoc } from "@/branding/doc";
 
 const LANG_KEY = "dinelabs.lang";
@@ -83,7 +90,7 @@ export function StoreApp({ store: base0, view, orderId, table, now0, lang0, prev
       for (const id of ids) {
         try {
           const r = await fetch(`/api/orders/${id}`, { cache: "no-store" });
-          if (r.ok) { const x = (await r.json()) as PlacedOrder; if (stop) return; saveOrder(x); if (id === ids[0]) setPlaced(x); if (!FINAL.includes(x.status)) still++; }
+          if (r.ok) { const x = withLocal(slug, (await r.json()) as PlacedOrder); if (stop) return; saveOrder(x); if (id === ids[0]) setPlaced(x); if (!FINAL.includes(x.status)) still++; }
           else still++;
         } catch { still++; /* offline */ }
       }
@@ -104,7 +111,7 @@ export function StoreApp({ store: base0, view, orderId, table, now0, lang0, prev
     });
     const later = () => { if (stop) return; if (document.hidden) document.addEventListener("visibilitychange", later, { once: true }); else pull(); };
     const pull = async () => {
-      try { const r = await fetch(`/api/orders/${orderId}`, { cache: "no-store" }); if (r.ok) { const o = (await r.json()) as PlacedOrder; if (!stop) { setPlaced(o); saveOrder(o); if (FINAL.includes(o.status)) return; } } } catch { /* offline: keep what we have */ }
+      try { const r = await fetch(`/api/orders/${orderId}`, { cache: "no-store" }); if (r.ok) { const o = withLocal(slug, (await r.json()) as PlacedOrder); if (!stop) { setPlaced(o); saveOrder(o); if (FINAL.includes(o.status)) return; } } } catch { /* offline: keep what we have */ }
       if (!stop) setTimeout(later, 12000);
     };
     pull();

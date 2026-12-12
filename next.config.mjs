@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  // Don't advertise the framework in every response (QA #77).
+  poweredByHeader: false,
   async rewrites() {
     return [
       { source: '/privacy', destination: '/privacy.html' },
