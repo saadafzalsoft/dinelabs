@@ -63,7 +63,7 @@ export function AreaSheet({ open, onClose, setArea }: { open: boolean; onClose: 
       {!list.length ? <p className="sh-empty">{t(lang, "noResults", { q })}</p> : null}
       <div className="ar-help">
         <b>{t(lang, "cantFind")}</b><span>{t(lang, "cantFindSub", { s: sname })}</span>
-        <div><a className="btn sm line" href={wa}><MessageCircle size={16} />{t(lang, "askWa")}</a>{b.pickup.on ? <button className="btn sm line" onClick={() => { setType("pickup"); onClose(); }}><ShoppingBag size={16} />{t(lang, "switchPickup")}</button> : null}</div>
+        <div>{b.whatsapp.replace(/\D/g, "") ? <a className="btn sm line" href={wa}><MessageCircle size={16} />{t(lang, "askWa")}</a> : null}{b.pickup.on ? <button className="btn sm line" onClick={() => { setType("pickup"); onClose(); }}><ShoppingBag size={16} />{t(lang, "switchPickup")}</button> : null}</div>
       </div>
     </Sheet>);
 }
@@ -138,8 +138,8 @@ export function InfoSheet({ open, onClose }: { open: boolean; onClose: () => voi
     <Sheet open={open} onClose={onClose} title={tr(store.brandName, lang)} side>
       <div className="inf-top">{store.logo ? <img src={store.logo} alt="" /> : null}<div><b>{tr(b.name, lang)}</b><span className={os.kind === "open" ? "ok" : "bad"}>{openLine(os, lang)}</span></div></div>
       <div className="inf-acts">
-        <a className="btn sec" href={`tel:${b.phone.replace(/\s/g, "")}`}><Phone size={17} />{t(lang, "call")}</a>
-        <a className="btn sec" href={`https://wa.me/${wa}`}><MessageCircle size={17} />{t(lang, "whatsapp")}</a>
+        {b.phone.trim() ? <a className="btn sec" href={`tel:${b.phone.replace(/\s/g, "")}`}><Phone size={17} />{t(lang, "call")}</a> : null}
+        {wa ? <a className="btn sec" href={`https://wa.me/${wa}`}><MessageCircle size={17} />{t(lang, "whatsapp")}</a> : null}
         <a className="btn sec" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address.en)}`}><Navigation size={17} />{t(lang, "directions")}</a>
       </div>
       <h3 className="sh-h3">{t(lang, "hours")}</h3>
@@ -149,8 +149,8 @@ export function InfoSheet({ open, onClose }: { open: boolean; onClose: () => voi
       <h3 className="sh-h3">{t(lang, "contact")}</h3>
       <div>
         <div className="row"><span className="ic"><MapPin size={17} /></span><span className="tx"><b>{tr(b.address, lang)}</b></span></div>
-        <div className="row"><span className="ic"><Phone size={17} /></span><span className="tx"><b dir="ltr">{b.phone}</b></span></div>
-        <div className="row"><span className="ic"><MessageCircle size={17} /></span><span className="tx"><b dir="ltr">{b.whatsapp}</b></span></div>
+        {b.phone.trim() ? <div className="row"><span className="ic"><Phone size={17} /></span><span className="tx"><b dir="ltr">{b.phone}</b></span></div> : null}
+        {wa ? <div className="row"><span className="ic"><MessageCircle size={17} /></span><span className="tx"><b dir="ltr">{b.whatsapp}</b></span></div> : null}
         {([[social(b.instagram, "https://www.instagram.com/"), AtSign, "Instagram"], [social(b.facebook, "https://www.facebook.com/"), Globe, "Facebook"], [social(b.tiktok, "https://www.tiktok.com/@"), Music2, "TikTok"]] as const).map(([sl, Icon, net]) => sl ? (
           <a key={net} className="row" href={sl.href} target="_blank" rel="noopener"><span className="ic"><Icon size={17} /></span><span className="tx"><b dir="ltr">{sl.label}</b><small>{net}</small></span></a>) : null)}
         <button className="row" onClick={copy}><span className="ic">{copied ? <Check size={17} /> : <Copy size={17} />}</span><span className="tx"><b>{copied ? t(lang, "copied") : t(lang, "share")}</b><small className="one" dir="ltr" title={b.link}>{midTrunc(b.link, 30)}</small></span></button>

@@ -116,8 +116,8 @@ export function StatusPage({ o, back, again }: { o: PlacedOrder; back: () => voi
           {!FINAL.includes(st) ? <p className="os-note">{t(lang, "updatesNote", { s: sname })}</p> : null}
 
           <div className="os-acts">
-            <a className="os-act" href={`tel:${b.phone.replace(/\s/g, "")}`}><Phone size={18} /><span>{t(lang, "callStore", { s: sname })}<small dir="ltr">{b.phone}</small></span></a>
-            <a className="os-act" href={wa}><MessageCircle size={18} /><span>{t(lang, "waStore")}<small dir="ltr">{b.whatsapp}</small></span></a>
+            {b.phone.trim() ? <a className="os-act" href={`tel:${b.phone.replace(/\s/g, "")}`}><Phone size={18} /><span>{t(lang, "callStore", { s: sname })}<small dir="ltr">{b.phone}</small></span></a> : null}
+            {b.whatsapp.replace(/\D/g, "") ? <a className="os-act" href={wa}><MessageCircle size={18} /><span>{t(lang, "waStore")}<small dir="ltr">{b.whatsapp}</small></span></a> : null}
           </div>
           {FINAL.includes(st) ? <button className="btn pri block os-again" onClick={st === "done" ? again : back}>{st === "done" ? t(lang, "orderAgain") : t(lang, "backMenu")}</button> : null}
         </div>
