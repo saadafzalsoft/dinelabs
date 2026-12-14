@@ -73,7 +73,7 @@ const S = {
   errStreet: ["Enter the street", "أدخل الشارع"], errBuilding: ["Enter the building", "أدخل المبنى"], errArea: ["Choose your area", "اختر منطقتك"],
   locAdd: ["Add my current location", "أضف موقعي الحالي"], locWhy: ["Sends the driver a map link. Optional.", "يرسل للسائق رابط خريطة. اختياري."], locGetting: ["Getting your location…", "جارٍ تحديد موقعك…"],
   locDone: ["Location added", "تمت إضافة الموقع"], locFail: ["Couldn't get your location. Search your address above instead.", "تعذّر تحديد موقعك. ابحث عن عنوانك في الأعلى بدلاً من ذلك."],
-  locBlocked: ["Location is blocked for this site. Allow it in your browser's site settings, or search your address above.", "الموقع محظور لهذا الموقع. اسمح به من إعدادات المتصفح، أو ابحث عن عنوانك في الأعلى."],
+  locBlocked: ["Your location is turned off. Allow it for this site in your browser, and check that location is on for your browser in your phone's or computer's settings. Or search your address above.", "الموقع غير مفعّل. اسمح به لهذا الموقع في المتصفح، وتأكد من تفعيل الموقع للمتصفح في إعدادات الهاتف أو الكمبيوتر. أو ابحث عن عنوانك في الأعلى."],
   locWhyFee: ["Sets your delivery fee and sends the driver a map link.", "يحدد رسوم التوصيل ويرسل للسائق رابط خريطة."],
   spotFirst: ["Search your address or add your location to see the delivery fee", "ابحث عن عنوانك أو أضف موقعك لمعرفة رسوم التوصيل"],
   feeRange: ["Delivery {a}–{b}, depending on distance", "التوصيل {a}–{b} حسب المسافة"],
