@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AtSign, Bike, Check, ChevronRight, Copy, LoaderCircle, LocateFixed, MapPin, MessageCircle, Navigation, Phone, Search, ShoppingBag } from "lucide-react";
+import { AtSign, Bike, Check, ChevronRight, Copy, Globe, LoaderCircle, LocateFixed, MapPin, MessageCircle, Music2, Navigation, Phone, Search, ShoppingBag } from "lucide-react";
 import { CITIES, tr, type Area, type Lang } from "../data/types";
 import { DAYS_AR, DAYS_EN, openLine, openState, zoneFor } from "../data/logic";
 import { kmBetween } from "../data/stores";
@@ -115,6 +115,16 @@ export function BranchSheet({ open, onClose, first }: { open: boolean; onClose: 
 }
 
 // Long links are shortened in the middle so the domain and the end stay readable: dinelabs.co/the-very-lo…-hamra
+/** A social account as saved in Manager (a handle like "@name", a bare name, or a full link) → its link and a short label. */
+function social(raw: string | undefined, base: string): { href: string; label: string } | null {
+  const v = String(raw || "").trim();
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) {
+    try { const u = new URL(v); const id = u.searchParams.get("id"); const path = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean).pop() || ""; return { href: v, label: path && path !== "profile.php" ? (path.startsWith("@") ? path : "@" + path) : id ? u.hostname.replace(/^www\./, "") : v }; } catch { return null; }
+  }
+  const name = v.replace(/^@/, "").replace(/[^\w.-]/g, "");
+  return name ? { href: base + encodeURIComponent(name), label: "@" + name } : null;
+}
 const midTrunc = (s: string, n: number) => (s.length <= n ? s : s.slice(0, Math.ceil(n * 0.6)) + "…" + s.slice(-Math.floor(n * 0.4)));
 
 /** Store info: open now, hours (today in bold), special dates, address, contact and sharing. */
@@ -141,7 +151,8 @@ export function InfoSheet({ open, onClose }: { open: boolean; onClose: () => voi
         <div className="row"><span className="ic"><MapPin size={17} /></span><span className="tx"><b>{tr(b.address, lang)}</b></span></div>
         <div className="row"><span className="ic"><Phone size={17} /></span><span className="tx"><b dir="ltr">{b.phone}</b></span></div>
         <div className="row"><span className="ic"><MessageCircle size={17} /></span><span className="tx"><b dir="ltr">{b.whatsapp}</b></span></div>
-        {b.instagram ? <div className="row"><span className="ic"><AtSign size={17} /></span><span className="tx"><b dir="ltr">{b.instagram}</b></span></div> : null}
+        {([[social(b.instagram, "https://www.instagram.com/"), AtSign, "Instagram"], [social(b.facebook, "https://www.facebook.com/"), Globe, "Facebook"], [social(b.tiktok, "https://www.tiktok.com/@"), Music2, "TikTok"]] as const).map(([sl, Icon, net]) => sl ? (
+          <a key={net} className="row" href={sl.href} target="_blank" rel="noopener"><span className="ic"><Icon size={17} /></span><span className="tx"><b dir="ltr">{sl.label}</b><small>{net}</small></span></a>) : null)}
         <button className="row" onClick={copy}><span className="ic">{copied ? <Check size={17} /> : <Copy size={17} />}</span><span className="tx"><b>{copied ? t(lang, "copied") : t(lang, "share")}</b><small className="one" dir="ltr" title={b.link}>{midTrunc(b.link, 30)}</small></span></button>
       </div>
       <a className="inf-ad" href="https://dinelabs.co" target="_blank" rel="noopener"><span>{t(lang, "getPage")}</span><span className="wm"><img src="/img/dinelabs-mark.svg" alt="" />dinelabs</span></a>

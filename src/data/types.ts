@@ -25,7 +25,7 @@ export type Status = { kind: "open" } | { kind: "paused"; types: "all" | OrderTy
 export interface Branch {
   id: string; name: T; link: string; address: T; lat: number; lng: number;
   /** false when the store never set its map pin: lat/lng are then only a placeholder, so no distance is measured from them. */
-  pinned?: boolean; phone: string; whatsapp: string; instagram?: string; tiktok?: string;
+  pinned?: boolean; phone: string; whatsapp: string; instagram?: string; tiktok?: string; facebook?: string;
   country: string; currency: Currency; languages: string[]; // first = main language
   hours: Hours[]; special: { date: string; label: T; closed: boolean }[]; status: Status;
   pickup: { on: boolean; readyMin: number };

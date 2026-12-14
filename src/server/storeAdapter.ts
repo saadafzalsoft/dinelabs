@@ -147,6 +147,9 @@ function toStatus(t: Record<string, unknown>): Status {
 const isLebanon = (country: unknown) => ["lebanon", "lb", "lbn", "لبنان"].includes(String(country || "Lebanon").trim().toLowerCase());
 
 function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng: number, pinned = true): { zones: Zone[]; areas: Area[]; freeArea?: boolean } {
+  // The curated area list covers Beirut, Metn, Baabda and Keserwan. A Lebanese store pinned far from all of them
+  // (Zahlé, Tripoli, Saida…) measures distance from its pin instead, like stores in any other country.
+  const curated = isLebanon(t.country) && (!pinned || Math.min(...AREAS.map(([, , , alat, alng]) => kmBetween({ lat, lng }, { lat: alat, lng: alng }))) <= 25);
   const rawZones = Array.isArray(t.deliveryZones) ? (t.deliveryZones as Record<string, unknown>[]) : [];
   const baseFee = Number(t.deliveryFee) || 0;
   const baseMin = Number(t.minOrderValue) || 0;
@@ -155,7 +158,7 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
   if (rawZones.length === 0 || String(t.deliveryMode || "") === "general") {
     const zones: Zone[] = [{ id: "z1", km: 50, fee: baseFee, min: baseMin, time: [baseTime, baseTime + 15] }];
     const areas: Area[] =
-      isLebanon(t.country)
+      curated
         ? AREAS.map(([id, en, ar, alat, alng]) => ({
             id,
             name: { en, ar },
@@ -176,7 +179,7 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
               city: "local",
             },
           ];
-    return { zones, areas, freeArea: !isLebanon(t.country) };
+    return { zones, areas, freeArea: !curated };
   }
 
   const zones: Zone[] = rawZones.map((z, idx) => {
@@ -194,7 +197,7 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
     };
   });
 
-  const lebanon = isLebanon(t.country);
+  const lebanon = curated;
   const ringZones = rawZones.every((z) => Number(z.km) > 0);
   // Ring zones measure distance from the store pin. In Lebanon every neighbourhood is in the list, so its distance
   // picks the ring. Elsewhere there's no list yet: the customer types their area and the nearest ring applies.
@@ -266,6 +269,7 @@ export function adaptBranch(t: Record<string, unknown>): Branch {
     whatsapp: String(t.whatsappNumber || (t.notifications as Record<string, unknown> | undefined)?.whatsappNumber || t.phone || ""),
     instagram: t.instagram ? String(t.instagram) : undefined,
     tiktok: t.tiktok ? String(t.tiktok) : undefined,
+    facebook: t.facebook ? String(t.facebook) : undefined,
     country: String(t.country || "Lebanon"),
     currency: toCurrency(t.baseCurrency || t.currency, t.country),
     languages: langs,
