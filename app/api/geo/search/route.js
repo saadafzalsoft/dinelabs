@@ -18,7 +18,7 @@ export async function GET(request) {
   const country = (searchParams.get('country') || '').slice(0, 2).toUpperCase();
   const countryName = DIALS.find((d) => d.iso === country)?.name || '';
   try {
-    const results = await searchAddress(q, { near, country, countryName, lang });
+    const results = await searchAddress(q, { near, country, countryName, lang, session: searchParams.get('s') || undefined });
     return NextResponse.json({ results }, { headers: { 'Cache-Control': 'private, max-age=300' } });
   } catch (e) {
     console.error('Address search failed:', e?.message || e);

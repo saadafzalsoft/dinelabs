@@ -88,7 +88,11 @@ function Tips() {
 }
 
 /** One address suggestion from /api/geo/search or /api/geo/reverse. */
-interface Found { id: string; label: string; sub: string; street: string; house: string; place: string; area: string; city: string; lat: number; lng: number; km?: number }
+interface Found { id: string; label: string; sub: string; street: string; house: string; place: string; area: string; city: string; lat: number; lng: number; km?: number;
+  /** Google suggestions come without a position: ref is the place id that /api/geo/place turns into one. */
+  ref?: string }
+/** One token per search: Google bills the typing and the pick together as one session. */
+const newSession = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g, "");
 
 /** "Search your address": suggestions while typing (near the store first); picking one fills the form and sets the spot. */
 function AddressSearch({ onPick }: { onPick: (f: Found) => void }) {
@@ -96,7 +100,7 @@ function AddressSearch({ onPick }: { onPick: (f: Found) => void }) {
   const b = store.branch;
   const [q, setQ] = useState(""); const [list, setList] = useState<Found[]>([]); const [state, setState] = useState<"" | "busy" | "none" | "down">("");
   const [openL, setOpenL] = useState(false); const [hi, setHi] = useState(-1);
-  const seq = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const seq = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); const session = useRef("");
   useEffect(() => () => clearTimeout(timer.current), []);
   // Searches 300 ms after the last key; only the newest answer is shown.
   const type = (v: string) => {
@@ -107,13 +111,23 @@ function AddressSearch({ onPick }: { onPick: (f: Found) => void }) {
     timer.current = setTimeout(() => {
       // With a pin: places near the store. Without one: places in the store's country, wherever that is.
       const where = b.pinned !== false ? `&lat=${b.lat}&lng=${b.lng}` : `&country=${isoFor(b.country)}`;
-      fetch(`/api/geo/search?q=${encodeURIComponent(text)}${where}&lang=${lang}`)
+      if (!session.current) session.current = newSession();
+      fetch(`/api/geo/search?q=${encodeURIComponent(text)}${where}&lang=${lang}&s=${session.current}`)
         .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
         .then(({ ok, d }) => { if (my !== seq.current) return; const rs: Found[] = Array.isArray(d.results) ? d.results : []; setList(rs); setHi(-1); setState(!ok ? "down" : rs.length ? "" : "none"); })
         .catch(() => { if (my === seq.current) { setList([]); setState("down"); } });
     }, 300);
   };
-  const pick = (f: Found) => { onPick(f); seq.current++; setQ(""); setList([]); setOpenL(false); setState(""); };
+  const done = (f: Found) => { onPick(f); seq.current++; setQ(""); setList([]); setOpenL(false); setState(""); session.current = ""; };
+  const pick = (f: Found) => {
+    if (!f.ref) { done(f); return; }
+    // A Google suggestion: fetch its position and address parts first.
+    const my = ++seq.current; setState("busy"); setOpenL(false);
+    fetch(`/api/geo/place?id=${encodeURIComponent(f.ref)}&s=${session.current}&lang=${lang}&label=${encodeURIComponent(f.label)}`)
+      .then((r) => r.json())
+      .then((d) => { if (my !== seq.current) return; if (d && d.result) done({ ...(d.result as Found), km: f.km }); else { setState("down"); setOpenL(true); } })
+      .catch(() => { if (my === seq.current) { setState("down"); setOpenL(true); } });
+  };
   const ringFee = (km?: number) => { if (km === undefined) return ""; const z = b.delivery.zones.find((x) => km <= x.km); return z ? (z.fee ? m(z.fee) : t(lang, "freeDelivery")) : ""; };
   const key = (e: React.KeyboardEvent) => {
     if (!list.length) return;
