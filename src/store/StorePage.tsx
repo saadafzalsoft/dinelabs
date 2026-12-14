@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { cssVars, effectiveBranding, themeOf, tokens, type Branding } from "../theme/engine";
 import { money, presetOf, tr, type Lang, type OrderType, type Product, type Store } from "../data/types";
-import { openState, orderTypes, zoneFor } from "../data/logic";
+import { areaAt, needsSpot, openState, orderTypes, zoneFor, type Spot } from "../data/logic";
 import { t } from "../ui/strings";
 import { C, useC, type Ctx, type Extras, type LastOrder, type Panel } from "./ctx";
 import { scrollerOf } from "./scroll";
@@ -73,8 +73,10 @@ export function StorePage(p: StorePageProps) {
   const pick = avail.some((x) => x.type === type && !x.paused) ? type : (live[0] || avail[0])?.type || "pickup";
   const eType: OrderType = table ? "dinein" : pick;
   // Where there's no area list (freeArea) the single delivery area is always the one; the customer types theirs at checkout.
-  const area = b.delivery.areas.find((a) => a.id === p.areaId) || (b.delivery.freeArea ? b.delivery.areas[0] : undefined);
-  const zone = area ? zoneFor(b, area) : null;
+  // Stores with distance rings and no area list measure from the customer's spot (location or picked address).
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const area = areaAt(b, b.delivery.areas.find((a) => a.id === p.areaId) || (b.delivery.freeArea ? b.delivery.areas[0] : undefined), spot);
+  const zone = area && !(needsSpot(b) && !spot) ? zoneFor(b, area) : null;
   const paused = !table && avail.length > 0 && !live.length;
   const canOrder = os.kind === "open" && !paused;
   const ar = lang === "ar";
@@ -114,7 +116,7 @@ export function StorePage(p: StorePageProps) {
   // Adding is confirmed where you look: the + turns into the quantity and the basket count and total update.
   const added = (pr: Product, _from?: Element | null) => { setSaid(t(lang, "added") + ": " + tr(pr.name, lang) + " "); };
   const ctx: Ctx = {
-    store, br, tk, lang, ar, preset: presetOf(store.businessType), os, type: eType, area, zone, canOrder, table, blocked,
+    store, br, tk, lang, ar, preset: presetOf(store.businessType), os, type: eType, area, zone, spot, setSpot, canOrder, table, blocked,
     m: (v) => money(v, b.currency, lang), lines,
     qtyOf: (id) => +lines.filter((l) => l.id === id).reduce((s, l) => s + l.qty, 0).toFixed(2),
     change: (pr, d, from) => {

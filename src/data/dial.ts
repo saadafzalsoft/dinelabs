@@ -11,5 +11,13 @@ export function dialFor(country: string): string {
   const hit = DIALS.find((d) => (iso ? d.iso === iso : norm(d.name) === k));
   return hit ? hit.dial : "";
 }
+/** The ISO country code for a country given by name or ISO code; "" when unknown. */
+export function isoFor(country: string): string {
+  const k = norm(country || "");
+  if (!k) return "";
+  const iso = ALIASES[k] || (k.length === 2 ? k.toUpperCase() : "");
+  const hit = DIALS.find((d) => (iso ? d.iso === iso : norm(d.name) === k));
+  return hit ? hit.iso : "";
+}
 /** Emoji flag from an ISO code. */
 export const flagOf = (iso: string) => iso.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));

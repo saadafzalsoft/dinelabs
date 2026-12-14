@@ -1,5 +1,6 @@
 // Store-page logic shared by every screen: open / closed / paused states, order types, delivery areas → zones.
 import type { Area, Branch, Lang, OrderType, Promotion, Zone } from "./types";
+import { kmBetween } from "./stores";
 
 export const DAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const DAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
@@ -55,6 +56,21 @@ export function orderTypes(b: Branch) {
 
 /** The zone an area falls in, or null when it's beyond the last ring. */
 export const zoneFor = (b: Branch, a: Area): Zone | null => b.delivery.zones.find((z) => a.km <= z.km) || null;
+
+/** A customer's spot: from "Add my current location" or a picked address suggestion. */
+export type Spot = { lat: number; lng: number };
+export const validSpot = (s: unknown): Spot | null => {
+  const o = s as { lat?: unknown; lng?: unknown } | null;
+  const lat = Number(o?.lat), lng = Number(o?.lng);
+  return o && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0) ? { lat, lng } : null;
+};
+/** Stores without an area list but with several distance rings: the fee depends on how far the customer is,
+ *  so their spot is needed (one ring, or an area list, decides without it). */
+export const needsSpot = (b: Branch) => !!b.delivery.freeArea && b.pinned !== false && b.delivery.zones.length > 1;
+/** The delivery area measured from the customer's spot when the store has no area list. */
+export const areaAt = (b: Branch, a: Area | undefined, spot?: Spot | null): Area | undefined =>
+  // Only ring stores measure the distance: a store with one zone delivers to its whole area, wherever the spot is.
+  a && spot && needsSpot(b) ? { ...a, km: kmBetween({ lat: b.lat, lng: b.lng }, spot) } : a;
 
 /** The store's wall-clock time, whatever time zone the server or the customer's phone is in.
  *  Opening hours are compared against this, so a server in UTC and a phone in Beirut show the same status. */

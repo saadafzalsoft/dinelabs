@@ -8,7 +8,7 @@ import { checkIfStoreOpen, getCountryTimezone } from '@/lib/timezone';
 import { evaluatePromotion } from '@/lib/promotions';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { getStore, findTenantRecord, openOrdersFor, MAX_OPEN_ORDERS, createOrder as createMemOrder, adaptDbOrderToPlaced } from '@/server/data';
-import { openState, promoTotals, storeNow, zoneFor } from '@/data/logic';
+import { areaAt, needsSpot, openState, promoTotals, storeNow, validSpot, zoneFor } from '@/data/logic';
 import { linePrice, summary } from '@/store/lines';
 
 function getTextName(val) {
@@ -135,7 +135,12 @@ export async function POST(request) {
       let serverFee = 0;
       let matchedAreaName;
       if (v2Type === 'delivery') {
-        const areaObj = store.branch.delivery.areas.find((a) => a.id === String(body.address?.area || ''));
+        // Stores with distance rings and no area list: the customer's spot (address.loc) decides the ring and fee.
+        const spot = validSpot(body.address?.loc);
+        const areaObj = areaAt(store.branch, store.branch.delivery.areas.find((a) => a.id === String(body.address?.area || '')), spot);
+        if (areaObj && needsSpot(store.branch) && !spot) {
+          return NextResponse.json({ error: 'invalid', field: 'loc' }, { status: 422, headers: rlHeaders });
+        }
         const zone = areaObj ? zoneFor(store.branch, areaObj) : null;
         if (!areaObj || !zone) {
           return NextResponse.json({ error: 'invalid', field: 'area' }, { status: 422, headers: rlHeaders });

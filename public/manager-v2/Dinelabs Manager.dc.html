@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/manager-v2/">
 <script src="./once.js"></script>
+<script src="./data-cache.js"></script>
 <script src="./nav-loader.js"></script>
 <script src="./countries.js"></script>
-<script src="./Dinelabs%20Manager.logic.js?h=1s5d-1yy3idk" data-dc-logic></script>
+<script src="./Dinelabs%20Manager.logic.js?h=1s82-1cupjkg" data-dc-logic></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -1311,7 +1312,7 @@ class Component extends DCLogic {
         const res = await fetch('/api/auth/apple', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken: r.authorization.id_token, nonce, name: nm, action: isSignupFlow ? 'verify_signup' : 'login', portal: 'manager' }),
+          body: JSON.stringify({ idToken: r.authorization.id_token, authorizationCode: r.authorization.code || undefined, redirectUri: location.origin + '/manager', nonce, name: nm, action: isSignupFlow ? 'verify_signup' : 'login', portal: 'manager' }),
         });
         const data = await res.json();
         if (!res.ok) {

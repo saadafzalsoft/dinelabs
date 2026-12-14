@@ -3,10 +3,11 @@ import { getDb } from '@/lib/db';
 import { signToken, sessionCookieFor } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
-import { verifyAppleIdToken } from '@/lib/appleAuth';
+import { verifyAppleIdToken, storeAppleRefreshToken } from '@/lib/appleAuth';
 
 // Sign in with Apple, for the web Manager (Apple JS popup) and the iOS app (native sheet).
-// Body: { idToken, nonce?, name?, action: 'login' | 'verify_signup', portal }
+// Body: { idToken, nonce?, name?, action: 'login' | 'verify_signup', portal, authorizationCode?, redirectUri? }
+// authorizationCode (optional) is exchanged for a refresh token so deleting the account can revoke Apple access.
 // Apple sends the person's name only the first time they authorise us, so the client passes it along.
 export async function POST(request) {
   try {
@@ -21,7 +22,7 @@ export async function POST(request) {
       );
     }
 
-    const { idToken, nonce, name: givenName, action = 'login', portal = 'manager' } = await request.json();
+    const { idToken, nonce, name: givenName, action = 'login', portal = 'manager', authorizationCode, redirectUri } = await request.json();
     if (!idToken) {
       return NextResponse.json({ error: 'Apple sign-in did not return a token. Please try again.' }, { status: 400, headers: rlHeaders });
     }
@@ -36,6 +37,10 @@ export async function POST(request) {
 
     const appleId = String(claims.sub);
     const db = await getDb();
+    // Web codes were issued for the Manager page; only that address is accepted as the redirect URI.
+    const origin = new URL(request.url).origin;
+    const safeRedirect = typeof redirectUri === 'string' && redirectUri === origin + '/manager' ? redirectUri : undefined;
+    const keepAppleToken = () => storeAppleRefreshToken(db, { code: authorizationCode, clientId: claims.aud, appleId, redirectUri: safeRedirect });
 
     // Apple may leave out the email after the first sign-in; find the account by the Apple ID we stored.
     let cleanEmail = claims.email ? String(claims.email).toLowerCase().trim() : '';
@@ -62,6 +67,7 @@ export async function POST(request) {
           { status: 400, headers: rlHeaders }
         );
       }
+      await keepAppleToken();
       const verificationToken = signToken({ email: cleanEmail, purpose: 'signup_apple_verified', appleId }, '24h');
       return NextResponse.json({
         success: true,
@@ -94,6 +100,7 @@ export async function POST(request) {
       { _id: user._id },
       { $set: { ...(user.appleId ? {} : { appleId }), lastLoginAt: new Date() } }
     );
+    await keepAppleToken();
 
     let tenantSlug = null;
     if (user.role === 'manager' && user.tenantId) {

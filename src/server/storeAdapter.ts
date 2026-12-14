@@ -143,7 +143,10 @@ function toStatus(t: Record<string, unknown>): Status {
   return { kind: "open" };
 }
 
-function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng: number): { zones: Zone[]; areas: Area[]; freeArea?: boolean } {
+/** Lebanon is the one country with a curated area list; the country may be stored by name or ISO code. */
+const isLebanon = (country: unknown) => ["lebanon", "lb", "lbn", "لبنان"].includes(String(country || "Lebanon").trim().toLowerCase());
+
+function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng: number, pinned = true): { zones: Zone[]; areas: Area[]; freeArea?: boolean } {
   const rawZones = Array.isArray(t.deliveryZones) ? (t.deliveryZones as Record<string, unknown>[]) : [];
   const baseFee = Number(t.deliveryFee) || 0;
   const baseMin = Number(t.minOrderValue) || 0;
@@ -152,7 +155,7 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
   if (rawZones.length === 0 || String(t.deliveryMode || "") === "general") {
     const zones: Zone[] = [{ id: "z1", km: 50, fee: baseFee, min: baseMin, time: [baseTime, baseTime + 15] }];
     const areas: Area[] =
-      String(t.country || "Lebanon").toLowerCase() === "lebanon"
+      isLebanon(t.country)
         ? AREAS.map(([id, en, ar, alat, alng]) => ({
             id,
             name: { en, ar },
@@ -173,7 +176,7 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
               city: "local",
             },
           ];
-    return { zones, areas, freeArea: String(t.country || "Lebanon").toLowerCase() !== "lebanon" };
+    return { zones, areas, freeArea: !isLebanon(t.country) };
   }
 
   const zones: Zone[] = rawZones.map((z, idx) => {
@@ -191,7 +194,7 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
     };
   });
 
-  const lebanon = String(t.country || "Lebanon").toLowerCase() === "lebanon";
+  const lebanon = isLebanon(t.country);
   const ringZones = rawZones.every((z) => Number(z.km) > 0);
   // Ring zones measure distance from the store pin. In Lebanon every neighbourhood is in the list, so its distance
   // picks the ring. Elsewhere there's no list yet: the customer types their area and the nearest ring applies.
@@ -203,7 +206,11 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
         areas: AREAS.map(([id, en, ar, alat, alng]) => ({ id, name: { en, ar }, lat: alat, lng: alng, city: "beirut", km: kmBetween({ lat, lng }, { lat: alat, lng: alng }) })),
       };
     }
-    return { zones, areas: [{ id: "local", name: toT(t.city || t.country || "Delivery area", "منطقة التوصيل"), km: 0, lat, lng, city: "local" }], freeArea: true };
+    const local: Area[] = [{ id: "local", name: toT(t.city || t.country || "Delivery area", "منطقة التوصيل"), km: 0, lat, lng, city: "local" }];
+    // No map pin yet: distances can't be measured, so the outer ring's terms apply to every order (never undercharged)
+    // until the store sets its pin in Manager.
+    if (!pinned) { const outer = zones[zones.length - 1]; return { zones: [{ ...outer, km: 50 }], areas: local, freeArea: true }; }
+    return { zones, areas: local, freeArea: true };
   }
 
   const areas: Area[] = Array.isArray(t.deliveryAreas) && t.deliveryAreas.length > 0
@@ -228,9 +235,11 @@ function buildDeliveryZonesAndAreas(t: Record<string, unknown>, lat: number, lng
 }
 
 export function adaptBranch(t: Record<string, unknown>): Branch {
-  const lat = Number(t.lat) || 33.8966;
-  const lng = Number(t.lng) || 35.4823;
-  const { zones, areas, freeArea } = buildDeliveryZonesAndAreas(t, lat, lng);
+  // A store that never set its pin keeps a placeholder spot (Beirut) for the map, but nothing is measured from it.
+  const pinned = Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lng)) && !(Number(t.lat) === 0 && Number(t.lng) === 0) && t.lat != null && t.lat !== "" && t.lng != null && t.lng !== "";
+  const lat = pinned ? Number(t.lat) : 33.8966;
+  const lng = pinned ? Number(t.lng) : 35.4823;
+  const { zones, areas, freeArea } = buildDeliveryZonesAndAreas(t, lat, lng, pinned);
   const modes = (t.enabledModes as Record<string, unknown> | undefined) || {};
   const waits = (t.waitTimes as Record<string, unknown> | undefined) || {};
   const tierNum = Number(t.tier);
@@ -252,6 +261,7 @@ export function adaptBranch(t: Record<string, unknown>): Branch {
     address: toT(t.address, "Address on file"),
     lat,
     lng,
+    pinned,
     phone: String(t.phone || t.ownerPhone || t.whatsappNumber || ""),
     whatsapp: String(t.whatsappNumber || (t.notifications as Record<string, unknown> | undefined)?.whatsappNumber || t.phone || ""),
     instagram: t.instagram ? String(t.instagram) : undefined,

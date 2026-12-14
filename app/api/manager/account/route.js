@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { revokeAppleForUser } from '@/lib/appleAuth';
 import { getSessionFromRequest, getAuthorizedTenantId } from '@/lib/auth';
 
 export async function GET(request) {
@@ -82,10 +83,13 @@ export async function DELETE(request) {
     }
 
     const db = await getDb();
+    const deleting = await db.collection('users').findOne({ email: session.email }, { projection: { appleId: 1 } });
     await db.collection('users').updateOne(
       { email: session.email },
       { $set: { status: 'deactivated', deactivatedAt: new Date(), updatedAt: new Date() } }
     );
+    // Signed in with Apple: revoke Dinelabs' access in the person's Apple ID too (App Store requirement).
+    if (deleting?.appleId) await revokeAppleForUser(db, deleting.appleId);
 
     await db.collection('tenants').updateMany(
       {

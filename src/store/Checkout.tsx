@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Banknote, Bike, Check, ChevronDown, LoaderCircle, LocateFixed, MapPin, Navigation, Plus, ShoppingBag, Store as StoreIcon, Tag, TriangleAlert, Utensils, X } from "lucide-react";
 import { tr, type OrderType } from "../data/types";
-import { orderTypes, zoneFor } from "../data/logic";
+import { areaAt, needsSpot, orderTypes, zoneFor, type Spot } from "../data/logic";
 import { t } from "../ui/strings";
 import { useC } from "./ctx";
 import { useTotals } from "./Basket";
 import { linePrice, summary } from "./lines";
 import { loadCustomer, type Address } from "./saved";
 import { Unlock } from "./Offers";
-import { DIALS, dialFor, flagOf } from "../data/dial";
+import { DIALS, dialFor, flagOf, isoFor } from "../data/dial";
 
 export interface CheckoutData {
   name: string; phone: string; cc: string; address?: Address; saveAddr: boolean; note: string; payWith: number | null;
@@ -17,6 +17,14 @@ export interface CheckoutData {
 const CC = DIALS.slice().sort((a, b) => a.name.localeCompare(b.name));
 const digits = (s: string) => s.replace(/\D/g, "");
 /** Lebanese numbers: mobiles 3xxxxxx / 7x xxx xxx / 81 xxx xxx, landlines 0x xxx xxx. A leading 0 or 961 is dropped. */
+/** The next `n` round amounts (1, 2, 5 × 10^k) above a total. */
+export function roundAbove(total: number, n: number): number[] {
+  const out: number[] = [];
+  if (!(total > 0)) return out;
+  for (let p = Math.pow(10, Math.floor(Math.log10(total))); out.length < n; p *= 10)
+    for (const k of [1, 2, 5]) if (k * p > total && out.length < n) out.push(k * p);
+  return out;
+}
 export function normPhone(cc: string, raw: string) { let d = digits(raw); if (cc === "+961") { d = d.replace(/^961/, "").replace(/^0/, ""); } return d; }
 export function validPhone(cc: string, raw: string) { const d = normPhone(cc, raw); return cc === "+961" ? /^(3\d{6}|(7\d|81)\d{6}|[1-9]\d{6})$/.test(d) : d.length >= 6 && d.length <= 12; }
 const showPhone = (cc: string, raw: string) => { const d = normPhone(cc, raw); if (cc !== "+961") return d; return d.length === 7 ? d.replace(/^(\d)(\d{3})(\d{0,3})$/, "$1 $2 $3").trim() : d.replace(/^(\d{2})(\d{0,3})(\d{0,3})$/, "$1 $2 $3").trim(); };
@@ -79,6 +87,64 @@ function Tips() {
     </div>);
 }
 
+/** One address suggestion from /api/geo/search or /api/geo/reverse. */
+interface Found { id: string; label: string; sub: string; street: string; house: string; place: string; area: string; city: string; lat: number; lng: number; km?: number }
+
+/** "Search your address": suggestions while typing (near the store first); picking one fills the form and sets the spot. */
+function AddressSearch({ onPick }: { onPick: (f: Found) => void }) {
+  const { store, lang, m } = useC();
+  const b = store.branch;
+  const [q, setQ] = useState(""); const [list, setList] = useState<Found[]>([]); const [state, setState] = useState<"" | "busy" | "none" | "down">("");
+  const [openL, setOpenL] = useState(false); const [hi, setHi] = useState(-1);
+  const seq = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Searches 300 ms after the last key; only the newest answer is shown.
+  const type = (v: string) => {
+    setQ(v); setOpenL(true); clearTimeout(timer.current);
+    const text = v.trim(), my = ++seq.current;
+    if (text.length < 3) { setList([]); setState(""); return; }
+    setState("busy");
+    timer.current = setTimeout(() => {
+      // With a pin: places near the store. Without one: places in the store's country, wherever that is.
+      const where = b.pinned !== false ? `&lat=${b.lat}&lng=${b.lng}` : `&country=${isoFor(b.country)}`;
+      fetch(`/api/geo/search?q=${encodeURIComponent(text)}${where}&lang=${lang}`)
+        .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => { if (my !== seq.current) return; const rs: Found[] = Array.isArray(d.results) ? d.results : []; setList(rs); setHi(-1); setState(!ok ? "down" : rs.length ? "" : "none"); })
+        .catch(() => { if (my === seq.current) { setList([]); setState("down"); } });
+    }, 300);
+  };
+  const pick = (f: Found) => { onPick(f); seq.current++; setQ(""); setList([]); setOpenL(false); setState(""); };
+  const ringFee = (km?: number) => { if (km === undefined) return ""; const z = b.delivery.zones.find((x) => km <= x.km); return z ? (z.fee ? m(z.fee) : t(lang, "freeDelivery")) : ""; };
+  const key = (e: React.KeyboardEvent) => {
+    if (!list.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(list.length - 1, h + 1)); setOpenL(true); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
+    else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); pick(list[hi]); }
+    else if (e.key === "Escape") setOpenL(false);
+  };
+  return (
+    <div className="fld co-search">
+      <label htmlFor="f-addrsearch">{t(lang, "addrSearch")}</label>
+      <div className="co-search-in">
+        <MapPin size={18} aria-hidden />
+        <input id="f-addrsearch" className="in" value={q} onChange={(e) => type(e.target.value)} onFocus={() => setOpenL(true)} onKeyDown={key}
+          onBlur={() => setTimeout(() => setOpenL(false), 150)} placeholder={t(lang, "addrSearchPh")} autoComplete="off" role="combobox"
+          aria-expanded={openL && list.length > 0} aria-controls="addr-list" aria-autocomplete="list" aria-activedescendant={hi >= 0 ? `addr-${hi}` : undefined} />
+        {state === "busy" ? <LoaderCircle size={18} className="spin" aria-label={t(lang, "addrSearching")} /> : null}
+      </div>
+      {openL && list.length ? (
+        <ul id="addr-list" className="co-sugg" role="listbox">
+          {list.map((f, i) => (
+            <li key={f.id + i} id={`addr-${i}`} role="option" aria-selected={i === hi} onMouseDown={(e) => { e.preventDefault(); pick(f); }}>
+              <MapPin size={16} aria-hidden />
+              <span className="tx"><b>{f.label}</b><small>{f.sub}</small></span>
+              {f.km !== undefined ? <span className="end"><small>{t(lang, "kmAway", { k: f.km })}</small>{ringFee(f.km) ? <b>{ringFee(f.km)}</b> : null}</span> : null}
+            </li>))}
+        </ul>) : null}
+      {openL && (state === "none" || state === "down") && q.trim().length >= 3 ? <span className="hint">{t(lang, "addrNone")}</span> : null}
+    </div>);
+}
+
 /** Checkout, one page: how (delivery or pickup), where, who, payment, and Place order.
  *  The store is checked again as you place the order; if it stopped taking orders meanwhile, the basket is kept. */
 export function Checkout({ place, back, geo }: { place: (d: CheckoutData) => Promise<void>; back: () => void; geo?: () => Promise<{ lat: number; lng: number }> }) {
@@ -98,7 +164,8 @@ export function Checkout({ place, back, geo }: { place: (d: CheckoutData) => Pro
   const [addrSel, setAddrSel] = useState<string>(() => usable.find((a) => a.area === area?.id)?.id || (usable.length && !area ? usable[0].id : "new"));
   const [street, setStreet] = useState(""); const [building, setBuilding] = useState(""); const [floor, setFloor] = useState(""); const [landmark, setLandmark] = useState("");
   const [saveAddr, setSaveAddr] = useState(true);
-  const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null); const [locState, setLocState] = useState<"" | "getting" | "fail">("");
+  // The customer's spot lives in the store page, so the basket and the fee use it too.
+  const loc = c.spot, setLoc = c.setSpot; const [locState, setLocState] = useState<"" | "getting" | "fail" | "denied">("");
   const [note, setNote] = useState(""); const [payWith, setPayWith] = useState<number | null>(null);
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({}); const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false); const [failed, setFailed] = useState<"" | "fail" | "open" | "closed">("");
@@ -120,14 +187,32 @@ export function Checkout({ place, back, geo }: { place: (d: CheckoutData) => Pro
   }
   const show = (f: Field) => (tried || touched[f]) && errs[f];
   const blur = (f: Field) => () => setTouched((x) => ({ ...x, [f]: true }));
-  const chooseSaved = (a: Address) => { setAddrSel(a.id); if (a.area !== area?.id) c.setArea(a.area); };
+  const chooseSaved = (a: Address) => { setAddrSel(a.id); if (a.area !== area?.id) c.setArea(a.area); setLoc(a.loc || null); };
+  // A saved address brings its spot back the first time checkout opens.
+  useEffect(() => { if (savedAddr?.loc && !loc) setLoc(savedAddr.loc); }, []); // eslint-disable-line
+  // Fill the empty fields from a picked suggestion or the customer's location; what they typed stays.
+  const fillFrom = (f: Found, overwrite: boolean) => {
+    const put = (cur: string, set: (v: string) => void, v: string) => { if (v && (overwrite || !cur.trim())) set(v); };
+    put(street, setStreet, f.street || f.place);
+    put(building, setBuilding, f.house || (f.street && f.place ? f.place : ""));
+    if (freeArea) put(areaText, setAreaText, [f.area, f.city].filter((x, i, a) => x && a.indexOf(x) === i).join(", "));
+    setTouched((x) => ({ ...x, street: true, building: true, areaText: true }));
+  };
+  const pickFound = (f: Found) => { setAddrSel("new"); setLoc({ lat: f.lat, lng: f.lng }); fillFrom(f, true); };
 
   const getLoc = () => {
     setLocState("getting");
-    const ok = (p: { lat: number; lng: number }) => { setLoc(p); setLocState(""); };
+    const ok = (p: Spot) => {
+      setLoc(p); setLocState("");
+      // Fill street and area from the location where they're still empty.
+      fetch(`/api/geo/reverse?lat=${p.lat}&lng=${p.lng}&lang=${lang}`).then((r) => r.json()).then((d) => { if (d && d.result) fillFrom(d.result as Found, false); }).catch(() => {});
+    };
     if (geo) { geo().then(ok, () => setLocState("fail")); return; }
-    try { navigator.geolocation.getCurrentPosition((p) => ok({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }), () => setLocState("fail"), { timeout: 8000, maximumAge: 60000 }); }
-    catch { setLocState("fail"); }
+    if (!("geolocation" in navigator) || !window.isSecureContext) { setLocState("fail"); return; }
+    try {
+      navigator.geolocation.getCurrentPosition((p) => ok({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }),
+        (e) => setLocState(e && e.code === 1 ? "denied" : "fail"), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    } catch { setLocState("fail"); }
   };
 
   const stopNow = !canOrder ? (os.kind === "closed" ? t(lang, "closedNow", { s: sname }) : t(lang, "stopped", { s: sname })) : null;
@@ -149,10 +234,15 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
     catch (e) { const k = e instanceof Error ? e.message : ""; setFailed(k === "order_open" ? "open" : k === "store_closed" ? "closed" : "fail"); setSending(false); }
   };
 
-  // Need change? Exact amount, or the big notes customers pay with: $50 and $100 (LBP 5M and 10M); $200 when the order is bigger.
-  const notes = (b.currency.decimals ? [50, 100, 200] : [5000000, 10000000, 20000000]).filter((n) => n > tot.total).slice(0, 2);
+  // Need change? Exact amount, or the next two round amounts a customer might pay with, in any currency:
+  // 1-2-5 steps (23.50 → 50, 100; 1,850,000 → 2,000,000, 5,000,000; 740 → 1,000, 2,000).
+  const notes = roundAbove(tot.total, 2);
   const fp = (f: Field) => ({ err: show(f) ? errs[f] : undefined, id: f, setRef: regField(f) });
-  const zoneLine = zone ? `${tot.fee ? t(lang, "fee", { v: m(tot.fee) }) : t(lang, "freeDelivery")} · ${t(lang, "minutes", { a: zone.time[0], b: zone.time[1] })} · ${t(lang, "minOrder", { v: m(zone.min) })}` : "";
+  const dist = needsSpot(b) && loc && area ? t(lang, "kmAway", { k: area.km }) + " · " : "";
+  const zoneLine = zone ? `${dist}${tot.fee ? t(lang, "fee", { v: m(tot.fee) }) : t(lang, "freeDelivery")} · ${t(lang, "minutes", { a: zone.time[0], b: zone.time[1] })} · ${t(lang, "minOrder", { v: m(zone.min) })}` : "";
+  const ringFees = b.delivery.zones.map((z) => z.fee);
+  const feeRangeLine = needsSpot(b) && !loc && ringFees.length ? t(lang, "feeRange", { a: m(Math.min(...ringFees)), b: m(Math.max(...ringFees)) }) : "";
+  const outLine = needsSpot(b) && loc && area && !zone ? t(lang, "outRange", { k: area.km, s: sname, max: Math.max(...b.delivery.zones.map((z) => z.km)) }) : "";
   const i = Math.max(0, types.findIndex((x) => x.type === type)), zs = b.delivery.zones;
   const sub = (k: OrderType) => (k === "delivery" ? t(lang, "minutes", { a: zs[0]?.time[0], b: zs[zs.length - 1]?.time[1] }) : t(lang, "nMin", { n: b.pickup.readyMin }));
 
@@ -193,7 +283,7 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
               {delivery ? <>
                 {usable.length ? (
                   <div className="co-addrs" role="radiogroup" aria-label={t(lang, "deliverWhere")}>
-                    {usable.map((a) => { const ar2 = b.delivery.areas.find((x) => x.id === a.area), ok = ar2 && zoneFor(b, ar2);
+                    {usable.map((a) => { const ar2 = areaAt(b, b.delivery.areas.find((x) => x.id === a.area), a.loc), ok = ar2 && (!needsSpot(b) || a.loc ? zoneFor(b, ar2) : true);
                       return (
                         <button key={a.id} role="radio" aria-checked={addrSel === a.id} disabled={!ok} className="row" onClick={() => chooseSaved(a)}>
                           <span className="radio" aria-hidden />
@@ -206,6 +296,7 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
                   </div>) : null}
                 {addrSel === "new" ? (
                   <div className="co-fields">
+                    <AddressSearch onPick={pickFound} />
                     {freeArea ? (
                       <Fld {...fp("areaText")} lang={lang} label={t(lang, "areaText")}><input id="f-areaText" className="in" value={areaText} onChange={(e) => setAreaText(e.target.value)} onBlur={blur("areaText")} placeholder={t(lang, "areaTextPh")} autoComplete="address-level2" aria-invalid={!!show("areaText")} aria-describedby="e-areaText" /></Fld>
                     ) : (
@@ -214,7 +305,7 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
                           <MapPin size={18} /><span className={"one" + (area ? "" : " mute")}>{area ? tr(area.name, lang) : t(lang, "chooseYourArea")}</span><ChevronDown size={16} />
                         </button>
                       </Fld>)}
-                    {area && zone ? <p className="co-zone">{zoneLine}</p> : area ? <p className="note bad">{t(lang, "outZoneBar", { a: tr(area.name, lang) })}</p> : null}
+                    {area && zone ? <p className="co-zone">{zoneLine}</p> : outLine ? <p className="note bad">{outLine}</p> : feeRangeLine ? <p className="co-zone">{feeRangeLine}</p> : area ? <p className="note bad">{t(lang, "outZoneBar", { a: tr(area.name, lang) })}</p> : null}
                     <Fld {...fp("street")} lang={lang} label={t(lang, "street")}><input id="f-street" className="in" value={street} onChange={(e) => setStreet(e.target.value)} onBlur={blur("street")} placeholder={t(lang, "streetPh")} autoComplete="address-line1" aria-invalid={!!show("street")} aria-describedby="e-street" /></Fld>
                     <div className="pair">
                       <Fld {...fp("building")} lang={lang} label={t(lang, "building")}><input id="f-building" className="in" value={building} onChange={(e) => setBuilding(e.target.value)} onBlur={blur("building")} placeholder={t(lang, "buildingPh")} autoComplete="address-line2" aria-invalid={!!show("building")} aria-describedby="e-building" /></Fld>
@@ -222,14 +313,14 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
                     </div>
                     <Fld lang={lang} id="landmark" label={t(lang, "landmark")} opt hint={t(lang, "landmarkWhy")}><input id="f-landmark" aria-describedby="h-landmark" className="in" value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder={t(lang, "landmarkPh")} /></Fld>
                     <button className="row co-save" role="checkbox" aria-checked={saveAddr} onClick={() => setSaveAddr(!saveAddr)}><span className="check" aria-hidden>{saveAddr ? <Check size={14} strokeWidth={3} /> : null}</span><span className="tx"><b>{t(lang, "saveAddr")}</b></span></button>
-                  </div>) : zone ? <p className="co-zone">{zoneLine}</p> : null}
+                  </div>) : zone ? <p className="co-zone">{zoneLine}</p> : outLine ? <p className="note bad">{outLine}</p> : feeRangeLine ? <p className="co-zone">{feeRangeLine}</p> : null}
                 {/* Optional map pin for the driver; there's no map on the page. */}
                 {loc ? (
                   <div className="row"><span className="ic good"><Check size={18} strokeWidth={3} /></span><span className="tx"><b>{t(lang, "locDone")}</b><small dir="ltr">{loc.lat}, {loc.lng}</small></span><button className="sh-x" onClick={() => setLoc(null)} aria-label={t(lang, "locRemove")}><X size={16} /></button></div>
                 ) : (
                   <button className="row" onClick={getLoc} disabled={locState === "getting"}>
                     <span className="ic">{locState === "getting" ? <LoaderCircle size={18} className="spin" /> : <LocateFixed size={18} />}</span>
-                    <span className="tx"><b>{locState === "getting" ? t(lang, "locGetting") : t(lang, "locAdd")}</b><small>{locState === "fail" ? t(lang, "locFail") : t(lang, "locWhy")}</small></span>
+                    <span className="tx"><b>{locState === "getting" ? t(lang, "locGetting") : t(lang, "locAdd")}</b><small className={locState === "fail" || locState === "denied" ? "bad" : undefined}>{locState === "denied" ? t(lang, "locBlocked") : locState === "fail" ? t(lang, "locFail") : t(lang, needsSpot(b) ? "locWhyFee" : "locWhy")}</small></span>
                   </button>)}
               </> : (
                 <div className="row"><span className="ic"><StoreIcon size={18} /></span><span className="tx"><b>{tr(b.name, lang)}</b><small>{tr(b.address, lang)} · {t(lang, "readyIn", { n: b.pickup.readyMin })}</small></span>

@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { Branding, Tokens } from "../theme/engine";
 import type { Area, Lang, OrderType, Preset, Product, Store, Zone } from "../data/types";
+import type { Spot } from "../data/logic";
 import type { OpenState } from "../data/logic";
 import type { Line } from "./lines";
 import type { PlacedOrder } from "./saved";
@@ -15,6 +16,8 @@ export type { Line };
 export interface Ctx {
   store: Store; br: Branding; tk: Tokens; lang: Lang; ar: boolean; preset: Preset; os: OpenState;
   type: OrderType; area?: Area; zone: Zone | null; canOrder: boolean; table?: number;
+  /** The customer's spot (location or picked address); decides the ring where the store has no area list. */
+  spot: Spot | null; setSpot: (s: Spot | null) => void;
   /** Why ordering is off right now (closed, paused, out of zone), or null. */
   blocked: string | null;
   m: (v: number) => string;
