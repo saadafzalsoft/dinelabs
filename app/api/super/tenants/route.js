@@ -5,6 +5,7 @@ import { getDb } from '@/lib/db';
 import { isFreeTierValue, PREMIUM_TIER } from '@/lib/plans';
 import { ObjectId } from 'mongodb';
 import { cleanSlug, validateSlug } from '@/lib/slug';
+import { TRIAL_MONTHS, addMonths, isOnTrial, trialFields } from '@/lib/trials';
 
 // Two plans: 0 = Free, 2 = Premium. Any other paid value (1, 3, 'premium') is Premium.
 function parseTierNum(raw) {
@@ -71,6 +72,10 @@ export async function GET(request) {
       return {
         ...safeTenant,
         managerEmail: manager ? manager.email : (t.ownerEmail || 'N/A'),
+        managerPhone: manager?.phone || '',
+        ownerLastSeenAt: manager?.lastSeenAt || null,
+        // Stores the team added before the source was recorded carry the setup line in their ledger.
+        signupSource: t.signupSource || (t.ledger?.[0]?.description === 'Ecosystem Registration Setup' ? 'team' : ''),
         productsCount: prodMap[tid] || 0,
         categoriesCount: catMap[tid] || 0,
         categoryNames: catNames[tid] || [],
@@ -213,7 +218,8 @@ export async function POST(request) {
     const {
       slug, name, brand, businessType, ownerName, phone, managerEmail, managerPassword,
       tier, billingCycle, enabledModes, languages, baseCurrency, defaultLanguage,
-      assignedNotifications, logoUrl, billing, country, notes, brandNotes
+      assignedNotifications, logoUrl, billing, country, notes, brandNotes,
+      trialMonths, trialEndsAt
     } = await request.json();
 
     if (!slug || !name || !managerEmail || !managerPassword) {
@@ -243,7 +249,11 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Manager email is already registered' }, { status: 400 });
     }
 
-    const parsedTier = parseTierNum(tier) ?? 0;
+    // A free Premium trial: a length in months, or the end date of the brand's running trial.
+    const sharedEnd = trialEndsAt ? new Date(trialEndsAt) : null;
+    const trialEnd = TRIAL_MONTHS.includes(trialMonths) ? addMonths(new Date(), trialMonths)
+      : sharedEnd && sharedEnd > new Date() && sharedEnd <= addMonths(new Date(), 12) ? sharedEnd : null;
+    const parsedTier = trialEnd ? 2 : (parseTierNum(tier) ?? 0);
     const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const tenantId = new ObjectId().toString();
 
@@ -254,6 +264,7 @@ export async function POST(request) {
       restaurantName: String(name).trim().slice(0, 120),
       brandName: String(brand || name).trim().slice(0, 120),
       businessType: String(businessType || 'restaurant').trim().slice(0, 60),
+      signupSource: 'team',
       ownerName: String(ownerName || '').trim().slice(0, 120),
       ownerEmail: cleanEmail,
       ownerPhone: String(phone || '').trim().slice(0, 40),
@@ -276,6 +287,7 @@ export async function POST(request) {
         start: new Date().toISOString().slice(0, 10),
         renewal: new Date(Date.now() + (billingCycle === 'annual' ? 365 : 30) * 86400000).toISOString().slice(0, 10)
       },
+      ...(trialEnd ? trialFields(trialEnd) : {}),
       ledger: [
         {
           date: new Date().toISOString(),
@@ -331,7 +343,7 @@ export async function PUT(request) {
       id, status, tier, billingCycle, notes, brandNotes, name, brandName,
       businessType, ownerName, phone, enabledModes, languages, baseCurrency,
       defaultLanguage, ledger, assignedNotifications, logoUrl, billing,
-      managerPassword, country, paymentEntry
+      managerPassword, country, paymentEntry, trialMonths
     } = body;
 
     if (!id) {
@@ -345,18 +357,33 @@ export async function PUT(request) {
     const db = await getDb();
     const queryId = id.toString();
 
-    if (managerPassword !== undefined && managerPassword.trim().length >= 6) {
-      const hashed = hashPassword(managerPassword.trim());
-      await db.collection('users').updateOne(
-        { tenantId: queryId, role: 'manager' },
-        { $set: { password: hashed, passwordUpdatedAt: new Date() } }
-      );
-      try {
-        await db.collection('users').updateOne(
-          { tenantId: new ObjectId(queryId), role: 'manager' },
-          { $set: { password: hashed, passwordUpdatedAt: new Date() } }
-        );
-      } catch (e) {}
+    if (trialMonths !== undefined && !TRIAL_MONTHS.includes(trialMonths)) {
+      return NextResponse.json({ error: 'Choose a trial of 1, 3 or 6 months' }, { status: 400 });
+    }
+
+    const current = await db.collection('tenants').findOne({ _id: queryId })
+      || (ObjectId.isValid(queryId) ? await db.collection('tenants').findOne({ _id: new ObjectId(queryId) }) : null);
+    if (!current) {
+      return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
+    if (trialMonths !== undefined && !isFreeTierValue(current.tier) && !isOnTrial(current)) {
+      return NextResponse.json({ error: 'This store is already on Premium' }, { status: 409 });
+    }
+
+    if (managerPassword !== undefined) {
+      const newPassword = String(managerPassword).trim();
+      if (newPassword.length < 8) {
+        return NextResponse.json({ error: 'The password needs at least 8 characters' }, { status: 400 });
+      }
+      // A branch has no login of its own: its owner signs in with the account of the first store.
+      const users = db.collection('users');
+      const ids = [queryId, ...(ObjectId.isValid(queryId) ? [new ObjectId(queryId)] : [])];
+      const owner = await users.findOne({ role: 'manager', tenantId: { $in: ids } })
+        || (current.ownerEmail ? await users.findOne({ role: 'manager', email: String(current.ownerEmail).toLowerCase() }) : null);
+      if (!owner) {
+        return NextResponse.json({ error: 'This store has no owner login' }, { status: 404 });
+      }
+      await users.updateOne({ _id: owner._id }, { $set: { password: hashPassword(newPassword), passwordUpdatedAt: new Date() } });
     }
 
     const updateObj = {};
@@ -386,9 +413,18 @@ export async function PUT(request) {
     if (notes !== undefined) updateObj.notes = String(notes || '').slice(0, 2000);
     if (brandNotes !== undefined) updateObj.brandNotes = String(brandNotes || '').slice(0, 2000);
 
+    const unset = { managerPasswordPlain: '' };
+    if (trialMonths !== undefined) {
+      Object.assign(updateObj, trialFields(addMonths(new Date(), trialMonths)));
+    } else if (tier !== undefined || paymentEntry) {
+      // A chosen plan or a payment ends the trial, so it can't move the store to Free later.
+      if (isOnTrial(current) && billing === undefined) updateObj['billing.trial'] = false;
+      unset.trialEndsAt = '';
+    }
+
     const updateDoc = {
       $set: updateObj,
-      $unset: { managerPasswordPlain: '' },
+      $unset: unset,
     };
     if (paymentEntry && typeof paymentEntry === 'object') {
       const cleanPayment = {
@@ -435,7 +471,7 @@ export async function PUT(request) {
       createdAt: new Date(),
     }).catch(() => {});
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, ...(trialMonths !== undefined ? { trialEndsAt: updateObj.trialEndsAt } : {}) });
   } catch (error) {
     console.error('Super tenants PUT error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

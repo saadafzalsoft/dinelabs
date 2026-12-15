@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { resolveTier, isFreeTierValue } from '@/lib/plans';
-import { getAuthorizedTenantId } from '@/lib/auth';
+import { getAuthorizedTenantId, getSessionFromRequest } from '@/lib/auth';
 import { isSafeHttpUrl, isSafeImageUrl } from '@/lib/security';
 import { ObjectId } from 'mongodb';
 import { cleanSlug, validateSlug } from '@/lib/slug';
@@ -42,6 +42,15 @@ export async function GET(request) {
           tenant = await db.collection('tenants').findOne({ _id: new ObjectId(queryId) });
         } catch (e) {}
       }
+      // The web portal and the app both load this when they open: "Owner last seen" in Super.
+      // A Super admin logged in as the store does not count.
+      const session = getSessionFromRequest(request);
+      if (session?.role === 'manager') {
+        await db.collection('users').updateOne(
+          { email: String(session.email || '').toLowerCase() },
+          { $set: { lastSeenAt: new Date() } }
+        ).catch(() => {});
+      }
     }
 
     if (!tenant) {
@@ -57,6 +66,7 @@ export async function GET(request) {
       delete tenant.ownerPhone;
       delete tenant.email;
       delete tenant.heard;
+      delete tenant.signupSource;
       delete tenant.notes;
       delete tenant.pin;
       delete tenant.pushTokens;

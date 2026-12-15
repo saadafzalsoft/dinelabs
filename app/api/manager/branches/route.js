@@ -1,8 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { getSessionFromRequest, signToken, getAuthorizedTenantId } from '@/lib/auth';
+import { getSessionFromRequest, getMasqueradeFromRequest, signToken, getAuthorizedTenantId } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 import { cleanSlug, validateSlug } from '@/lib/slug';
+import { signupSourceOf } from '@/lib/signup-source';
+import { isOnTrial } from '@/lib/trials';
+
+/**
+ * Whose branches this request is about: the signed-in owner, or with "Log in as store" from Super the
+ * owner of the opened store. The admin's own account owns no stores.
+ */
+async function branchOwner(request, session, db) {
+  const users = db.collection('users');
+  if (session.role !== 'superadmin') {
+    return { email: session.email, tenantId: session.tenantId, user: await users.findOne({ email: session.email }) };
+  }
+  const tenantId = getMasqueradeFromRequest(request, session)?.tenantId;
+  const tenant = tenantId ? await db.collection('tenants').findOne({ _id: String(tenantId) }) : null;
+  if (!tenant) return null;
+  const user = (tenant.ownerEmail ? await users.findOne({ role: 'manager', email: String(tenant.ownerEmail).toLowerCase() }) : null)
+    || await users.findOne({ role: 'manager', $or: [{ tenantId: String(tenantId) }, { tenantIds: String(tenantId) }] });
+  const email = user?.email || tenant.ownerEmail;
+  return email ? { email, tenantId: String(tenantId), user } : null;
+}
 
 export async function GET(request) {
   try {
@@ -12,9 +32,11 @@ export async function GET(request) {
     }
 
     const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
+    const owner = await branchOwner(request, session, db);
+    if (!owner) return NextResponse.json([]);
+    const { user } = owner;
     const tenantIds = [];
-    if (session.tenantId) tenantIds.push(session.tenantId.toString());
+    if (owner.tenantId) tenantIds.push(owner.tenantId.toString());
     if (user?.tenantId && !tenantIds.includes(user.tenantId.toString())) {
       tenantIds.push(user.tenantId.toString());
     }
@@ -28,7 +50,7 @@ export async function GET(request) {
       status: { $ne: 'archived' },
       $or: [
         { _id: { $in: tenantIds } },
-        { ownerEmail: session.email },
+        { ownerEmail: owner.email },
       ],
     }).toArray();
 
@@ -87,19 +109,23 @@ export async function POST(request) {
     }
 
     const db = await getDb();
-    const user = await db.collection('users').findOne({ email: session.email });
+    const owner = await branchOwner(request, session, db);
+    if (!owner) {
+      return NextResponse.json({ error: 'Open a store that has an owner first' }, { status: 400 });
+    }
+    const { user } = owner;
     const ownedFilter = {
       $or: [
-        ...(session.tenantId ? [{ _id: session.tenantId.toString() }] : []),
+        ...(owner.tenantId ? [{ _id: owner.tenantId.toString() }] : []),
         ...(user?.tenantId ? [{ _id: user.tenantId.toString() }] : []),
-        { ownerEmail: session.email },
+        { ownerEmail: owner.email },
       ],
     };
     const ownedTenants = await db.collection('tenants').find(ownedFilter).toArray();
-    const currentTenant = ownedTenants.find(t => t._id.toString() === (session.tenantId?.toString() || user?.tenantId?.toString())) || ownedTenants[0];
+    const currentTenant = ownedTenants.find(t => t._id.toString() === (owner.tenantId?.toString() || user?.tenantId?.toString())) || ownedTenants[0];
 
     const cleanName = name.trim().slice(0, 120);
-    lockKey = `${session.email}|${cleanName.toLowerCase()}`;
+    lockKey = `${owner.email}|${cleanName.toLowerCase()}`;
     if (creating.has(lockKey)) {
       return NextResponse.json({ error: 'This branch is already being created. Wait a moment.' }, { status: 409 });
     }
@@ -108,7 +134,7 @@ export async function POST(request) {
     // One branch per name for each owner: repeated clicks or a retry must not make copies.
     const escaped = cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const sameName = await db.collection('tenants').findOne({
-      ownerEmail: session.email,
+      ownerEmail: owner.email,
       status: { $ne: 'archived' },
       $or: [{ restaurantName: { $regex: `^${escaped}$`, $options: 'i' } }, { name: { $regex: `^${escaped}$`, $options: 'i' } }],
     });
@@ -160,8 +186,11 @@ export async function POST(request) {
       languages: currentTenant?.languages || ['en'],
       defaultLanguage: currentTenant?.defaultLanguage || 'en',
       tier: currentTenant?.tier ?? 't0',
-      ownerEmail: session.email,
+      // A branch added during a Premium trial shares that trial and its end date.
+      ...(isOnTrial(currentTenant) ? { billing: currentTenant.billing, trialEndsAt: currentTenant.trialEndsAt } : {}),
+      ownerEmail: owner.email,
       status: 'active',
+      signupSource: session.role === 'superadmin' ? 'team' : signupSourceOf(request),
       enabledModes: currentTenant?.enabledModes || { delivery: false, pickup: true, dineIn: false },
       createdAt: new Date(),
     };
@@ -281,6 +310,13 @@ export async function PUT(request) {
       );
     }
 
+    // "Log in as store": keep the admin's own sign-in and point the store session at the new branch.
+    const storeToken = session.role === 'superadmin' ? signToken({
+      tenantId: target._id.toString(),
+      tenantSlug: target.slug,
+      masquerader: session.userId,
+    }, '1d') : null;
+
     const token = session.role !== 'superadmin' ? signToken({
       userId: session.userId,
       email: session.email,
@@ -307,6 +343,16 @@ export async function PUT(request) {
         sameSite: 'lax',
         path: '/',
         maxAge: 60 * 60 * 24 * 7,
+      });
+    }
+
+    if (storeToken) {
+      res.cookies.set('dinelabs_masquerade', storeToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 24 * 60 * 60,
       });
     }
 

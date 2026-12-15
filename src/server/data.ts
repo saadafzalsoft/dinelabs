@@ -104,7 +104,7 @@ export async function getStoreRaw(slug: string): Promise<Store | null> {
     const db = await getDb();
     const tenant = (await db.collection("tenants").findOne(
       { slug: clean },
-      { projection: { managerPasswordPlain: 0, billing: 0, ledger: 0, notifications: 0, assignedNotifications: 0, heard: 0, notes: 0, pin: 0, pushTokens: 0 } }
+      { projection: { managerPasswordPlain: 0, billing: 0, ledger: 0, notifications: 0, assignedNotifications: 0, heard: 0, signupSource: 0, notes: 0, pin: 0, pushTokens: 0 } }
     )) as Record<string, unknown> | null;
 
     if (tenant) {

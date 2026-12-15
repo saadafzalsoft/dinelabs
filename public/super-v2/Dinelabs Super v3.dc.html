@@ -7,7 +7,7 @@
 <script src="./once.js"></script>
 <script src="./data-cache.js"></script>
 <script src="./nav-loader.js"></script>
-<script src="./Dinelabs%20Super%20v3.logic.js?h=2hgy-bi0tgj" data-dc-logic></script>
+<script src="./Dinelabs%20Super%20v3.logic.js?h=2lpt-104pwrr" data-dc-logic></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -258,7 +258,7 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
       <label style="flex:1 1 260px;max-width:420px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid #DADAD7;border-radius:10px;background:#fff">
         <i class="icon-search" style="font-size:16px;color:#5A5A57"></i>
-        <input value="{{ storesQ }}" onChange="{{ onStoresQ }}" placeholder="Search name, link, contact or phone" style="flex:1;min-width:0;border:0;outline:none;font-size:16px;background:transparent;color:#14110F">
+        <input value="{{ storesQ }}" onChange="{{ onStoresQ }}" placeholder="Search store, owner or phone" style="flex:1;min-width:0;border:0;outline:none;font-size:16px;background:transparent;color:#14110F">
       </label>
       <sc-for list="{{ storeFilters }}" as="f" hint-placeholder-count="2">
         <div style="position:relative">
@@ -293,19 +293,23 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     </sc-if>
   </div></sc-if>
   <sc-if value="{{ wideTable }}">
-    <div style="display:grid;grid-template-columns:20px minmax(0,2fr) 104px 128px minmax(0,1.3fr) 108px 96px 116px;gap:12px;align-items:center;height:40px;padding:0 16px;background:#F4F4F3;font-size:12px;font-weight:600;color:#5A5A57"><span role="checkbox" aria-checked="{{ selAll.on }}" aria-label="Select" onClick="{{ selAll.toggle }}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid {{ selAll.bd }};background:{{ selAll.bg }};color:#fff;cursor:pointer;flex-shrink:0"><sc-if value="{{ selAll.on }}"><i class="{{ selAll.icon }}" style="font-size:13px"></i></sc-if></span><sc-for list="{{ storeHeads }}" as="h" hint-placeholder-count="4"><button type="button" onClick="{{ h.onClick }}" aria-sort="{{ h.aria }}" style="display:flex;align-items:center;gap:4px;justify-content:{{ h.jc }};min-width:0;height:40px;border:0;background:none;padding:0;font-size:12px;font-weight:600;color:{{ h.fg }};cursor:{{ h.cur }};white-space:nowrap" style-hover="color:#14110F"><span style="overflow:hidden;text-overflow:ellipsis">{{ h.label }}</span><sc-if value="{{ h.sortable }}"><i class="{{ h.icon }}" style="font-size:13px;opacity:{{ h.op }}"></i></sc-if></button></sc-for></div>
+    <div style="overflow-x:auto;border-radius:0 0 14px 14px"><div style="min-width:990px">
+    <div style="display:grid;grid-template-columns:20px minmax(130px,1.6fr) minmax(150px,1.8fr) minmax(62px,.8fr) minmax(96px,1fr) minmax(86px,1fr) minmax(86px,1fr) minmax(62px,.8fr) minmax(54px,.7fr) minmax(86px,1fr);gap:14px;align-items:center;min-height:44px;padding:0 16px;background:#F4F4F3;font-size:12px;font-weight:600;color:#5A5A57"><span role="checkbox" aria-checked="{{ selAll.on }}" aria-label="Select" onClick="{{ selAll.toggle }}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid {{ selAll.bd }};background:{{ selAll.bg }};color:#fff;cursor:pointer;flex-shrink:0"><sc-if value="{{ selAll.on }}"><i class="{{ selAll.icon }}" style="font-size:13px"></i></sc-if></span><sc-for list="{{ storeHeads }}" as="h" hint-placeholder-count="4"><button type="button" onClick="{{ h.onClick }}" aria-sort="{{ h.aria }}" style="display:flex;align-items:center;gap:4px;justify-content:{{ h.jc }};min-width:0;min-height:44px;border:0;background:none;padding:0;font-size:12px;line-height:1.25;font-weight:600;color:{{ h.fg }};cursor:{{ h.cur }};text-align:{{ h.ta }}" style-hover="color:#14110F"><span>{{ h.label }}</span><sc-if value="{{ h.sortable }}"><i class="{{ h.icon }}" style="font-size:13px;flex-shrink:0;opacity:{{ h.op }}"></i></sc-if></button></sc-for></div>
     <sc-for list="{{ storeRows }}" as="r" hint-placeholder-count="10">
-      <div role="button" tabIndex="0" onClick="{{ r.onClick }}" style="display:grid;grid-template-columns:20px minmax(0,2fr) 104px 128px minmax(0,1.3fr) 108px 96px 116px;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 16px;border:0;border-top:1px solid #EAEAE8;background:{{ r.rowBg }};text-align:left;cursor:pointer;font-size:14px;color:#14110F" style-hover="background:#FAFAFA">
+      <div role="button" tabIndex="0" onClick="{{ r.onClick }}" style="display:grid;grid-template-columns:20px minmax(130px,1.6fr) minmax(150px,1.8fr) minmax(62px,.8fr) minmax(96px,1fr) minmax(86px,1fr) minmax(86px,1fr) minmax(62px,.8fr) minmax(54px,.7fr) minmax(86px,1fr);gap:14px;align-items:center;width:100%;min-height:68px;padding:10px 16px;border:0;border-top:1px solid #EAEAE8;background:{{ r.rowBg }};text-align:left;cursor:pointer;font-size:14px;color:#14110F" style-hover="background:#FAFAFA">
         <span role="checkbox" aria-checked="{{ r.sel.on }}" aria-label="Select" onClick="{{ r.sel.toggle }}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid {{ r.sel.bd }};background:{{ r.sel.bg }};color:#fff;cursor:pointer;flex-shrink:0"><sc-if value="{{ r.sel.on }}"><i class="{{ r.sel.icon }}" style="font-size:13px"></i></sc-if></span>
-        <span style="display:flex;align-items:center;gap:10px;min-width:0"><sc-if value="{{ r.hasLogo }}"><img loading="lazy" src="{{ r.logoUrl }}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:500"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }}</span></span></span>
-        <span style="color:#5A5A57;white-space:nowrap">{{ r.created }}</span>
+        <span style="display:flex;align-items:center;gap:10px;min-width:0"><sc-if value="{{ r.hasLogo }}"><img loading="lazy" src="{{ r.logoUrl }}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#F4F4F3;font-size:10px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:500"><span style="line-height:1.35;overflow-wrap:anywhere">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;line-height:1.4;color:#5A5A57;overflow-wrap:anywhere">dinelabs.co/<wbr>{{ r.path }}</span></span></span>
+        <span style="min-width:0;font-size:12px;line-height:1.45;color:#5A5A57"><span title="{{ r.owner }}" style="display:block;font-size:14px;font-weight:500;color:#14110F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.owner }}</span><sc-if value="{{ r.oPhone }}"><a href="{{ r.oTel }}" onClick="{{ r.stop }}" style="display:block;color:#5A5A57;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" style-hover="color:#14110F;text-decoration:underline">{{ r.oPhone }}</a></sc-if><sc-if value="{{ r.oEmail }}"><a href="{{ r.oMail }}" title="{{ r.oEmail }}" onClick="{{ r.stop }}" style="display:block;color:#5A5A57;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" style-hover="color:#14110F;text-decoration:underline">{{ r.oEmail }}</a></sc-if></span>
+        <span style="color:{{ r.srcC }};font-size:13px;white-space:nowrap">{{ r.source }}</span>
         <span style="min-width:0"><div data-dd="1" onClick="{{ r.sdd.stop }}" style="position:relative;display:inline-flex;min-width:0"><button type="button" onClick="{{ r.sdd.toggle }}" aria-haspopup="listbox" aria-expanded="{{ r.sdd.open }}" title="Change status" style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 6px 0 8px;border:1px solid {{ r.sdd.pbd }};border-radius:999px;font-size:12px;font-weight:600;background:{{ r.sdd.b.bg }};color:{{ r.sdd.b.fg }};cursor:pointer;white-space:nowrap" style-hover="border-color:#DADAD7"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.sdd.b.dot }}"></span>{{ r.sdd.b.label }}<i class="{{ r.sdd.chev }}" style="font-size:12px;opacity:.7"></i></button><sc-if value="{{ r.sdd.open }}"><div role="listbox" style="position:fixed;top:{{ r.sdd.pos.top }};bottom:{{ r.sdd.pos.bottom }};left:{{ r.sdd.pos.left }};z-index:200;min-width:220px;width:max-content;max-width:300px;max-height:{{ r.sdd.pos.maxH }};overflow-y:auto;padding:6px;background:#fff;border:1px solid #EAEAE8;border-radius:12px;box-shadow:0 1px 2px rgba(20,17,15,.06), 0 8px 24px rgba(20,17,15,.10)"><sc-for list="{{ r.sdd.opts }}" as="o" hint-placeholder-count="5"><button type="button" role="option" aria-selected="{{ o.on }}" onClick="{{ o.onClick }}" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:{{ o.bg }};text-align:left;cursor:pointer;color:#14110F" style-hover="background:#F4F4F3"><sc-if value="{{ o.dot }}"><span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;align-self:flex-start;margin-top:6px;background:{{ o.dot }}"></span></sc-if><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:{{ o.fw }}">{{ o.l }}</span><sc-if value="{{ o.d }}"><span style="display:block;margin-top:1px;font-size:12px;color:#5A5A57;text-wrap:pretty">{{ o.d }}</span></sc-if></span><sc-if value="{{ o.on }}"><i class="icon-check" style="font-size:16px;flex-shrink:0"></i></sc-if></button></sc-for></div></sc-if></div></span>
-        <span style="display:flex;align-items:center;gap:6px;min-width:0"><span style="width:6px;height:6px;border-radius:50%;flex-shrink:0;background:{{ r.pdot }}"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.plan }}</span></span>
-        <span style="text-align:right">{{ r.orders }}</span>
-        <span style="text-align:right;color:{{ r.gmvC }}">{{ r.gmv }}</span>
-        <span style="color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.last }}</span>
+        <span style="color:#5A5A57;font-size:13px;white-space:nowrap">{{ r.createdL }}</span>
+        <span title="{{ r.seenT }}" style="color:#5A5A57;font-size:13px;white-space:nowrap">{{ r.seen }}</span>
+        <span>{{ r.orders }}</span>
+        <span style="color:{{ r.gmvC }}">{{ r.gmv }}</span>
+        <span style="color:#5A5A57;font-size:13px;white-space:nowrap">{{ r.last }}</span>
       </div>
     </sc-for>
+    </div></div>
   </sc-if>
   <sc-if value="{{ narrowTable }}">
     <sc-for list="{{ storeRows }}" as="r" hint-placeholder-count="8">
@@ -313,16 +317,18 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
         <span style="display:flex;align-items:center;gap:10px;width:100%">
           <span role="checkbox" aria-checked="{{ r.sel.on }}" aria-label="Select" onClick="{{ r.sel.toggle }}" style="display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid {{ r.sel.bd }};background:{{ r.sel.bg }};color:#fff;cursor:pointer;flex-shrink:0"><sc-if value="{{ r.sel.on }}"><i class="{{ r.sel.icon }}" style="font-size:13px"></i></sc-if></span>
           <sc-if value="{{ r.hasLogo }}"><img loading="lazy" src="{{ r.logoUrl }}" alt="" style="width:36px;height:36px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid #EAEAE8"></sc-if><sc-if value="{{ r.noLogo }}"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#F4F4F3;font-size:11px;font-weight:600;flex-shrink:0">{{ r.ini }}</span></sc-if>
-          <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;font-weight:500;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }} · Created {{ r.created }}</span></span>
+          <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span><sc-if value="{{ r.demo }}"><span style="height:20px;padding:0 6px;border:1px solid #DADAD7;border-radius:6px;font-size:11px;font-weight:500;color:#5A5A57;display:inline-flex;align-items:center">Demo</span></sc-if></span><span style="display:block;font-size:12px;color:#5A5A57;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.slug }}</span></span>
           <i class="icon-chevron-right" style="font-size:18px;color:#5A5A57"></i>
         </span>
         <span style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-left:46px">
           <div data-dd="1" onClick="{{ r.sdd.stop }}" style="position:relative;display:inline-flex;min-width:0"><button type="button" onClick="{{ r.sdd.toggle }}" aria-haspopup="listbox" aria-expanded="{{ r.sdd.open }}" title="Change status" style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 6px 0 8px;border:1px solid {{ r.sdd.pbd }};border-radius:999px;font-size:12px;font-weight:600;background:{{ r.sdd.b.bg }};color:{{ r.sdd.b.fg }};cursor:pointer;white-space:nowrap" style-hover="border-color:#DADAD7"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.sdd.b.dot }}"></span>{{ r.sdd.b.label }}<i class="{{ r.sdd.chev }}" style="font-size:12px;opacity:.7"></i></button><sc-if value="{{ r.sdd.open }}"><div role="listbox" style="position:fixed;top:{{ r.sdd.pos.top }};bottom:{{ r.sdd.pos.bottom }};left:{{ r.sdd.pos.left }};z-index:200;min-width:220px;width:max-content;max-width:300px;max-height:{{ r.sdd.pos.maxH }};overflow-y:auto;padding:6px;background:#fff;border:1px solid #EAEAE8;border-radius:12px;box-shadow:0 1px 2px rgba(20,17,15,.06), 0 8px 24px rgba(20,17,15,.10)"><sc-for list="{{ r.sdd.opts }}" as="o" hint-placeholder-count="5"><button type="button" role="option" aria-selected="{{ o.on }}" onClick="{{ o.onClick }}" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:{{ o.bg }};text-align:left;cursor:pointer;color:#14110F" style-hover="background:#F4F4F3"><sc-if value="{{ o.dot }}"><span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;align-self:flex-start;margin-top:6px;background:{{ o.dot }}"></span></sc-if><span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:{{ o.fw }}">{{ o.l }}</span><sc-if value="{{ o.d }}"><span style="display:block;margin-top:1px;font-size:12px;color:#5A5A57;text-wrap:pretty">{{ o.d }}</span></sc-if></span><sc-if value="{{ o.on }}"><i class="icon-check" style="font-size:16px;flex-shrink:0"></i></sc-if></button></sc-for></div></sc-if></div>
           <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#5A5A57"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.pdot }}"></span>{{ r.plan }}</span>
+          <span style="font-size:12px;color:#5A5A57">{{ r.meta }}</span>
         </span>
+        <span style="display:flex;flex-wrap:wrap;gap:2px 12px;padding-left:46px;font-size:13px;color:#5A5A57"><span style="color:#14110F;font-weight:500">{{ r.owner }}</span><sc-if value="{{ r.oPhone }}"><a href="{{ r.oTel }}" onClick="{{ r.stop }}" style="color:#5A5A57;text-decoration:underline;text-underline-offset:3px;white-space:nowrap">{{ r.oPhone }}</a></sc-if><sc-if value="{{ r.oEmail }}"><a href="{{ r.oMail }}" onClick="{{ r.stop }}" style="color:#5A5A57;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere">{{ r.oEmail }}</a></sc-if></span>
         <span style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-left:46px;padding:10px 12px;border-radius:10px;background:#FAFAFA;font-size:12px;color:#5A5A57">
           <span>Orders 30d<span style="display:block;margin-top:2px;font-size:14px;font-weight:600;color:#14110F">{{ r.orders }}</span></span>
-          <span>GMV 30d<span style="display:block;margin-top:2px;font-size:14px;font-weight:600;color:{{ r.gmvC }}">{{ r.gmv }}</span></span>
+          <span>GMV<span style="display:block;margin-top:2px;font-size:14px;font-weight:600;color:{{ r.gmvC }}">{{ r.gmv }}</span></span>
           <span>{{ lastLabel }}<span style="display:block;margin-top:2px;font-size:14px;font-weight:500;color:#14110F">{{ r.last }}</span></span>
         </span>
       </div>
@@ -400,14 +406,26 @@ input::placeholder,textarea::placeholder{color:#5A5A57;opacity:.75}
     <div style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;padding:16px">
       <p style="margin:0 0 12px;font-size:12px;font-weight:600;color:#5A5A57">Owner</p>
       <div style="display:flex;align-items:center;gap:10px"><span style="display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#F4F4F3;color:#14110F;font-size:12px;font-weight:600">{{ sd.ownerIni }}</span><div><p style="margin:0;font-size:14px;font-weight:600">{{ sd.owner }}</p><p style="margin:2px 0 0;font-size:12px;color:#5A5A57">{{ sd.ownerSub }}</p></div></div>
-      <button type="button" onClick="{{ copyPhone }}" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:8px;border:0;background:none;padding:0;font-size:15px;color:#14110F;cursor:pointer">{{ sd.phone }}<i class="icon-copy" style="font-size:14px;color:#5A5A57"></i></button>
-      <sc-if value="{{ sd.hasPass }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:#F4F4F3;font-size:13px"><span style="color:#5A5A57">Password: <b style="color:#14110F;font-family:monospace">{{ sd.managerPassword }}</b></span><button type="button" onClick="{{ copyPass }}" style="border:0;background:none;color:#14110F;font-size:12px;font-weight:600;cursor:pointer">Copy</button></div></sc-if>
+      <div style="display:flex;flex-direction:column;margin-top:8px">
+        <button type="button" onClick="{{ copyPhone }}" title="Copy phone" style="display:flex;align-items:center;gap:8px;min-height:36px;border:0;background:none;padding:0;font-size:14px;color:#14110F;text-align:left;cursor:pointer">{{ sd.phone }}<i class="icon-copy" style="font-size:14px;color:#5A5A57"></i></button>
+        <button type="button" onClick="{{ copyEmail }}" title="Copy email" style="display:flex;align-items:center;gap:8px;min-height:36px;border:0;background:none;padding:0;font-size:14px;color:#14110F;text-align:left;cursor:pointer"><span style="min-width:0;overflow-wrap:anywhere">{{ sd.email }}</span><i class="icon-copy" style="font-size:14px;color:#5A5A57;flex-shrink:0"></i></button>
+      </div>
+      <sc-if value="{{ sd.noPass }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;margin-bottom:8px;font-size:14px"><span style="color:#5A5A57">Password is private</span><button type="button" onClick="{{ setOwnerPw }}" style="min-height:36px;border:0;background:none;padding:0;color:#14110F;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer">Set new password</button></div></sc-if>
+      <sc-if value="{{ sd.hasPass }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:#F4F4F3;font-size:13px"><span style="color:#5A5A57;min-width:0;overflow-wrap:anywhere">New password: <b style="color:#14110F;font-family:monospace">{{ sd.managerPassword }}</b><span style="display:block;margin-top:2px;font-size:12px">Copy it now. It disappears when you reload.</span></span><button type="button" onClick="{{ copyPass }}" style="border:0;background:none;color:#14110F;font-size:12px;font-weight:600;cursor:pointer">Copy</button></div></sc-if>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px">
         <button type="button" onClick="{{ callOwner }}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border:1px solid #DADAD7;border-radius:12px;background:#fff;font-size:13px;font-weight:600;color:#14110F;cursor:pointer"><i class="icon-phone" style="font-size:15px"></i>Call</button>
         <button type="button" onClick="{{ waOwner }}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border:1px solid #DADAD7;border-radius:12px;background:#fff;font-size:13px;font-weight:600;color:#14110F;cursor:pointer"><i class="icon-message-circle" style="font-size:15px"></i>WhatsApp</button>
         <button type="button" onClick="{{ mailOwner }}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border:1px solid #DADAD7;border-radius:12px;background:#fff;font-size:13px;font-weight:600;color:#14110F;cursor:pointer"><i class="icon-mail" style="font-size:15px"></i>Email</button>
       </div>
     </div>
+    <sc-if value="{{ sd.trial.show }}"><div style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;padding:16px">
+      <p style="margin:0;font-size:12px;font-weight:600;color:#5A5A57">Free Premium trial</p>
+      <p style="margin:6px 0 12px;font-size:14px;line-height:1.45;color:#14110F;text-wrap:pretty">{{ sd.trial.text }}</p>
+      <div role="radiogroup" aria-label="Trial length" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        <sc-for list="{{ sd.trial.opts }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height:40px;border:1px solid {{ o.bd }};border-radius:12px;background:{{ o.bg }};color:{{ o.fg }};font-size:13px;font-weight:600;cursor:pointer">{{ o.l }}</button></sc-for>
+      </div>
+      <sc-if value="{{ sd.trial.picked }}"><p style="margin:12px 0 0;font-size:13px;line-height:1.45;color:#5A5A57;text-wrap:pretty">{{ sd.trial.note }}</p><button type="button" onClick="{{ sd.trial.start }}" style="width:100%;height:44px;margin-top:12px;border:0;border-radius:12px;background:#14110F;color:#fff;font-size:14px;font-weight:600;cursor:pointer">{{ sd.trial.cta }}</button></sc-if>
+    </div></sc-if>
     <div style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;padding:6px 16px">
       <p style="margin:10px 0 4px;font-size:12px;font-weight:600;color:#5A5A57">Store details</p>
       <sc-for list="{{ sd.details }}" as="d" hint-placeholder-count="8">
@@ -1115,7 +1133,9 @@ class Component extends DCLogic {
           const nextNotes = {};
           const stores = tenants.map(t => {
             const tierStr = String(t.tier ?? '0').toLowerCase();
-            const isFree = tierStr === '0' || tierStr === 't0' || tierStr === 'free';
+            const trialAt = t.billing?.trial === true ? Date.parse(t.trialEndsAt) || 0 : 0; // a free Premium trial
+            const onTrial = trialAt > Date.now();
+            const isFree = tierStr === '0' || tierStr === 't0' || tierStr === 'free' || (trialAt > 0 && !onTrial);
             const isActive = t.status === 'active';
             const modes = Object.entries(t.enabledModes || {}).filter(([, v]) => v).map(([k]) => k === 'dineIn' ? 'Dine-in' : k === 'pickup' ? 'Pickup' : 'Delivery');
             const langsArr = Array.isArray(t.languages) && t.languages.length ? t.languages : ['en'];
@@ -1140,12 +1160,18 @@ class Component extends DCLogic {
               currency: cur,
               area: t.address || '—',
               type: t.businessType || 'Restaurant',
-              plan: isFree ? 'Free' : 'Premium',
+              plan: isFree ? 'Free' : onTrial ? 'Premium trial' : 'Premium',
+              trialAt: onTrial ? trialAt : 0, trialLeft: onTrial ? Math.ceil((trialAt - Date.now()) / 864e5) : undefined,
               status: t.status === 'demo' ? 'demo' : t.status === 'onboarding' ? 'onboarding' : isActive ? 'live' : t.status === 'archived' ? 'archived' : 'suspended',
               health: (isActive || t.status === 'demo') ? 'good' : 'at-risk',
-              bill: isFree ? null : { st: isActive ? (t.billing?.st || 'paid') : 'suspended', due: t.billing?.renewal || t.billing?.due || '—', dueNote: t.billing?.dueNote || '', last: t.billing?.last || '', m: t.billing?.m || '' },
+              bill: isFree || onTrial ? null : { st: isActive ? (t.billing?.st || 'paid') : 'suspended', due: t.billing?.renewal || t.billing?.due || '—', dueNote: t.billing?.dueNote || '', last: t.billing?.last || '', m: t.billing?.m || '' },
               created: t.createdAt ? String(t.createdAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
-              last: t.lastOrderTime && t.lastOrderTime !== 'No orders yet' ? new Date(t.lastOrderTime).toLocaleDateString() : 'Never',
+              createdAt: Date.parse(t.createdAt) || 0,
+              last: t.lastOrderTime && t.lastOrderTime !== 'No orders yet' ? this.dateL(t.lastOrderTime) : 'Never',
+              lastAt: Date.parse(t.lastOrderTime) || 0,
+              seenAt: Date.parse(t.ownerLastSeenAt) || 0,
+              source: ({ website: 'Website', app: 'App', team: 'Team' })[t.signupSource] || '',
+              ownerN: t.ownerName || '', ownerP: t.managerPhone || t.ownerPhone || t.phone || t.whatsappNumber || '', ownerE: ownerStr.includes('@') ? ownerStr : '',
               orders30: Number(t.orders30 ?? t.totalOrders ?? t.ordersCount ?? 0), ordersMonth: Number(t.ordersThisMonth ?? 0), ordersAll: Number(t.totalOrders ?? 0), hasApp: !!t.hasApp, catNames: Array.isArray(t.categoryNames) ? t.categoryNames : [],
               gmv30: gmvUsd,
               rawGmv30: rawRev,
@@ -1257,10 +1283,13 @@ class Component extends DCLogic {
   openStore(id) { this.nav('store', { storeId: id, storeTab: 'Overview', noteDraft: '' }); }
   openBrand(name) { this.nav('brand', { brandId: name, brandTab: 'Overview', noteDraft: '' }); }
   toast(t) { clearTimeout(this._tt); this.setState({ toast: t }); this._tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  // 15-Dec-2026
+  dateL(v) { const d = new Date(v); return isNaN(d) ? '—' : String(d.getDate()).padStart(2, '0') + '-' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + '-' + d.getFullYear(); }
+  seenL(ts) { if (!ts) return '—'; const m = Math.floor((Date.now() - ts) / 6e4); return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : this.dateL(ts); }
   downloadCsv(list) {
     const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const hdr = ['Name', 'Slug', 'Status', 'Plan', 'Orders 30d', 'GMV 30d (USD)', 'Currency', 'Last Order', 'Country', 'Owner Email', 'Phone'];
-    const rows = (list || []).map(x => [x.name, 'dinelabs.co/' + x.slug, x.status, x.plan, x.orders30, Math.round(x.gmv30 * 100) / 100, x.currency || 'USD', x.last, x.country, x.email, x.phone].map(esc).join(','));
+    const hdr = ['Name', 'Slug', 'Owner', 'Owner Phone', 'Owner Email', 'Source', 'Status', 'Plan', 'Created On', 'Owner Last Seen', 'Orders 30d', 'GMV 30d (USD)', 'Currency', 'Last Order', 'Country'];
+    const rows = (list || []).map(x => [x.name, 'dinelabs.co/' + x.slug, x.ownerN, x.ownerP, x.ownerE, x.source, x.status, x.plan, x.createdAt ? this.dateL(x.createdAt) : '', x.seenAt ? this.dateL(x.seenAt) : '', x.orders30, Math.round(x.gmv30 * 100) / 100, x.currency || 'USD', x.last, x.country].map(esc).join(','));
     const csv = [hdr.join(','), ...rows].join('\r\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
@@ -1302,7 +1331,7 @@ class Component extends DCLogic {
     const statusB = x => { const b = ({ live: B('Live', 'good'), trial: B('Live', 'good'), onboarding: B('Setting up', 'neutral'), suspended: B('Suspended', 'warn'), demo: B('Demo', 'plain'), archived: B('Archived', 'plain') })[x.status]; return b && (x.status === 'demo' || x.status === 'archived') ? { ...b, dot: x.status === 'demo' ? '#8A8A86' : '#B5B5B1', dw: '6px', pad: '0 10px 0 8px' } : b; };
     const healthB = x => ({ good: B('Good', 'good'), 'at-risk': B('At risk', 'bad'), quiet: B('Quiet', 'warn') })[x.health];
     const yearP = +s.plans.Premium.yearly || s.plans.Premium.price * 10, cyc = x => x.cycle === 'yearly' ? 'yearly' : 'monthly', mrrOf = x => cyc(x) === 'yearly' ? yearP / 12 : s.plans.Premium.price, amtL = x => cyc(x) === 'yearly' ? money2(yearP) + ' a year' : money2(s.plans.Premium.price) + ' a month';
-    const planLabel = x => x.status === 'demo' ? 'Premium · complimentary' : x.plan === 'Premium' ? 'Premium · ' + cyc(x) : x.plan === 'Premium trial' ? 'Premium trial · ' + x.trialLeft + ' days left' : 'Free';
+    const planLabel = x => x.status === 'demo' ? 'Premium · complimentary' : x.plan === 'Premium' ? 'Premium · ' + cyc(x) : x.plan === 'Premium trial' ? 'Premium trial · ' + x.trialLeft + (x.trialLeft === 1 ? ' day left' : ' days left') : 'Free';
     const planDot = x => x.plan === 'Free' ? '#C9C9C5' : '#FFC52E';
     const billB = x => { const b = x.bill; return ({ 'at-risk': B('At risk · ' + b.dueNote, 'bad'), overdue: B('Overdue · ' + b.dueNote, 'bad'), 'due-soon': B('Due soon · ' + b.dueNote.replace('due ', ''), 'warn'), paid: B('Paid', 'good'), new: B('First payment due', 'neutral'), suspended: B('Suspended · Premium off', 'bad') })[b.st]; };
     const seg = (opts, cur, key, countFn) => opts.map(o => { const on = o === cur; const c = countFn ? countFn(o) : null; return { label: o, onClick: () => this.setState({ [key]: o, menu: null }), bg: on ? '#fff' : 'transparent', fg: '#14110F', fw: on ? 600 : 500, sh: on ? '0 1px 3px rgba(0,0,0,.08)' : 'none', hasCount: c != null, count: c, cbg: on ? '#F4F4F3' : '#EAEAE8' }; });
@@ -1311,8 +1340,8 @@ class Component extends DCLogic {
     const mobile = s.vw < 860;
     const sorts = s.sorts || {};
     const ago = v => { if (!v || v === 'Never' || v === '—') return 1e9; const m = /(\d+)\s*(min|h|day)/.exec(v); if (!m) return 1e8; return +m[1] * (m[2] === 'min' ? 1 : m[2] === 'h' ? 60 : 1440); };
-    const sortBy = (list, tb, get) => { const c = sorts[tb]; if (!c || !get[c.k]) return list; const g = get[c.k]; return [...list].sort((a, b) => { const x = g(a), y = g(b); const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)); return c.dir === 'asc' ? r : -r; }); };
-    const heads = (tb, cols) => cols.map(([k, label, al, num, fixed]) => { const c = sorts[tb]; const on = c && c.k === k; const sortable = !fixed; return { label, sortable, jc: al === 'r' ? 'flex-end' : 'flex-start', fg: on ? '#14110F' : '#5A5A57', cur: sortable ? 'pointer' : 'default', op: on ? 1 : .35, aria: on ? (c.dir === 'asc' ? 'ascending' : 'descending') : 'none', icon: on ? (c.dir === 'asc' ? 'icon-arrow-up' : 'icon-arrow-down') : 'icon-arrow-up-down', onClick: sortable ? () => this.setState(st => { const cur = (st.sorts || {})[tb]; const dir = cur && cur.k === k ? (cur.dir === 'asc' ? 'desc' : (cur.dir === 'desc' ? null : 'asc')) : (num ? 'desc' : 'asc'); return { sorts: { ...(st.sorts || {}), [tb]: dir ? { k, dir } : null } }; }) : undefined }; });
+    const sortBy = (list, tb, get) => { const c = sorts[tb]; if (!c || !get[c.k]) return list; const g = get[c.k]; return [...list].sort((a, b) => { const x = g(a), y = g(b); if (tb === 'stores' && ['owner', 'source', 'seen', 'last'].includes(c.k) && !x !== !y) return x ? -1 : 1; const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)); return c.dir === 'asc' ? r : -r; }); };
+    const heads = (tb, cols) => cols.map(([k, label, al, num, fixed]) => { const c = sorts[tb]; const on = c && c.k === k; const sortable = !fixed; return { label, sortable, jc: al === 'r' ? 'flex-end' : 'flex-start', ta: al === 'r' ? 'right' : 'left', fg: on ? '#14110F' : '#5A5A57', cur: sortable ? 'pointer' : 'default', op: on ? 1 : .35, aria: on ? (c.dir === 'asc' ? 'ascending' : 'descending') : 'none', icon: on ? (c.dir === 'asc' ? 'icon-arrow-up' : 'icon-arrow-down') : 'icon-arrow-up-down', onClick: sortable ? () => this.setState(st => { const cur = (st.sorts || {})[tb]; const dir = cur && cur.k === k ? (cur.dir === 'asc' ? 'desc' : (cur.dir === 'desc' ? (tb === 'stores' ? 'asc' : null) : 'asc')) : (num ? 'desc' : 'asc'); return { sorts: { ...(st.sorts || {}), [tb]: dir ? { k, dir } : null } }; }) : undefined }; });
     const V = { yearP, cyc, mrrOf, amtL, ago, sortBy, heads, B, T, money2, moneyK, ini, byId, isPaying, statusB, healthB, planLabel, planDot, billB, seg, utab, go, mobile, price: s.plans.Premium.price };
     const out = { wideTable: s.vw >= 1180, narrowTable: s.vw < 1180, priceL: money2(s.plans.Premium.price), priceS: '$' + s.plans.Premium.price, showShell: false, showLogin: false, showWizard: false, hasToast: !!s.toast, toast: s.toast, mobile, desktop: !mobile, pad: mobile ? '16px 16px calc(96px + env(safe-area-inset-bottom))' : '24px 24px 64px' };
     if (!s.ready) return { ...out, showShell: true, showAside: !mobile, nav: [], tabs: [], crumb: { current: '', parent: '', icon: '' }, is: {}, asideStyle: {} };
@@ -1441,15 +1470,16 @@ class Component extends DCLogic {
     const stF = s.statusF || [], plF = s.planF || [];
     const stKey = { 'Setting up': 'onboarding', Live: 'live', Suspended: 'suspended', Demo: 'demo', Archived: 'archived' };
     const T0 = Date.now(), dAgo = x => Math.round((T0 - Date.parse(x.created)) / 864e5), isNew = x => x.status !== 'demo' && dAgo(x) >= 0 && dAgo(x) <= 30;
-    const list0 = stores.filter(x => !stF.length || stF.some(k => stKey[k] === x.status)).filter(x => !plF.length || plF.includes(x.plan)).filter(x => !s.attnF || attn(x)).filter(x => !s.newF || isNew(x)).filter(x => !q || (x.name + ' ' + x.slug + ' ' + x.ownerName + ' ' + x.phone + ' ' + x.brand).toLowerCase().includes(q));
-    const list = [...list0].sort((a, b) => dAgo(a) - dAgo(b));
+    const list0 = stores.filter(x => !stF.length || stF.some(k => stKey[k] === x.status)).filter(x => !plF.length || plF.includes(x.plan)).filter(x => !s.attnF || attn(x)).filter(x => !s.newF || isNew(x)).filter(x => !q || (x.name + ' ' + x.slug + ' ' + x.ownerName + ' ' + x.phone + ' ' + x.ownerP + ' ' + x.ownerE + ' ' + x.brand).toLowerCase().includes(q));
+    const list = [...list0].sort((a, b) => b.createdAt - a.createdAt); // newest first; also the order inside equal values
     const branches = b => stores.filter(x => x.brand === b).length;
     const sel = s.sel || {};
     const ck = (on, toggle, part) => ({ on: on || !!part, toggle, icon: part ? 'icon-minus' : 'icon-check', bd: on || part ? '#14110F' : '#B5B5B1', bg: on || part ? '#14110F' : '#fff' });
     const stOrd = { live: 0, trial: 1, onboarding: 2, suspended: 3, demo: 4, archived: 5 }, hOrd = { 'at-risk': 0, quiet: 1, stuck: 2, good: 3 };
-    const rows = V.sortBy(list, 'stores', { name: x => x.name, status: x => stOrd[x.status] ?? 9, health: x => hOrd[x.health] ?? 9, plan: x => V.planLabel(x), orders: x => x.orders30, gmv: x => x.gmv30, last: x => V.ago(x.last), created: x => -dAgo(x) }).map(x => ({ id: x.id, name: x.name, slug: 'dinelabs.co/' + x.slug, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', demo: x.status === 'demo', multi: branches(x.brand) > 1 && x.status !== 'demo', brandLine: x.brand + ' · ' + branches(x.brand) + ' branches',
+    const rows = V.sortBy(list, 'stores', { name: x => x.name, status: x => stOrd[x.status] ?? 9, health: x => hOrd[x.health] ?? 9, plan: x => V.planLabel(x), orders: x => x.orders30, gmv: x => x.gmv30, owner: x => x.ownerN || x.ownerE, source: x => x.source, seen: x => x.seenAt, last: x => x.lastAt, created: x => x.createdAt }).map(x => ({ id: x.id, name: x.name, slug: 'dinelabs.co/' + x.slug, path: x.slug, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', demo: x.status === 'demo', multi: branches(x.brand) > 1 && x.status !== 'demo', brandLine: x.brand + ' · ' + branches(x.brand) + ' branches',
       status: V.statusB(x), sdd: this.statusDD(V, x), sel: ck(!!sel[x.id], e => { e.stopPropagation(); this.setState(st => ({ sel: { ...st.sel, [x.id]: !(st.sel || {})[x.id] }, bulkDel: false })); }), rowBg: sel[x.id] ? '#FAFAF7' : '#fff', health: V.healthB(x), plan: V.planLabel(x), pdot: V.planDot(x),
-      orders: x.orders30 ? x.orders30.toLocaleString('en-US') : (['live', 'trial'].includes(x.status) ? '0' : '—'), gmv: x.gmv30 ? V.moneyK(x.gmv30) : '—', gmvC: x.gmv30 ? '#1F7A4D' : '#5A5A57', last: x.last, created: x.created, onClick: () => this.openStore(x.id) }));
+      orders: x.orders30 ? x.orders30.toLocaleString('en-US') : (['live', 'trial'].includes(x.status) ? '0' : '—'), gmv: x.gmv30 ? V.moneyK(x.gmv30) : '—', gmvC: x.gmv30 ? '#1F7A4D' : '#5A5A57', last: x.last, createdL: x.createdAt ? this.dateL(x.createdAt) : '—', seen: this.seenL(x.seenAt), seenT: x.seenAt ? new Date(x.seenAt).toLocaleString() : 'Not recorded yet', source: x.source || '—', srcC: x.source ? '#14110F' : '#5A5A57',
+      owner: x.ownerN || '—', oPhone: x.ownerP, oTel: 'tel:' + x.ownerP.replace(/[^\d+]/g, ''), oEmail: x.ownerE, oMail: 'mailto:' + x.ownerE, stop: e => e.stopPropagation(), meta: [x.source, 'Created ' + (x.createdAt ? this.dateL(x.createdAt) : '—'), 'Owner seen ' + this.seenL(x.seenAt)].filter(Boolean).join(' · '), onClick: () => this.openStore(x.id) }));
     const tabs = Object.keys(fn);
     const selIds = rows.map(r => r.id).filter(id => sel[id]), selN = selIds.length, allOn = rows.length > 0 && selN === rows.length;
     const L = { onboarding: ['Setting up', 'Signed up, no orders yet.'], live: ['Live', 'Taking orders.'], demo: ['Demo', 'Our showcase store.'], suspended: ['Suspended', 'Unpaid Premium. Storefront stays open, Premium features off.'], archived: ['Archived', 'Storefront offline. Owner sees "This store is closed".'] };
@@ -1475,7 +1505,7 @@ class Component extends DCLogic {
       selAll: ck(allOn, () => this.setState({ sel: allOn ? {} : Object.fromEntries(rows.map(r => [r.id, true])), bulkDel: false }), selN > 0 && !allOn),
       bulk: { on: selN > 0, normal: !s.bulkDel, confirm: !!s.bulkDel, label: selN + ' selected', st: { ...bst, opts: bst.opts.map((o, i) => ({ ...o, dot: (k => ({ demo: '#8A8A86', archived: '#B5B5B1' })[k] || V.statusB({ status: k }).dot)(Object.keys(L)[i]) })), toggle: e => { this.setState({ bulkDel: false }); bst.toggle(e); } }, exportSel: () => { const target = stores.filter(q => selIds.includes(q.id)); this.downloadCsv(target); }, askDelete: () => this.setState({ bulkDel: true, dd: null }), cancelDelete: () => this.setState({ bulkDel: false }), confirmTitle: 'Delete ' + selN + (selN === 1 ? ' store?' : ' stores?'), confirmBtn: 'Delete ' + selN, clear: () => this.setState({ sel: {}, bulkDel: false, dd: null }),
         doDelete: async () => { const ids = selIds; const targets = stores.filter(q => ids.includes(q.id)); for (const t of targets) { if (t.rawId) await fetch(`/api/super/tenants/${encodeURIComponent(t.rawId)}`, { method: 'DELETE' }).catch(() => {}); } this.setState(st => ({ stores: st.stores.filter(q => !ids.includes(q.id)), sel: {}, bulkDel: false })); this.log('deleted', ids.length + ' stores'); this.toast(ids.length + (ids.length === 1 ? ' store deleted' : ' stores deleted')); } },
-      storeHeads: V.heads('stores', [['name', 'Store', 'l'], ['created', 'Created', 'l', 1], ['status', 'Status', 'l'], ['plan', 'Plan', 'l'], ['orders', 'Orders 30d', 'r', 1], ['gmv', 'GMV 30d', 'r', 1], ['last', 'Last order', 'l']]), lastLabel: 'Last order', storeRows: rows, storesEmpty: rows.length === 0, storesTotal: String(stores.length), storesShown: rows.length + ' of ' + stores.length + ' stores',
+      storeHeads: V.heads('stores', [['name', 'Store', 'l'], ['owner', 'Owner', 'l'], ['source', 'Source', 'l'], ['status', 'Status', 'l'], ['created', 'Created on', 'l', 1], ['seen', 'Owner last seen', 'l', 1], ['orders', 'Orders 30d', 'l', 1], ['gmv', 'GMV', 'l', 1], ['last', 'Last order', 'l', 1]]), lastLabel: 'Last order', storeRows: rows, storesEmpty: rows.length === 0, storesTotal: String(stores.length), storesShown: rows.length + ' of ' + stores.length + ' stores',
       storeFilters: [['status', 'Status', 'statusF', Object.keys(stKey), k => stores.filter(x => x.status === stKey[k]).length], ['plan', 'Plan', 'planF', ['Free', 'Premium', 'Premium trial'], k => stores.filter(x => x.plan === k && x.status !== 'archived').length]].map(([id, label, key, opts, cnt]) => {
         const sel = s[key] || [], on = sel.length > 0, open = s.menu === id;
         return { label: sel.length === 1 ? label + ': ' + sel[0] : label, n: String(sel.length), hasN: sel.length > 1, open,
@@ -1497,6 +1527,34 @@ class Component extends DCLogic {
       exportCsv: () => { const target = stores.filter(x => rows.some(r => r.id === x.id)); this.downloadCsv(target); }
     };
   }
+  // The same day N months later, like addMonths() on the server.
+  monthsOn(n) { const d = new Date(), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d; }
+  trialVals(V, x) {
+    const on = x.plan === 'Premium trial', tp = this.state.trialPick, pick = tp && tp.id === x.id ? tp.n : 0;
+    const nm = n => n + (n === 1 ? ' month' : ' months');
+    return {
+      show: (x.plan === 'Free' || on) && x.status !== 'demo' && x.status !== 'archived',
+      text: on ? 'On a free trial until ' + this.dateL(x.trialAt) + ' · ' + x.trialLeft + (x.trialLeft === 1 ? ' day' : ' days') + ' left. Pick a length to change it.' : 'Give this store every Premium feature for free.',
+      opts: [1, 3, 6].map(n => ({ l: nm(n), on: pick === n, pick: () => this.setState({ trialPick: pick === n ? null : { id: x.id, n } }), bd: pick === n ? '#14110F' : '#DADAD7', bg: pick === n ? '#14110F' : '#fff', fg: pick === n ? '#fff' : '#14110F' })),
+      picked: pick > 0, note: pick ? 'Premium is free from today until ' + this.dateL(this.monthsOn(pick)) + '. Then the store moves to Free, unless you change its plan first.' : '',
+      cta: pick ? (on ? 'Change trial to ' : 'Start ') + nm(pick) + (on ? '' : ' free') : '',
+      start: async () => {
+        if (!pick || this._trialBusy) return;
+        this._trialBusy = true;
+        try {
+          const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.rawId, trialMonths: pick }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return this.toast(d.error || 'Could not start the trial');
+          const at = Date.parse(d.trialEndsAt);
+          this.updStore(x.id, () => ({ plan: 'Premium trial', trialAt: at, trialLeft: Math.ceil((at - Date.now()) / 864e5), bill: null }));
+          this.setState({ trialPick: null });
+          this.log(on ? 'changed the Premium trial of' : 'started a Premium trial for', x.name, nm(pick) + ' free', 'Until ' + this.dateL(at), 'Store');
+          this.toast(x.name + ' has Premium free until ' + this.dateL(at));
+        } catch (_) { this.toast('Could not start the trial'); }
+        finally { this._trialBusy = false; }
+      },
+    };
+  }
   storeVals(V, x) {
     const s = this.state; if (!x) return {};
     const free = x.plan === 'Free', pf = s.plans[free ? 'Free' : 'Premium'], lim = isNaN(+pf.products) ? null : +pf.products, langLim = +pf.langs || 0;
@@ -1515,7 +1573,7 @@ class Component extends DCLogic {
     const cats = (x.catNames || []).slice(0, 5);
     return {
       sd: {
-        name: x.name, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', hasPass: !!x.managerPassword, managerPassword: x.managerPassword || '', brand: x.brand, status: V.statusB(x), sdd: this.statusDD(V, x), showOpen: x.status === 'live', openL: x.open || 'Open', openBg: (x.open || 'Open') === 'Open' ? '#D5EEDD' : '#FFF0C2', openFg: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#7A5300', openDot: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#FFC52E',
+        name: x.name, ini: V.ini(x.name), hasLogo: !!x.logoUrl, noLogo: !x.logoUrl, logoUrl: x.logoUrl || '', hasPass: !!x.managerPassword, noPass: !x.managerPassword, trial: this.trialVals(V, x), managerPassword: x.managerPassword || '', brand: x.brand, status: V.statusB(x), sdd: this.statusDD(V, x), showOpen: x.status === 'live', openL: x.open || 'Open', openBg: (x.open || 'Open') === 'Open' ? '#D5EEDD' : '#FFF0C2', openFg: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#7A5300', openDot: (x.open || 'Open') === 'Open' ? '#1F7A4D' : '#FFC52E',
         hasSu: !!(x.signupMenu && !x.signupMenu.done), suNeeds: !!(x.signupMenu && x.signupMenu.status === 'needs_help'), suSub: x.signupMenu && x.signupMenu.status === 'needs_help' ? "The AI couldn't read what the owner uploaded at sign-up. Help them add their menu, then mark it fixed." : 'The AI built ' + ((x.signupMenu && x.signupMenu.count) || 0) + ' products from what the owner uploaded at sign-up. The owner checked them before going live.', deleting: x.deleting || '', isDeleting: !!x.deleting, suLink: x.signupMenu && x.signupMenu.link || '', suHasLink: !!(x.signupMenu && x.signupMenu.link), suFiles: (x.signupMenu && x.signupMenu.files || []).map(fn => ({ fn, onDl: () => this.toast('Downloading ' + fn) })), suOpen: () => this.toast('Opening ' + (x.signupMenu && x.signupMenu.link)), suDone: () => { this.updStore(x.id, q => ({ signupMenu: { ...q.signupMenu, done: true } })); this.log('marked the menu import as fixed for', x.name, '', '', 'Store'); this.toast('Marked as fixed'); }, plan: V.planLabel(x), link: 'dinelabs.co/' + x.slug, pdot: V.planDot(x),
         orders: x.orders30.toLocaleString('en-US'), ordersSub: Math.round(x.orders30 / 30) + ' a day · estimate',
         gmv: V.moneyK(x.gmv30), gmvSub: !x.gmv30 ? 'No sales yet' : (x.currency || 'USD') === 'LBP' ? ('LBP ' + Math.round(x.rawGmv30 || 0).toLocaleString('en-US') + ' · at ' + s.rates.LBP + '/USD') : (x.currency && x.currency !== 'USD') ? ('Converted from ' + x.currency + ' to USD') : 'In USD',
@@ -1563,6 +1621,8 @@ class Component extends DCLogic {
           this.toast('Verification reset code sent to ' + x.email);
         } catch (_) { this.toast('Could not send reset code'); }
       },
+      copyEmail: () => { if (!x.email || x.email === '—') return this.toast('No email'); try { navigator.clipboard.writeText(x.email); } catch (e) { } this.toast('Email copied'); },
+      setOwnerPw: () => this.setState({ modal: { type: 'setPw', storeId: x.id, pw: this.genPw(), show: true } }),
       copyPass: () => { try { navigator.clipboard.writeText(x.managerPassword || ''); } catch (e) {} this.toast('Password copied'); },
       callOwner: () => { if (!x.phone || x.phone === '—') return this.toast('No phone number'); window.open('tel:' + x.phone.replace(/\s+/g, ''), '_self'); },
       waOwner: () => { if (!x.phone || x.phone === '—') return this.toast('No WhatsApp number'); window.open('https://wa.me/' + x.phone.replace(/\D/g, ''), '_blank'); },
@@ -1773,7 +1833,7 @@ class Component extends DCLogic {
       opts: options.map(o => { const on = o.v === value; return { l: o.l, d: o.d || '', dot: o.dot || '', on, bg: on ? '#F4F4F3' : 'transparent', fw: on ? 600 : 500, onClick: () => { this.setState({ dd: null }); onPick(o.v); } }; }) };
   }
   countries() { const C = window.DL_COUNTRIES || [], K = window.DL_CURRENCY || {}; if (!this._ct || this._ct.length !== C.length) this._ct = C.map(c => [c.iso.toUpperCase(), c.value, c.meta, (K[c.value] || [['USD']]).map(x => x[0]).join(' · ')]); return this._ct; }
-  genPw() { const w = ['olive', 'cedar', 'mint', 'tomato', 'basil', 'saffron', 'thyme', 'lemon']; return w[Math.floor(Math.random() * 8)] + '-' + w[Math.floor(Math.random() * 8)] + '-' + (10 + Math.floor(Math.random() * 90)); }
+  genPw() { const w = ['olive', 'cedar', 'mint', 'tomato', 'basil', 'saffron', 'thyme', 'lemon', 'pepper', 'ginger', 'sesame', 'walnut', 'cherry', 'maple', 'sumac', 'honey'], r = crypto.getRandomValues(new Uint32Array(4)); return w[r[0] % 16] + '-' + w[r[1] % 16] + '-' + w[r[2] % 16] + '-' + String(r[3] % 10000).padStart(4, '0'); }
   ccOpts() { const seen = {}; return this.countries().filter(c => !seen[c[2]] && (seen[c[2]] = 1)).map(([code, n, cc]) => ({ v: cc, l: code + ' ' + cc })); }
   addVals(V) {
     const s = this.state, a = s.add;
@@ -1799,7 +1859,7 @@ class Component extends DCLogic {
     const trialSrc = br.find(q => q.plan === 'Premium trial');
     const firstStore = !isBrand && !!brand && br.length === 0;
     const plan = firstStore || trialSrc ? 'Premium trial' : 'Free';
-    const planNote = isBrand ? 'No charge for the brand. Its first store starts on a 30-day Premium trial. Pick each store’s country when you add it.' : firstStore ? 'First store of ' + brand + ' · starts on a 30-day Premium trial.' : trialSrc ? 'Shares ' + brand + "'s Premium trial · " + trialSrc.trialLeft + ' days left.' : brand ? 'Starts on Free. Switch it to Premium from the store page once the owner agrees with sales.' : 'Every branch picks Free or Premium on its own.';
+    const planNote = isBrand ? 'No charge for the brand. Its first store starts on a 1-month Premium trial. Pick each store’s country when you add it.' : firstStore ? 'First store of ' + brand + ' · starts on a 1-month Premium trial. You can change it to 3 or 6 months on the store page.' : trialSrc ? 'Shares ' + brand + "'s Premium trial · " + trialSrc.trialLeft + ' days left.' : brand ? 'Starts on Free. Switch it to Premium from the store page once the owner agrees with sales.' : 'Every branch picks Free or Premium on its own.';
     const e = a.errs || {}, eb = {}; ['brandName', 'brand', 'area', 'slug', 'owner', 'oName', 'phone', 'oEmail', 'oPw'].forEach(k => eb[k] = e[k] ? '#C2300B' : '#DADAD7');
     const seg = (l, on, fn) => ({ l, on, bg: on ? '#fff' : 'transparent', sh: on ? '0 1px 2px rgba(20,17,15,.08)' : 'none', fw: on ? 600 : 500, onClick: fn });
     const BIZ = { Restaurant: 'Dine-in, takeaway or delivery.', 'Coffee shop': 'Coffee, drinks and light bites.', Bakery: 'Bread, pastries and baked goods.', 'Cloud kitchen': 'Delivery and pickup only, no seating.', Bar: 'Drinks first, food on the side.', 'Dessert shop': 'Sweets, ice cream and chocolate.', 'Grocery market': 'Groceries and everyday essentials.' };
@@ -1835,6 +1895,7 @@ class Component extends DCLogic {
           managerEmail: person.email,
           managerPassword: a.oPw || this.genPw(),
           tier: plan.startsWith('Premium') ? 2 : 0,
+          ...(firstStore ? { trialMonths: 1 } : trialSrc ? { trialEndsAt: new Date(trialSrc.trialAt).toISOString() } : {}),
           country: a.country || 'United States',
           copyFromId: src?.rawId || null,
         })
@@ -1911,7 +1972,7 @@ class Component extends DCLogic {
       const st = s.stores.find(q => q.id === m.storeId);
       const curK = st ? (st.plan === 'Premium' ? 'Premium ' + V.cyc(st) : st.plan === 'Free' ? 'Free' : 'Premium trial') : '', pick = m.plan === 'Premium' && st ? curK : (m.plan || curK);
       x = { title: 'Change plan', body: st ? st.name + ' is on ' + V.planLabel(st) + '. The change applies right away.' : '', planOpts: [['Free', 'Free', 'Pickup only, ' + s.plans.Free.products + ' products'], ['Premium monthly', 'Premium · monthly', V.money2(V.price) + ' a month per branch'], ['Premium yearly', 'Premium · yearly', V.money2(V.yearP) + ' a year per branch']].map(([k, p, d]) => { const on = pick === k; return { p, d, bd: on ? '#14110F' : '#EAEAE8', dot: on ? '#14110F' : 'transparent', onClick: () => setM({ plan: k }) }; }),
-        onConfirm: async () => { if (!st || pick === curK) return this.setState({ modal: null }); const prem = pick.startsWith('Premium '), cy = pick === 'Premium yearly' ? 'yearly' : 'monthly'; const nextDue = new Date(Date.now() + (cy === 'yearly' ? 365 : 30) * 864e5).toISOString().slice(0, 10); try { const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, tier: prem ? 2 : 0, billingCycle: prem ? cy : 'monthly' }) }); if (!r.ok) { this.toast('Could not update plan'); return; } } catch (_) { this.toast('Could not update plan'); return; } this.updStore(st.id, () => ({ plan: prem ? 'Premium' : pick, cycle: prem ? cy : st.cycle, status: (st.status === 'trial' ? 'live' : st.status), trialLeft: undefined, bill: prem ? (st.bill || { st: 'new', due: nextDue, dueNote: 'in 30 days', last: 'None yet', m: '' }) : null })); this.setState({ modal: null }); const nl = prem ? 'Premium · ' + cy : pick; this.log('changed the plan of', st.name, 'from ' + V.planLabel(st) + ' to ' + nl, '', 'Store'); this.toast(st.name + ' is now on ' + nl); } };
+        onConfirm: async () => { if (!st || pick === curK) return this.setState({ modal: null }); const prem = pick.startsWith('Premium '), cy = pick === 'Premium yearly' ? 'yearly' : 'monthly'; const nextDue = new Date(Date.now() + (cy === 'yearly' ? 365 : 30) * 864e5).toISOString().slice(0, 10); try { const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, tier: prem ? 2 : 0, billingCycle: prem ? cy : 'monthly' }) }); if (!r.ok) { this.toast('Could not update plan'); return; } } catch (_) { this.toast('Could not update plan'); return; } this.updStore(st.id, () => ({ plan: prem ? 'Premium' : pick, cycle: prem ? cy : st.cycle, status: (st.status === 'trial' ? 'live' : st.status), trialLeft: undefined, trialAt: 0, bill: prem ? (st.bill || { st: 'new', due: nextDue, dueNote: 'in 30 days', last: 'None yet', m: '' }) : null })); this.setState({ modal: null }); const nl = prem ? 'Premium · ' + cy : pick; this.log('changed the plan of', st.name, 'from ' + V.planLabel(st) + ' to ' + nl, '', 'Store'); this.toast(st.name + ' is now on ' + nl); } };
     }
     if (m.type === 'loginAs') {
       const st = s.stores.find(q => q.id === m.storeId) || {};
@@ -1987,7 +2048,8 @@ class Component extends DCLogic {
           if (!ok) return;
           try {
             const r = await fetch('/api/super/tenants', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: st.rawId, managerPassword: m.pw }) });
-            if (!r.ok) return this.toast('Could not update password');
+            if (!r.ok) { const d = await r.json().catch(() => ({})); return this.toast(d.error || 'Could not update password'); }
+            this.updStore(st.id, () => ({ managerPassword: m.pw }));
             try { navigator.clipboard.writeText(m.pw); } catch (e) {}
             this.setState({ modal: null });
             this.log('set a new password for', st.name, '', 'Password updated', 'Store');

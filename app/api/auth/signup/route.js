@@ -4,6 +4,7 @@ import { resolveTier } from '@/lib/plans';
 import { hashPassword, signToken, verifyToken } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta-capi';
 import { sendSignupAlert } from '@/lib/signup-alert';
+import { signupSourceOf } from '@/lib/signup-source';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { cleanSlug, validateSlug, generateSlugSuggestions } from '@/lib/slug';
@@ -263,6 +264,7 @@ export async function POST(request) {
       whatsappNumber: cleanPhone,
       phone: cleanPhone,
       heard: heard ? String(heard).trim() : '',
+      signupSource: signupSourceOf(request),
       businessType: (businessType || kind || 'Restaurant').toString().trim(),
       enabledModes: {
         pickup: allowedModes.pickup ? !!(channels?.pickup ?? true) : false,
@@ -305,7 +307,8 @@ export async function POST(request) {
       ...(googleId ? { googleId } : {}),
       ...(appleId && verifiedClaims.purpose === 'signup_apple_verified' ? { appleId: String(appleId) } : {}),
       ...(googlePicture ? { picture: googlePicture } : {}),
-      createdAt: new Date()
+      createdAt: new Date(),
+      lastSeenAt: new Date(), // signing up opens the portal
     };
 
     try {
