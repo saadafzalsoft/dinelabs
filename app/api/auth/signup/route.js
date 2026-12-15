@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getDb } from '@/lib/db';
 import { resolveTier } from '@/lib/plans';
 import { hashPassword, signToken, verifyToken } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta-capi';
+import { sendSignupAlert } from '@/lib/signup-alert';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { cleanSlug, validateSlug, generateSlugSuggestions } from '@/lib/slug';
@@ -340,6 +341,10 @@ export async function POST(request) {
         createdAt: new Date(),
       }).catch(() => {});
     }
+
+    // Email the team about the new store, once the response is on its way
+    const signupMethod = { signup_google_verified: 'Google', signup_apple_verified: 'Apple' }[verifiedClaims.purpose] || 'Email';
+    after(() => sendSignupAlert(newTenant, { method: signupMethod }));
 
     // Sign session token
     const token = signToken({
