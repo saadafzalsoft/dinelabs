@@ -1,5 +1,5 @@
 'use client';
-// Animated phone mockup of a Dinelabs ordering page. Ported from the Claude Design component.
+// Animated phone mockup of a Dinelabs ordering page. Ported from the original design component.
 import React from 'react';
 import StoreView from './StoreView';
 import { DL_MENU, DL_HERO } from '../data/menus';

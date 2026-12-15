@@ -1,6 +1,8 @@
 // Dinelabs Manager — Arabic (MSA, Lebanon) UI layer. Translates rendered English UI text in place; restores on switch back.
 (function () {
 const D = {
+// 15 Dec 2026: menu import marked as coming soon in sign-up
+"Menu import is coming soon. For now, continue and add your items yourself in Products.":"استيراد القائمة قريباً. حالياً، تابع وأضف أصنافك بنفسك من المنتجات.","Coming soon":"قريباً","JPG or PNG":"JPG أو PNG","Your menu as a file":"قائمتك كملف",
 // 12 Dec 2026: QA #49 and later fixes
 "Today · Open 24 hours":"اليوم · مفتوح 24 ساعة","Your best sellers appear after orders come in.":"تظهر الأصناف الأكثر مبيعاً بعد وصول الطلبات.","Open today":"مفتوح اليوم","Closed today":"مغلق اليوم",
 // 4 Dec 2026: store page connection (Branding + Orders)

@@ -1,4 +1,4 @@
-// Generated from the Claude Design template. Edit freely; it is plain React now.
+// Generated from the original design template. Edit freely; it is plain React now.
 import React from 'react';
 import Link from 'next/link';
 import { tr, val, S, css, arr, dflt, Btn } from '../../i18n/runtime';

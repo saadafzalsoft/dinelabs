@@ -1,4 +1,4 @@
-// The site's state, animations and content. Ported from the Claude Design logic class.
+// The site's state, animations and content. Ported from the original design logic class.
 // Rendered in the browser through SiteRoute; also read on the server for SEO data (FAQ).
 import React from 'react';
 import SiteView from './SiteView';
