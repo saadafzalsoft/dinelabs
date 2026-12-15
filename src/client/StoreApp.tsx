@@ -31,7 +31,10 @@ export function StoreApp({ store: base0, view, orderId, table, now0, lang0, prev
   const slug = base.slug;
   const [ready, setReady] = useState(false);
   const [lang, setLangS] = useState<Lang>(lang0);
-  const [lines, setLines] = useState<Line[]>([]);
+  const [allLines, setLines] = useState<Line[]>([]);
+  // An item the store has since taken off its menu leaves the basket. It can't be shown or removed by hand, so it must
+  // not block checkout either. Sold-out items are still on the menu: those stay, with a Remove button.
+  const lines = useMemo(() => allLines.filter((l) => base.products.some((p) => p.id === l.id)), [allLines, base.products]);
   const [type, setType] = useState<OrderType>(presetOf(base.businessType) === "coffee" ? "pickup" : "delivery");
   const [area, setArea] = useState<string | undefined>();
   const [extras, setExtras] = useState<Extras>(NO_EXTRAS);
