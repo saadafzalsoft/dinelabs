@@ -1,29 +1,8 @@
-import { getTenantBySlug } from '@/lib/tenant';
-
-export async function generateMetadata({ params }) {
-  const { storename } = await params;
-  const tenant = await getTenantBySlug(storename);
-  if (!tenant) {
-    return {
-      title: 'Store Not Found - DineLabs',
-    };
-  }
-
-  const metadata = {
-    title: `${tenant.name} - Dynamic Digital Menu | DineLabs`,
-    description: `Browse the digital menu for ${tenant.name}. Frictionless ordering and fresh ingredients.`,
-  };
-
-  if (tenant.logoUrl) {
-    metadata.icons = {
-      icon: tenant.logoUrl,
-      shortcut: tenant.logoUrl,
-      apple: tenant.logoUrl,
-    };
-  }
-
-  return metadata;
-}
+// Each store page sets its own title, description and share image (src/server/page.tsx).
+export const metadata = {
+  title: 'Store not found | Dinelabs',
+  description: 'Online ordering pages for restaurants and coffee shops, by Dinelabs.',
+};
 
 export default function StorefrontLayout({ children }) {
   return children;

@@ -7,9 +7,10 @@ import { getCountryTimezone } from "@/lib/timezone";
 import { getStore, findTenantRecord } from "@/server/data";
 import { storeNow } from "@/data/logic";
 import { effectiveBranding, tokens } from "@/theme/engine";
-import { tr, type Lang } from "@/data/types";
+import type { Lang } from "@/data/types";
 import type { View } from "@/store/StorePage";
 import { StoreApp } from "@/client/StoreApp";
+import { storeJsonLd, storeSeo } from "@/server/storeSeo";
 
 type P = {
   params: Promise<{ storename: string; id?: string }>;
@@ -52,18 +53,28 @@ async function canPreviewDraft(slug: string): Promise<boolean> {
   return false;
 }
 
-export async function storeMetadata({ params }: P): Promise<Metadata> {
-  const { storename } = await params;
+export async function storeMetadata({ params, searchParams }: P): Promise<Metadata> {
+  const { storename, id } = await params;
   const store = await getStore(storename);
-  if (!store) return { title: "Store not found · Dinelabs" };
-  const name = tr(store.brandName, "en");
+  if (!store) return { title: "Store not found | Dinelabs", robots: { index: false } };
+  const seo = storeSeo(store);
+  const image = { url: seo.image, width: 1200, height: 630, alt: seo.label };
+  // Only a filled menu belongs in search results: not empty stores, order pages or Manager's preview.
+  const hidden = !seo.hasMenu || Boolean(id) || "preview" in (await searchParams);
   return {
-    title: `${name} · Order online`,
-    description: `Order from ${name} (${tr(store.branch.address, "en")}) for pickup or delivery.`,
-    openGraph: { title: `${name} · Order online`, images: store.cover ? [store.cover] : undefined },
+    title: seo.title,
+    description: seo.description,
+    openGraph: { type: "website", siteName: seo.label, title: seo.title, description: seo.description, url: seo.url, locale: seo.lang === "ar" ? "ar_AR" : "en_US", images: [image] },
+    twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: [image] },
     icons: store.logo ? { icon: store.logo, shortcut: store.logo, apple: store.logo } : undefined,
-    alternates: { canonical: `https://dinelabs.co/${storename}` },
+    alternates: { canonical: seo.url },
+    robots: hidden ? { index: false } : undefined,
   };
+}
+
+/** Checkout shows the customer's basket, so it stays out of search results. */
+export async function checkoutMetadata(props: P): Promise<Metadata> {
+  return { ...(await storeMetadata(props)), robots: { index: false } };
 }
 
 /** One server entry for menu, checkout and order status: loads the store, its fonts and cover, then hands over to StoreApp. */
@@ -103,6 +114,9 @@ export async function StoreRoute({ params, searchParams }: P, view: View) {
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${tk.fontQuery}&display=swap`} precedence="default" />
       {store.cover && store.branding.cover ? <link rel="preload" as="image" href={store.cover} fetchPriority="high" /> : null}
+      {view === "menu" && !preview && store.products.length ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(storeJsonLd(store)).replace(/</g, "\\u003c") }} />
+      ) : null}
       <StoreApp
         store={store}
         view={view}
