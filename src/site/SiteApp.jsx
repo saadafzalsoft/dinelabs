@@ -55,7 +55,7 @@ export default class SiteApp extends React.Component {
   CFG = {
     signup: '/manager/signup',
     login: '/manager',
-    store: '/bartartine',
+    store: '/chocolamour-wetzlar',
     privacy: '/privacy',
     terms: '/terms',
     instagram: 'https://www.instagram.com/dinelabs.co/',
