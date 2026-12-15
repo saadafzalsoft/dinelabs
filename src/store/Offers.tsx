@@ -1,7 +1,7 @@
 // Running promotions on the store page: a row of offers under the header, "Add $8 more for free delivery" in the
 // basket and at checkout, and a "−15%" tag on products that have their own discount. The amounts come from the
 // same promoTotals() the server uses, so what the customer is promised is what they're charged.
-import { BadgePercent, Bike, Check, Tag } from "lucide-react";
+import { BadgePercent, Bike, Check } from "lucide-react";
 import { type Lang, type OrderType, type Product, type Promotion } from "../data/types";
 import { orderTypes } from "../data/logic";
 import { t } from "../ui/strings";
@@ -16,40 +16,37 @@ function gives(p: Promotion, lang: Lang, m: (v: number) => string) {
   return t(lang, "offAmt", { v: m(p.value) });
 }
 
-/** One line for an offer: "Free delivery over $30", "15% off everything · code YUM14", "10% off everything · Pickup only". */
+/** One line for an offer: "Free delivery over $30", "10% off everything · Pickup only". */
 export function offerText(p: Promotion, lang: Lang, m: (v: number) => string) {
   let x = p.kind === "free_delivery" && p.minOrder ? t(lang, "offFreeOver", { v: m(p.minOrder) }) : gives(p, lang, m);
   if (p.kind !== "free_delivery" && p.minOrder) x = t(lang, "offOver", { x, v: m(p.minOrder) });
   if (p.types?.length && p.types.length < 3) x = t(lang, "offOnly", { x, t: p.types.map((ty) => t(lang, ty)).join(" / ") });
-  if (p.kind === "code" && p.code) x = t(lang, "offCode", { x, c: p.code });
   return x;
 }
 
-const shown = (p: Promotion) => p.kind !== "bogo";
+// Promo codes are never listed: the store gives them to the customers it wants, who type them at checkout.
+const shown = (p: Promotion) => p.kind !== "bogo" && p.kind !== "code";
 
-/** The offers row under the header. A code offer adds its code to the basket when tapped. */
+/** The offers row under the header: the offers everyone gets. */
 export function Offers() {
-  const { store, lang, m, setExtras, notify } = useC();
+  const { store, lang, m } = useC();
   const list = store.promotions.filter(shown);
   if (!list.length) return null;
   return (
     <div className="wrap">
       <ul className="offers" aria-label={t(lang, "offers")}>
         {list.map((p) => {
-          const Ic = p.kind === "free_delivery" ? Bike : p.kind === "code" ? Tag : BadgePercent;
-          const text = offerText(p, lang, m);
+          const Ic = p.kind === "free_delivery" ? Bike : BadgePercent;
           return (
             <li key={p.id}>
-              {p.kind === "code" && p.code
-                ? <button className="offer" onClick={() => { setExtras((e) => ({ ...e, promo: p.code! })); notify(t(lang, "codeAdded", { c: p.code! })); }}><Ic size={16} aria-hidden /><span>{text}</span></button>
-                : <span className="offer"><Ic size={16} aria-hidden /><span>{text}</span></span>}
+              <span className="offer"><Ic size={16} aria-hidden /><span>{offerText(p, lang, m)}</span></span>
             </li>);
         })}
       </ul>
     </div>);
 }
 
-/** "−15%" on a product that has its own automatic discount (codes are shown in the offers row instead). */
+/** "−15%" on a product that has its own automatic discount (codes are only for checkout). */
 export function OffTag({ p }: { p: Product }) {
   const { store, type } = useC();
   const best = store.promotions

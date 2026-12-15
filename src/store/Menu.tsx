@@ -38,13 +38,21 @@ function SearchField({ q, setQ, inputRef, words, onEnter }: { q: string; setQ: (
     </label>);
 }
 
+/** A sideways row of photo cards above the menu: a featured category, or the popular items. */
+function PhotoRow({ id, title, items }: { id: string; title: string; items: Product[] }) {
+  const fade = useEdgeFade<HTMLDivElement>();
+  return (
+    <section className="msec pop" aria-labelledby={"pop-" + id}><h2 id={"pop-" + id} className="sec-h head">{title}</h2>
+      <div className="hscroll fade" ref={fade}>{items.map((p, i) => <PopCard key={p.id} p={p} i={i} />)}</div></section>);
+}
+
 export function Menu({ loading }: { loading?: boolean }) {
   const { store, lang, preset, br } = useC();
   const [q, setQ] = useState(""); const [searching, setSearching] = useState(false); const [filters, setFilters] = useState<Filter[]>([]);
   const [active, setActive] = useState<string>(""); const [stuck, setStuck] = useState(false); const [minH, setMinH] = useState(0);
   const nav = useRef<HTMLElement>(null), sentinel = useRef<HTMLDivElement>(null), chips = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const secs = useRef<Record<string, HTMLElement | null>>({});
-  const chipsFadeRef = useEdgeFade<HTMLDivElement>(), popFade = useEdgeFade<HTMLDivElement>(), sugFade = useEdgeFade<HTMLDivElement>();
+  const chipsFadeRef = useEdgeFade<HTMLDivElement>(), sugFade = useEdgeFade<HTMLDivElement>();
   const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
 
   const cats = useMemo(() => store.categories.filter((c) => !c.hidden), [store]);
@@ -55,9 +63,16 @@ export function Menu({ loading }: { loading?: boolean }) {
   const filtering = !!n || filters.length > 0;
   const sections = cats.map((c) => ({ c, ps: store.products.filter((p) => p.cats.includes(c.id)).filter(match) })).filter((s) => s.ps.length);
   const hits = new Set(sections.flatMap((s) => s.ps.map((p) => p.id))).size;
-  // The photo row: Branding's featured category, or the most popular items.
-  const featCat = store.featured && store.featured !== "popular" ? store.categories.find((c) => c.id === store.featured) : undefined;
-  const popular = !searching ? shown.filter((p) => (featCat ? p.cats.includes(featCat.id) : p.popular) && p.photo && !p.stock) : [];
+  // The photo rows: Branding's pick first, then every category switched to Featured in Manager → Categories, then the
+  // popular items unless Branding picked a category instead. Items with a photo lead; the ones without still show.
+  const rows = useMemo(() => {
+    const pick = store.featured && store.featured !== "popular" ? cats.find((c) => c.id === store.featured) : undefined;
+    const feat = [...(pick ? [pick] : []), ...cats.filter((c) => c.featured && c !== pick)]
+      .map((c) => { const ps = shown.filter((p) => p.cats.includes(c.id) && !p.stock); return { id: c.id, title: tr(c.name, lang), items: [...ps.filter((p) => p.photo), ...ps.filter((p) => !p.photo)] }; })
+      .filter((r) => r.items.length);
+    const popular = pick ? [] : shown.filter((p) => p.popular && p.photo && !p.stock);
+    return popular.length > 1 ? [...feat, { id: "popular", title: t(lang, "popular"), items: popular }] : feat;
+  }, [store, cats, shown, lang]);
   // Ideas for the search box: popular dishes first.
   const words = useMemo(() => [...shown.filter((p) => p.popular), ...shown.filter((p) => !p.popular)].filter((p) => !p.stock).slice(0, 6).map((p) => tr(p.name, lang)), [shown, lang]);
 
@@ -93,9 +108,7 @@ export function Menu({ loading }: { loading?: boolean }) {
   return (
     <div className="mn">
       {preset === "coffee" && !loading ? <Usual /> : null}
-      {popular.length > 1 && !loading ? (
-        <section className="msec pop" aria-labelledby="pop-h"><h2 id="pop-h" className="sec-h head">{featCat ? tr(featCat.name, lang) : t(lang, "popular")}</h2>
-          <div className="hscroll fade" ref={popFade}>{popular.map((p, i) => <PopCard key={p.id} p={p} i={i} />)}</div></section>) : null}
+      {!searching && !loading ? rows.map((r) => <PhotoRow key={r.id} {...r} />) : null}
       <div ref={sentinel} aria-hidden style={{ height: 1 }} />
       <nav ref={nav} className={"nav" + (stuck ? " stuck" : "") + (searching ? " searching" : "")} aria-label={t(lang, "categories")}>
         <div className="nav-id" aria-hidden={!stuck} inert={!stuck}>

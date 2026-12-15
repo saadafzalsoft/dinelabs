@@ -128,8 +128,8 @@ const S = {
   trackIt: ["Track it", "تتبّعه"],
   offers: ["Offers", "العروض"], offFreeOver: ["Free delivery over {v}", "توصيل مجاني للطلبات فوق {v}"],
   offPctAll: ["{n}% off everything", "خصم {n}% على كل شيء"], offPctSome: ["{n}% off selected items", "خصم {n}% على أصناف مختارة"],
-  offAmt: ["{v} off your order", "خصم {v} على طلبك"], offOver: ["{x} over {v}", "{x} فوق {v}"], offCode: ["{x} · code {c}", "{x} · الرمز {c}"],
-  offOnly: ["{x} · {t} only", "{x} · {t} فقط"], codeAdded: ["Code {c} added. It's taken off at checkout.", "تمت إضافة الرمز {c}. يُخصم عند الدفع."],
+  offAmt: ["{v} off your order", "خصم {v} على طلبك"], offOver: ["{x} over {v}", "{x} فوق {v}"],
+  offOnly: ["{x} · {t} only", "{x} · {t} فقط"],
   unlockFree: ["Add {v} more for free delivery", "أضف {v} لتحصل على توصيل مجاني"], unlockDeal: ["Add {v} more to get {x}", "أضف {v} لتحصل على {x}"],
   gotDeal: ["{x} is applied", "تم تطبيق {x}"],
 } as const;

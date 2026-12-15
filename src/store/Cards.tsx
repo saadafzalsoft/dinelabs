@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flame, Leaf, Plus, Sparkles } from "lucide-react";
+import { Flame, Leaf, Plus, Sparkles, Utensils } from "lucide-react";
 import { tr, type Product } from "../data/types";
 import { t } from "../ui/strings";
 import { useBumps, useC } from "./ctx";
@@ -77,7 +77,7 @@ export function PopCard({ p, i = 0 }: { p: Product; i?: number }) {
   return (
     <article className="pc">
       <Hit p={p} />
-      <div className="pc-ph"><Img src={p.photo!} w={312} h={224} lazy={i > 2} /><AddCtl p={p} /></div>
+      <div className="pc-ph">{p.photo ? <Img src={p.photo} w={312} h={224} lazy={i > 2} /> : <span className="pc-no" aria-hidden><Utensils size={26} /></span>}<AddCtl p={p} /></div>
       <h3 className="pc-nm one">{tr(p.name, lang)}</h3>
       <p className="pc-pr">{m(p.price)} <OffTag p={p} /></p>
     </article>);
