@@ -58,9 +58,9 @@
       <div style="padding:20px;display:flex;flex-direction:column;gap:12px;font-size:14px">
         <div style="display:flex;gap:10px;align-items:center;color:#14110F"><span style="color:{{ det.sInk }};font-weight:600">{{ det.status }}</span>·<span>{{ det.type }}</span>·<span>{{ det.date }}</span></div>
         <sc-if value="{{ det.reason }}"><div style="background:#FFE6DE;color:#C2300B;border-radius:10px;padding:10px 12px;font-size:13px">Reason: {{ det.reason }}</div></sc-if>
-        <sc-if value="{{ det.note }}"><div style="display:flex;gap:8px;background:#FFF0C2;border-radius:10px;padding:10px 12px;font-size:14px;color:#14110F;line-height:1.4"><i class="icon-message-square-text" style="font-size:16px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:12px;font-weight:600">Order note</b>{{ det.note }}</span></div></sc-if>
+        <sc-if value="{{ det.note }}"><div style="display:flex;gap:8px;background:#FFF0C2;border-radius:10px;padding:10px 12px;font-size:14px;color:#14110F;line-height:1.4"><i class="icon-message-square-text" style="font-size:16px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:12px;font-weight:600">Order note</b><bdi data-i18n-skip="" style="display:block">{{ det.note }}</bdi><sc-if value="{{ det.noteOrig }}"><span style="display:flex;flex-wrap:wrap;gap:0 5px;margin-top:4px;font-size:12px;color:#7A5300"><span>Translated from:</span><bdi data-i18n-skip="">{{ det.noteOrig }}</bdi></span></sc-if></span></div></sc-if>
         <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EAEAE8;padding-top:12px"><span style="display:flex;gap:10px;align-items:center"><i class="icon-user" style="font-size:16px;color:#5A5A57"></i>{{ det.name }}</span><sc-if value="{{ det.phone }}"><a href="{{ det.tel }}" style="display:flex;align-items:center;gap:10px;color:#14110F;text-decoration:none"><i class="icon-phone" style="font-size:16px;color:#5A5A57"></i><bdi dir="ltr">{{ det.phone }}</bdi></a></sc-if><sc-if value="{{ det.tableNo }}"><span style="display:flex;gap:10px;align-items:center"><i class="icon-utensils" style="font-size:16px;color:#5A5A57"></i><span>Table</span><b style="font-weight:600">{{ det.tableNo }}</b></span></sc-if><sc-if value="{{ det.address }}"><span style="display:flex;gap:10px;align-items:center"><i class="icon-map-pin" style="font-size:16px;color:#5A5A57"></i>{{ det.address }}</span></sc-if><sc-if value="{{ det.map }}"><a href="{{ det.map }}" target="_blank" rel="noopener" style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1px solid #DADAD7;color:#14110F;font-size:13px;font-weight:600;text-decoration:none"><i class="icon-navigation" style="font-size:14px"></i>Open in Maps</a></sc-if></div>
-        <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #EAEAE8;padding-top:12px"><sc-for list="{{ det.items }}" as="i" hint-placeholder-count="2"><div style="display:flex;gap:8px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ i.q }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span>{{ i.n }}</span><sc-if value="{{ i.o }}"><span style="font-size:13px;color:#5A5A57">{{ i.o }}</span></sc-if><sc-if value="{{ i.note }}"><span style="font-size:13px;color:#7A5300;overflow-wrap:anywhere">“{{ i.note }}”</span></sc-if></span><span>{{ i.p }}</span></div></sc-for></div>
+        <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #EAEAE8;padding-top:12px"><sc-for list="{{ det.items }}" as="i" hint-placeholder-count="2"><div style="display:flex;gap:8px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ i.q }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span>{{ i.n }}</span><sc-if value="{{ i.o }}"><span style="font-size:13px;color:#5A5A57">{{ i.o }}</span></sc-if><sc-if value="{{ i.note }}"><span style="font-size:13px;color:#7A5300;overflow-wrap:anywhere"><bdi data-i18n-skip="">“{{ i.note }}”</bdi><sc-if value="{{ i.noteOrig }}"><span style="display:flex;flex-wrap:wrap;gap:0 5px;font-size:12px;color:#5A5A57"><span>Translated from:</span><bdi data-i18n-skip="">{{ i.noteOrig }}</bdi></span></sc-if></span></sc-if></span><span>{{ i.p }}</span></div></sc-for></div>
         <sc-if value="{{ det.discount }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Discount</span><span>{{ det.discount }}</span></div></sc-if><sc-if value="{{ det.promo }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Promo code</span><span>{{ det.promo }}</span></div></sc-if><sc-if value="{{ det.fee }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Delivery fee</span><span>{{ det.fee }}</span></div></sc-if><sc-if value="{{ det.tip }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Tip</span><span>{{ det.tip }}</span></div></sc-if>
         <div style="display:flex;justify-content:space-between;font-weight:600;font-size:16px;border-top:1px dashed #DADAD7;padding-top:12px"><span>Total</span><span>{{ det.total }}</span></div>
         <span style="font-size:13px;color:#5A5A57">{{ det.pay }}</span>
@@ -81,6 +81,24 @@ const sentBy = (o) => { const loc = o.address && o.address.loc, pw = Number(o.pa
   tableNo: String(o.customer?.tableNo || o.table || ""), fee: Number(o.deliveryFee) || 0, discount: Number(o.discount) || 0, promo: o.promoCode || "", payWith: pw, change: pw > tot ? pw - tot : 0 }; };
 const tel = (p) => p ? "tel:" + String(p).replace(/[^+\d]/g, "") : "";
 const extraRows = (d) => ({ fee: d.fee ? money(d.fee) : "", discount: d.discount ? "−" + money(d.discount) : "", promo: d.promo, payWith: d.payWith ? money(d.payWith) : "", change: d.change ? money(d.change) : "" });
+// Notes in the manager's language, with what the customer typed under them (from /api/orders/notes).
+const NT = {
+  lang: (c) => c.props.lang === "ar" ? "ar" : "en",
+  has: (o) => !!o.note || o.items.some(i => Array.isArray(i) ? i[5] : i.note),
+  // k: undefined = the order note, a number = that item's note
+  of: (c, id, text, k) => { const tr = (c.state.noteTr || {})[NT.lang(c) + id], v = tr && (k === undefined ? tr.note : (tr.items || {})[k]); return v ? { note: v, noteOrig: text } : { note: text, noteOrig: "" }; },
+  async load(c, orders) {
+    const lang = NT.lang(c), now = Date.now(), asked = c._asked || (c._asked = {});
+    const ids = orders.filter(o => NT.has(o) && !(c.state.noteTr || {})[lang + o.id] && !(asked[lang + o.id] > now - 60000)).map(o => o.id).slice(0, 50);
+    if (!ids.length) return;
+    ids.forEach(id => { asked[lang + id] = now; });
+    try {
+      const r = await fetch("/api/orders/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, ids }) });
+      const d = r.ok ? await r.json() : null; if (!d || !d.orders) return;
+      c.setState(s => ({ noteTr: { ...s.noteTr, ...Object.fromEntries(Object.entries(d.orders).map(([id, v]) => [lang + id, v])) } }));
+    } catch (e) {}
+  },
+};
 class Component extends DCLogic {
   state = { rows: [], sort: "id", dir: "desc", q: "", range: "90", type: "all", status: "all", payFilter: "all", tip: true, det: null };
   componentDidMount() {
@@ -157,13 +175,13 @@ class Component extends DCLogic {
       status: st.status, onStatus: (e) => this.setState({ status: e.target.value }),
       payFilter: st.payFilter, onPay: (e) => this.setState({ payFilter: e.target.value }),
       rows: list.map(r => { const p = this.pay(r); return { no: r.no, date: r.date, name: r.name, phone: r.phone, type: r.t[0], tInk: r.t[1], tDot: r.t[2], status: r.status, sInk: sInk(r.status), sDot: sDot(r.status),
-        pay: p[0], payIcon: p[1], payBg: p[2], payInk: p[3], payBorder: p[4], refund: p[5], total: money(r.total), tip: r.tip ? `incl. ${money(r.tip)} tip` : "", open: () => this.setState({ det: r.id }) }; }),
+        pay: p[0], payIcon: p[1], payBg: p[2], payInk: p[3], payBorder: p[4], refund: p[5], total: money(r.total), tip: r.tip ? `incl. ${money(r.tip)} tip` : "", open: () => { this.setState({ det: r.id }); NT.load(this, [r]); } }; }),
       cols: COLS.map(([k, label, align], i) => { const on = (st.sort || "id") === k; return { label, align: align === "right" ? "end" : "start", padL: i === 0 ? "16px" : "12px", padR: i === COLS.length - 1 ? "16px" : "12px", dir: align === "right" ? "row-reverse" : "row",
         ink: on ? "#14110F" : "#5A5A57", icon: on ? (st.dir === "asc" ? "arrow-up" : "arrow-down") : "arrow-up-down", iconOp: on ? 1 : 0.45, aria: on ? (st.dir === "asc" ? "ascending" : "descending") : "none",
         sort: () => this.setState(s => ({ sort: k, dir: (s.sort || "id") === k ? (s.dir === "asc" ? "desc" : "asc") : (k === "name" || k === "type" || k === "status" || k === "pay" ? "asc" : "desc") })) }; }),
       none: list.length === 0, footer: `${list.length} orders · Tips ${money(tips)}`,
-      det: d ? { ...extraRows(d), no: d.no, note: d.note, address: d.address, map: d.map, tel: tel(d.phone), tableNo: d.t[0] === "Dine-in" ? d.tableNo : "", tip: d.tip ? money(d.tip) : "", status: d.status, sInk: sInk(d.status), type: d.t[0], date: d.date, reason: d.reason, name: d.name, phone: d.phone,
-        items: d.items.map(i => ({ q: i.q, n: i.n, o: i.o, note: i.note, p: money(i.q * i.p) })), total: money(d.total), pay: this.pay(d)[0] + (this.pay(d)[5] ? " · " + this.pay(d)[5] : "") } : null,
+      det: d ? { ...extraRows(d), no: d.no, ...NT.of(this, d.id, d.note), address: d.address, map: d.map, tel: tel(d.phone), tableNo: d.t[0] === "Dine-in" ? d.tableNo : "", tip: d.tip ? money(d.tip) : "", status: d.status, sInk: sInk(d.status), type: d.t[0], date: d.date, reason: d.reason, name: d.name, phone: d.phone,
+        items: d.items.map((i, k) => ({ q: i.q, n: i.n, o: i.o, ...NT.of(this, d.id, i.note, k), p: money(i.q * i.p) })), total: money(d.total), pay: this.pay(d)[0] + (this.pay(d)[5] ? " · " + this.pay(d)[5] : "") } : null,
       close: () => this.setState({ det: null }), stop: (e) => e.stopPropagation(),
     };
   }

@@ -40,7 +40,7 @@
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><b style="font-size:15px;font-weight:600">#{{ o.no }}</b><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;background:{{ o.tBg }};color:{{ o.tInk }}"><i class="icon-{{ o.tIcon }}" style="font-size:13px"></i>{{ o.tLabel }}</span><span style="flex:1"></span><sc-if value="{{ o.late }}"><span style="height:22px;padding:0 8px;border-radius:99px;background:#FFE6DE;color:#C2300B;font-size:12px;font-weight:600;display:grid;place-items:center;white-space:nowrap">{{ o.late }}</span></sc-if><span style="font-size:12px;color:#5A5A57;white-space:nowrap">{{ o.ago }}</span></div>
             <span style="font-size:13px;color:#14110F">{{ o.who }}</span>
             <div style="display:flex;flex-direction:column;gap:5px"><sc-for list="{{ o.items }}" as="it" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ it.qty }}</span>{{ it.name }}</div></sc-for></div>
-            <sc-if value="{{ o.note }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#7A5300;line-height:1.35"><i class="icon-message-square-text" style="font-size:14px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">{{ o.note }}</span></span></sc-if>
+            <sc-if value="{{ o.note }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#7A5300;line-height:1.35"><i class="icon-message-square-text" style="font-size:14px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere" data-i18n-skip="" dir="auto">{{ o.note }}</span></span></sc-if>
             <span style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500;border:1px solid {{ o.payBorder }};background:{{ o.payBg }};color:{{ o.payInk }}"><i class="icon-{{ o.payIcon }}" style="font-size:13px"></i>{{ o.pay }}</span>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px solid #EAEAE8;padding-top:10px">
               <b style="flex:1 0 auto;font-size:16px;font-weight:600;color:#14110F">{{ o.total }}</b>
@@ -62,7 +62,7 @@
         <div style="padding:20px;border-inline-end:{{ detBorderR }};border-bottom:{{ detBorderB }};display:flex;flex-direction:column;gap:16px">
           <div style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;font-weight:600;flex:1">Order #{{ det.no }}</b><span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;background:#F4F4F3;font-size:12px;font-weight:600"><span style="width:7px;height:7px;border-radius:99px;background:{{ det.dot }}"></span>{{ det.statusLabel }}</span></div>
           <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#14110F"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;background:{{ det.tBg }};color:{{ det.tInk }}"><i class="icon-{{ det.tIcon }}" style="font-size:13px"></i>{{ det.tLabel }}</span><i class="icon-clock" style="font-size:14px"></i>Placed {{ det.ago }}</div>
-          <sc-if value="{{ det.note }}"><div style="display:flex;gap:8px;background:#FFF0C2;border-radius:10px;padding:10px 12px;font-size:14px;color:#14110F;line-height:1.4"><i class="icon-message-square-text" style="font-size:16px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:12px;font-weight:600">Order note</b>{{ det.note }}</span></div></sc-if>
+          <sc-if value="{{ det.note }}"><div style="display:flex;gap:8px;background:#FFF0C2;border-radius:10px;padding:10px 12px;font-size:14px;color:#14110F;line-height:1.4"><i class="icon-message-square-text" style="font-size:16px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:12px;font-weight:600">Order note</b><bdi data-i18n-skip="" style="display:block">{{ det.note }}</bdi><sc-if value="{{ det.noteOrig }}"><span style="display:flex;flex-wrap:wrap;gap:0 5px;margin-top:4px;font-size:12px;color:#7A5300"><span>Translated from:</span><bdi data-i18n-skip="">{{ det.noteOrig }}</bdi></span></sc-if></span></div></sc-if>
           <sc-if value="{{ det.showPrep }}">
           <div style="border-top:1px solid #EAEAE8;padding-top:14px;display:flex;flex-direction:column;gap:10px">
             <b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Prep time</b>
@@ -82,7 +82,7 @@
         <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
           <b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Items · {{ det.itemCount }}</b>
           <sc-for list="{{ det.items }}" as="it" hint-placeholder-count="2">
-            <div style="display:flex;gap:12px"><span style="width:44px;height:44px;flex-shrink:0;border-radius:10px;background:{{ it.photo }}"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ it.qty }}</span><b style="flex:1;font-size:14px;font-weight:500">{{ it.name }}</b><b style="font-size:14px;font-weight:600;color:#14110F">{{ it.price }}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ it.addons }}" as="a" hint-placeholder-count="0"><span style="height:24px;padding:0 9px;border-radius:99px;background:#F4F4F3;font-size:12px;display:grid;place-items:center">{{ a }}</span></sc-for></div><sc-if value="{{ it.note }}"><span style="font-size:13px;color:#7A5300;overflow-wrap:anywhere">“{{ it.note }}”</span></sc-if></div></div>
+            <div style="display:flex;gap:12px"><span style="width:44px;height:44px;flex-shrink:0;border-radius:10px;background:{{ it.photo }}"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ it.qty }}</span><b style="flex:1;font-size:14px;font-weight:500">{{ it.name }}</b><b style="font-size:14px;font-weight:600;color:#14110F">{{ it.price }}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ it.addons }}" as="a" hint-placeholder-count="0"><span style="height:24px;padding:0 9px;border-radius:99px;background:#F4F4F3;font-size:12px;display:grid;place-items:center">{{ a }}</span></sc-for></div><sc-if value="{{ it.note }}"><span style="font-size:13px;color:#7A5300;overflow-wrap:anywhere"><bdi data-i18n-skip="">“{{ it.note }}”</bdi><sc-if value="{{ it.noteOrig }}"><span style="display:flex;flex-wrap:wrap;gap:0 5px;font-size:12px;color:#5A5A57"><span>Translated from:</span><bdi data-i18n-skip="">{{ it.noteOrig }}</bdi></span></sc-if></span></sc-if></div></div>
           </sc-for>
           <div style="display:flex;justify-content:space-between;font-size:14px;color:#14110F;padding-top:6px"><span>Subtotal</span><span>{{ det.subtotal }}</span></div>
           <sc-if value="{{ det.discount }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Discount</span><span>{{ det.discount }}</span></div></sc-if>
@@ -136,6 +136,24 @@ const sentBy = (o) => { const loc = o.address && o.address.loc, pw = Number(o.pa
   tableNo: String(o.customer?.tableNo || o.table || ""), fee: Number(o.deliveryFee) || 0, discount: Number(o.discount) || 0, promo: o.promoCode || "", payWith: pw, change: pw > tot ? pw - tot : 0 }; };
 const tel = (p) => p ? "tel:" + String(p).replace(/[^+\d]/g, "") : "";
 const extraRows = (d) => ({ fee: d.fee ? money(d.fee) : "", discount: d.discount ? "−" + money(d.discount) : "", promo: d.promo, payWith: d.payWith ? money(d.payWith) : "", change: d.change ? money(d.change) : "" });
+// Notes in the manager's language, with what the customer typed under them (from /api/orders/notes).
+const NT = {
+  lang: (c) => c.props.lang === "ar" ? "ar" : "en",
+  has: (o) => !!o.note || o.items.some(i => Array.isArray(i) ? i[5] : i.note),
+  // k: undefined = the order note, a number = that item's note
+  of: (c, id, text, k) => { const tr = (c.state.noteTr || {})[NT.lang(c) + id], v = tr && (k === undefined ? tr.note : (tr.items || {})[k]); return v ? { note: v, noteOrig: text } : { note: text, noteOrig: "" }; },
+  async load(c, orders) {
+    const lang = NT.lang(c), now = Date.now(), asked = c._asked || (c._asked = {});
+    const ids = orders.filter(o => NT.has(o) && !(c.state.noteTr || {})[lang + o.id] && !(asked[lang + o.id] > now - 60000)).map(o => o.id).slice(0, 50);
+    if (!ids.length) return;
+    ids.forEach(id => { asked[lang + id] = now; });
+    try {
+      const r = await fetch("/api/orders/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, ids }) });
+      const d = r.ok ? await r.json() : null; if (!d || !d.orders) return;
+      c.setState(s => ({ noteTr: { ...s.noteTr, ...Object.fromEntries(Object.entries(d.orders).map(([id, v]) => [lang + id, v])) } }));
+    } catch (e) {}
+  },
+};
 const REASONS = ["Out of stock", "Too busy", "Closing soon", "Customer asked", "Other"];
 const NEXT = { new: ["Accept", "preparing"], preparing: ["Ready", "ready"], ready: ["Complete", "done"] };
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
@@ -211,6 +229,7 @@ class Component extends DCLogic {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const completed = raw.filter(o => (o.status === 'completed' || o.status === 'delivered' || o.status === 'done') && new Date(o.updatedAt || o.createdAt).getTime() >= today.getTime()).length;
       this.setState({ orders: activeOrders, completed });
+      NT.load(this, activeOrders);
     } catch (e) {}
   }
   componentDidMount() {
@@ -222,7 +241,7 @@ class Component extends DCLogic {
     this.report();
   }
   componentWillUnmount() { clearInterval(this._iv); window.removeEventListener('dl:orders', this._onLive); }
-  componentDidUpdate() { this.report(); }
+  componentDidUpdate() { this.report(); if (this._lang !== this.props.lang) { this._lang = this.props.lang; NT.load(this, this.state.orders); } }
   report() { const n = this.state.orders.filter(o => o.status === "new").length; this.props.onCount && this.props.onCount(n); }
   async advance(id) {
     const o = this.state.orders.find(x => x.id === id); if (!o) return;
@@ -261,7 +280,7 @@ class Component extends DCLogic {
     const who = o.type === "dinein" ? `Table ${o.table}` : o.type === "delivery" ? `${o.customer} · ${o.address}${o.km ? ` · ${o.km} km` : ""}` : `${o.customer} · ready in ${o.ready ?? 15} min`;
     const pay = o.pay === "paid" ? ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8"] : o.pay === "failed" ? ["Card payment failed", "circle-alert", "#FFE6DE", "#C2300B", "#FFC0AC"] : o.pay === "card" ? ["Card · to collect", "credit-card", "#fff", "#14110F", "#EAEAE8"] : ["Cash · to collect", "banknote", "#fff", "#14110F", "#EAEAE8"];
     const [nextLabel] = NEXT[o.status];
-    return { no: o.no, note: o.note, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(o.min, o.at, "now"), late: lateTxt, who,
+    return { no: o.no, note: NT.of(this, o.id, o.note).note, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(o.min, o.at, "now"), late: lateTxt, who,
       items: o.items.map(([qty, name]) => ({ qty, name })), pay: pay[0], payIcon: pay[1], payBg: pay[2], payInk: pay[3], payBorder: pay[4],
       total: money(total(o)), isNew: o.status === "new", isReady: o.status === "ready", arrow: o.status !== "ready", nextLabel,
       details: (e) => { e && e.stopPropagation(); this.setState({ det: o.id }); }, reject: (e) => { e && e.stopPropagation(); this.setState({ rej: o.id, reason: null }); }, next: (e) => { e && e.stopPropagation(); this.advance(o.id); } };
@@ -279,13 +298,13 @@ class Component extends DCLogic {
     let det = null;
     if (d) {
       const t = T[d.type];
-      det = { ...extraRows(d), no: d.no, note: d.note, map: d.map, tel: tel(d.phone), tableNo: d.type === "dinein" ? d.tableNo : "", pay: this.view(d).pay, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(d.min, d.at, "just now"),
+      det = { ...extraRows(d), no: d.no, ...NT.of(this, d.id, d.note), map: d.map, tel: tel(d.phone), tableNo: d.type === "dinein" ? d.tableNo : "", pay: this.view(d).pay, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(d.min, d.at, "just now"),
         statusLabel: { new: "New", preparing: "Preparing", ready: "Ready" }[d.status], dot: { new: "#FF4A1C", preparing: "#14110F", ready: "#1F7A4D" }[d.status],
         showPrep: d.status !== "ready", customer: d.customer, phone: d.phone || "", email: d.email || "", address: d.address ? d.address + (d.km ? ` · ${d.km} km` : "") : "",
         itemCount: d.items.length,
-        items: d.items.map(([qty, name, p, addons, img, note]) => {
+        items: d.items.map(([qty, name, p, addons, img, note], i) => {
           const imgUrl = img || st.prodImgs[String(name).toLowerCase()] || "";
-          return { qty, name, addons, note, price: money(qty * p), photo: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3" };
+          return { qty, name, addons, ...NT.of(this, d.id, note, i), price: money(qty * p), photo: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3" };
         }),
         subtotal: money(sub(d)), tip: d.tip ? money(d.tip) : "", total: money(total(d)), failed: d.pay === "failed",
         cancelLabel: d.status === "new" ? "Reject" : "Cancel order", cancel: () => this.setState({ rej: d.id, reason: null }),
