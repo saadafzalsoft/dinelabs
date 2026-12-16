@@ -324,7 +324,8 @@ export function adaptDbOrderToPlaced(doc: Record<string, unknown>): PlacedOrder 
 
   return {
     id: String(doc.id || doc._id),
-    number: String(doc.number || doc.orderNo || doc._id),
+    // The number Manager shows. Older orders also carry a separate one made on the customer's phone.
+    number: String(doc.orderNo || doc.number || doc._id),
     store: String(doc.store || doc.tenantSlug || ""),
     type,
     table: doc.table !== undefined ? Number(doc.table) || undefined : (cust.tableNo ? Number(cust.tableNo) || undefined : undefined),

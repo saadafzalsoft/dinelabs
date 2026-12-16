@@ -10,6 +10,7 @@ import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
 import { getStore, findTenantRecord, openOrdersFor, MAX_OPEN_ORDERS, createOrder as createMemOrder, adaptDbOrderToPlaced } from '@/server/data';
 import { areaAt, needsSpot, openState, promoTotals, storeNow, validSpot, zoneFor } from '@/data/logic';
 import { linePrice, summary } from '@/store/lines';
+import { nextOrderNo } from '@/lib/orderNumber';
 
 function getTextName(val) {
   if (!val) return '';
@@ -179,16 +180,16 @@ export async function POST(request) {
       const serverTotal = roundAmt(Math.max(0, serverSub - serverDiscount + serverFee + serverTip));
 
       const rawId = typeof body.id === 'string' && /^[a-z0-9_-]{4,40}$/i.test(body.id) ? body.id : `o${Date.now().toString(36)}`;
-      const initials = store.brandName.en.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'DL';
-      const numSuffix = Math.floor(1000 + Math.random() * 9000);
-      const orderNumStr = typeof body.number === 'string' && body.number.trim() ? String(body.number).trim().slice(0, 24) : `${initials}-${numSuffix}`;
+      const db = tenant?._id ? await getDb() : null;
+      // One number for the customer, Manager, the app and alerts. (Demo stores aren't in the database.)
+      const orderNo = db ? await nextOrderNo(db, tenant._id) : Math.floor(1000 + Math.random() * 9000);
       const atNow = Date.now();
 
       const placedDoc = {
         _id: rawId,
         id: rawId,
-        orderNo: numSuffix,
-        number: orderNumStr,
+        orderNo,
+        number: String(orderNo),
         tenantId: tenant?._id ? String(tenant._id) : cleanSlug,
         store: cleanSlug,
         type: v2Type,
@@ -239,8 +240,7 @@ export async function POST(request) {
         createdAt: new Date(atNow),
       };
 
-      if (tenant?._id) {
-        const db = await getDb();
+      if (db) {
         await db.collection('orders').insertOne(placedDoc);
         emitNewOrder(String(tenant._id), placedDoc);
         sendOrderNotifications(placedDoc, tenant).catch(() => {});
@@ -461,8 +461,7 @@ export async function POST(request) {
     const serverTip = Math.max(0, Number((parseFloat(body.tip || 0) || 0).toFixed(2)));
     const serverTotal = Number(Math.max(0, serverSubtotal - serverDiscount + serverDeliveryFee + serverTip).toFixed(2));
 
-    // Generate random 5 digit order number
-    const orderNo = Math.floor(10000 + Math.random() * 90000);
+    const orderNo = await nextOrderNo(db, tenantIdStr);
 
     const newOrder = {
       _id: new ObjectId().toString(),

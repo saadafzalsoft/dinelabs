@@ -37,9 +37,10 @@
         <sc-if value="{{ col.empty }}"><div style="padding:20px 12px 28px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:13px;color:#5A5A57"><sc-if value="{{ col.bill }}"><img src="assets/bill/sleepy.webp" alt="" style="width:72px;height:72px;opacity:.4"></sc-if>{{ col.emptyText }}</div></sc-if>
         <sc-for list="{{ col.cards }}" as="o" hint-placeholder-count="2">
           <article onClick="{{ o.details }}" style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .12s,box-shadow .12s;animation:rise .35s cubic-bezier(.22,1,.36,1) backwards" style-hover="border-color:#DADAD7;box-shadow:0 1px 2px rgba(20,17,15,.06),0 4px 12px rgba(20,17,15,.06)">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><b style="font-size:15px;font-weight:600">#{{ o.id }}</b><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;background:{{ o.tBg }};color:{{ o.tInk }}"><i class="icon-{{ o.tIcon }}" style="font-size:13px"></i>{{ o.tLabel }}</span><span style="flex:1"></span><sc-if value="{{ o.late }}"><span style="height:22px;padding:0 8px;border-radius:99px;background:#FFE6DE;color:#C2300B;font-size:12px;font-weight:600;display:grid;place-items:center;white-space:nowrap">{{ o.late }}</span></sc-if><span style="font-size:12px;color:#5A5A57;white-space:nowrap">{{ o.ago }}</span></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px"><b style="font-size:15px;font-weight:600">#{{ o.no }}</b><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;background:{{ o.tBg }};color:{{ o.tInk }}"><i class="icon-{{ o.tIcon }}" style="font-size:13px"></i>{{ o.tLabel }}</span><span style="flex:1"></span><sc-if value="{{ o.late }}"><span style="height:22px;padding:0 8px;border-radius:99px;background:#FFE6DE;color:#C2300B;font-size:12px;font-weight:600;display:grid;place-items:center;white-space:nowrap">{{ o.late }}</span></sc-if><span style="font-size:12px;color:#5A5A57;white-space:nowrap">{{ o.ago }}</span></div>
             <span style="font-size:13px;color:#14110F">{{ o.who }}</span>
             <div style="display:flex;flex-direction:column;gap:5px"><sc-for list="{{ o.items }}" as="it" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ it.qty }}</span>{{ it.name }}</div></sc-for></div>
+            <sc-if value="{{ o.note }}"><span style="display:flex;align-items:flex-start;gap:6px;font-size:13px;color:#7A5300;line-height:1.35"><i class="icon-message-square-text" style="font-size:14px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">{{ o.note }}</span></span></sc-if>
             <span style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500;border:1px solid {{ o.payBorder }};background:{{ o.payBg }};color:{{ o.payInk }}"><i class="icon-{{ o.payIcon }}" style="font-size:13px"></i>{{ o.pay }}</span>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px solid #EAEAE8;padding-top:10px">
               <b style="flex:1 0 auto;font-size:16px;font-weight:600;color:#14110F">{{ o.total }}</b>
@@ -59,8 +60,9 @@
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-receipt-text" style="font-size:18px"></i><b style="font-size:15px;font-weight:600;flex:1">Order details</b><button onClick="{{ close }}" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
       <div style="display:grid;grid-template-columns:{{ detCols }}">
         <div style="padding:20px;border-inline-end:{{ detBorderR }};border-bottom:{{ detBorderB }};display:flex;flex-direction:column;gap:16px">
-          <div style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;font-weight:600;flex:1">Order #{{ det.id }}</b><span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;background:#F4F4F3;font-size:12px;font-weight:600"><span style="width:7px;height:7px;border-radius:99px;background:{{ det.dot }}"></span>{{ det.statusLabel }}</span></div>
+          <div style="display:flex;align-items:center;gap:8px"><b style="font-size:20px;font-weight:600;flex:1">Order #{{ det.no }}</b><span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;background:#F4F4F3;font-size:12px;font-weight:600"><span style="width:7px;height:7px;border-radius:99px;background:{{ det.dot }}"></span>{{ det.statusLabel }}</span></div>
           <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#14110F"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;background:{{ det.tBg }};color:{{ det.tInk }}"><i class="icon-{{ det.tIcon }}" style="font-size:13px"></i>{{ det.tLabel }}</span><i class="icon-clock" style="font-size:14px"></i>Placed {{ det.ago }}</div>
+          <sc-if value="{{ det.note }}"><div style="display:flex;gap:8px;background:#FFF0C2;border-radius:10px;padding:10px 12px;font-size:14px;color:#14110F;line-height:1.4"><i class="icon-message-square-text" style="font-size:16px;margin-top:2px;flex-shrink:0"></i><span style="min-width:0;overflow-wrap:anywhere"><b style="display:block;font-size:12px;font-weight:600">Order note</b>{{ det.note }}</span></div></sc-if>
           <sc-if value="{{ det.showPrep }}">
           <div style="border-top:1px solid #EAEAE8;padding-top:14px;display:flex;flex-direction:column;gap:10px">
             <b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Prep time</b>
@@ -71,19 +73,26 @@
           <div style="border-top:1px solid #EAEAE8;padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:14px">
             <b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Customer</b>
             <span style="display:flex;align-items:center;gap:10px"><i class="icon-user" style="font-size:16px;color:#5A5A57"></i>{{ det.customer }}</span>
-            <sc-if value="{{ det.phone }}"><span style="display:flex;align-items:center;gap:10px"><i class="icon-phone" style="font-size:16px;color:#5A5A57"></i>{{ det.phone }}</span></sc-if>
+            <sc-if value="{{ det.phone }}"><a href="{{ det.tel }}" style="display:flex;align-items:center;gap:10px;color:#14110F;text-decoration:none"><i class="icon-phone" style="font-size:16px;color:#5A5A57"></i><bdi dir="ltr">{{ det.phone }}</bdi></a></sc-if>
             <sc-if value="{{ det.email }}"><span style="display:flex;align-items:center;gap:10px"><i class="icon-mail" style="font-size:16px;color:#5A5A57"></i>{{ det.email }}</span></sc-if>
+            <sc-if value="{{ det.tableNo }}"><span style="display:flex;align-items:center;gap:10px"><i class="icon-utensils" style="font-size:16px;color:#5A5A57"></i><span>Table</span><b style="font-weight:600">{{ det.tableNo }}</b></span></sc-if>
           </div>
-          <sc-if value="{{ det.address }}"><div style="border-top:1px solid #EAEAE8;padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:14px"><b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Delivery address</b><span style="display:flex;align-items:center;gap:10px;font-weight:500"><i class="icon-map-pin" style="font-size:16px;color:#5A5A57"></i>{{ det.address }}</span></div></sc-if>
+          <sc-if value="{{ det.address }}"><div style="border-top:1px solid #EAEAE8;padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:14px"><b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Delivery address</b><span style="display:flex;align-items:center;gap:10px;font-weight:500"><i class="icon-map-pin" style="font-size:16px;color:#5A5A57"></i>{{ det.address }}</span><sc-if value="{{ det.map }}"><a href="{{ det.map }}" target="_blank" rel="noopener" style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1px solid #DADAD7;color:#14110F;font-size:13px;font-weight:600;text-decoration:none"><i class="icon-navigation" style="font-size:14px"></i>Open in Maps</a></sc-if></div></sc-if>
         </div>
         <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
           <b style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A5A57">Items · {{ det.itemCount }}</b>
           <sc-for list="{{ det.items }}" as="it" hint-placeholder-count="2">
-            <div style="display:flex;gap:12px"><span style="width:44px;height:44px;flex-shrink:0;border-radius:10px;background:{{ it.photo }}"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ it.qty }}</span><b style="flex:1;font-size:14px;font-weight:500">{{ it.name }}</b><b style="font-size:14px;font-weight:600;color:#14110F">{{ it.price }}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ it.addons }}" as="a" hint-placeholder-count="0"><span style="height:24px;padding:0 9px;border-radius:99px;background:#F4F4F3;font-size:12px;display:grid;place-items:center">{{ a }}</span></sc-for></div></div></div>
+            <div style="display:flex;gap:12px"><span style="width:44px;height:44px;flex-shrink:0;border-radius:10px;background:{{ it.photo }}"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px"><span style="min-width:20px;height:20px;border-radius:5px;background:#F4F4F3;font-size:11px;font-weight:600;display:grid;place-items:center">{{ it.qty }}</span><b style="flex:1;font-size:14px;font-weight:500">{{ it.name }}</b><b style="font-size:14px;font-weight:600;color:#14110F">{{ it.price }}</b></div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ it.addons }}" as="a" hint-placeholder-count="0"><span style="height:24px;padding:0 9px;border-radius:99px;background:#F4F4F3;font-size:12px;display:grid;place-items:center">{{ a }}</span></sc-for></div><sc-if value="{{ it.note }}"><span style="font-size:13px;color:#7A5300;overflow-wrap:anywhere">“{{ it.note }}”</span></sc-if></div></div>
           </sc-for>
           <div style="display:flex;justify-content:space-between;font-size:14px;color:#14110F;padding-top:6px"><span>Subtotal</span><span>{{ det.subtotal }}</span></div>
+          <sc-if value="{{ det.discount }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Discount</span><span>{{ det.discount }}</span></div></sc-if>
+          <sc-if value="{{ det.promo }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Promo code</span><span>{{ det.promo }}</span></div></sc-if>
+          <sc-if value="{{ det.fee }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Delivery fee</span><span>{{ det.fee }}</span></div></sc-if>
           <sc-if value="{{ det.tip }}"><div style="display:flex;justify-content:space-between;font-size:14px;color:#14110F"><span>Tip</span><span>{{ det.tip }}</span></div></sc-if>
           <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:600;border-top:1px dashed #DADAD7;padding-top:12px"><span>Total</span><span>{{ det.total }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Payment</span><span>{{ det.pay }}</span></div>
+          <sc-if value="{{ det.payWith }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Customer pays with</span><span>{{ det.payWith }}</span></div></sc-if>
+          <sc-if value="{{ det.change }}"><div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#14110F"><span>Change to bring</span><span>{{ det.change }}</span></div></sc-if>
           <sc-if value="{{ det.failed }}"><div style="display:flex;gap:10px;background:#FFE6DE;border:1px solid #FFC0AC;border-radius:14px;padding:14px;color:#14110F;font-size:13px"><i class="icon-circle-alert" style="font-size:17px;color:#C2300B"></i><div><b style="display:block;color:#C2300B;font-size:14px;font-weight:600;margin-bottom:2px">Card payment failed</b>The card was declined. Collect {{ det.total }} in cash or reject the order.</div></div></sc-if>
         </div>
       </div>
@@ -96,7 +105,7 @@
 </sc-if>
 
 <sc-if value="{{ rej }}">
-  <div onClick="{{ closeRej }}" style="position:fixed;inset:0;z-index:55;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
+  <div onClick="{{ closeRej }}" style="position:fixed;inset:0;z-index:80;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
     <div onClick="{{ stop }}" style="width:100%;max-width:480px;background:#fff;border-radius:{{ ui.radius }};animation:{{ ui.anim }};max-height:92dvh;overflow-y:auto;padding-bottom:{{ ui.safe }}">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><b style="font-size:15px;font-weight:600;flex:1">{{ rej.title }}</b><button onClick="{{ closeRej }}" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
       <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
@@ -118,6 +127,15 @@ const ORDERS = [];
 const money = (v) => (window.__dlCurrency || "€") + Number(v || 0).toFixed(2);
 const sub = (o) => o.rawSub || o.items.reduce((s, [q, , p]) => s + q * p, 0);
 const total = (o) => o.rawTotal || (sub(o) + (o.tip || 0));
+// Everything the customer sent with the order: the store page sends opts, note and address; the older format addons, size and notes.
+const txt = (v) => v && typeof v === "object" ? String(v.en || v.de || Object.values(v)[0] || "") : String(v || "");
+const optsOf = (it) => [it.size ? txt(it.size) : "", ...(Array.isArray(it.addons) && it.addons.length ? it.addons : Array.isArray(it.opts) ? it.opts : []).map(a => a && typeof a === "object" && a.name ? txt(a.name) : txt(a)),
+  ...(Array.isArray(it.removedIngredients) ? it.removedIngredients.map(r => "No " + txt(r && r.name ? r.name : r)) : [])].filter(Boolean);
+const sentBy = (o) => { const loc = o.address && o.address.loc, pw = Number(o.payWith) || 0, tot = Number(o.total) || 0; return {
+  note: String(o.note || o.notes || "").trim(), address: o.customer?.address || "", map: loc ? `https://www.google.com/maps?q=${Number(loc.lat)},${Number(loc.lng)}` : "",
+  tableNo: String(o.customer?.tableNo || o.table || ""), fee: Number(o.deliveryFee) || 0, discount: Number(o.discount) || 0, promo: o.promoCode || "", payWith: pw, change: pw > tot ? pw - tot : 0 }; };
+const tel = (p) => p ? "tel:" + String(p).replace(/[^+\d]/g, "") : "";
+const extraRows = (d) => ({ fee: d.fee ? money(d.fee) : "", discount: d.discount ? "−" + money(d.discount) : "", promo: d.promo, payWith: d.payWith ? money(d.payWith) : "", change: d.change ? money(d.change) : "" });
 const REASONS = ["Out of stock", "Too busy", "Closing soon", "Customer asked", "Other"];
 const NEXT = { new: ["Accept", "preparing"], preparing: ["Ready", "ready"], ready: ["Complete", "done"] };
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0", fs: "14px" };
@@ -130,13 +148,12 @@ function mapOrder(o) {
   const min = o.createdAt ? Math.max(0, Math.floor((Date.now() - new Date(o.createdAt).getTime()) / 60000)) : 0;
   const items = (o.items || []).map(it => {
     const nm = typeof it.name === "object" ? (it.name.en || it.name.de || Object.values(it.name)[0] || "Item") : (it.name || "Item");
-    const rawAds = Array.isArray(it.addons) && it.addons.length ? it.addons : (Array.isArray(it.opts) ? it.opts : []);
-    const ads = rawAds.map(a => typeof a === "object" ? (a.en || a.de || a.name?.en || a.name || Object.values(a)[0]) : String(a));
     const img = it.imageUrl || it.image || "";
-    return [it.quantity || it.qty || 1, String(nm), Number(it.priceCalculated ?? it.price) || 0, ads, img];
+    return [it.quantity || it.qty || 1, String(nm), Number(it.priceCalculated ?? it.price) || 0, optsOf(it), img, String(it.notes || it.note || "").trim()];
   });
   return {
-    id: o.orderNo || parseInt(String(o._id).slice(-4), 16) || 1000,
+    id: String(o._id), // numbers of old orders can repeat, so cards are told apart by the database id
+    no: o.orderNo || parseInt(String(o._id).slice(-4), 16) || 1000,
     rawId: o._id,
     type,
     status,
@@ -145,7 +162,7 @@ function mapOrder(o) {
     customer: o.customer?.name || "Customer",
     phone: o.customer?.phone || "",
     email: o.customer?.email || "",
-    address: o.customer?.address || "",
+    ...sentBy(o),
     km: o.km || "",
     table: o.customer?.tableNo || o.table || 1,
     items,
@@ -234,7 +251,7 @@ class Component extends DCLogic {
         return;
       }
     }
-    this.props.toast && this.props.toast(`#${id} ${to === "done" ? "completed" : to === "preparing" ? "accepted · Preparing" : "is ready"}`);
+    this.props.toast && this.props.toast(`#${o.no} ${to === "done" ? "completed" : to === "preparing" ? "accepted · Preparing" : "is ready"}`);
   }
   view(o) {
     const t = T[o.type];
@@ -244,7 +261,7 @@ class Component extends DCLogic {
     const who = o.type === "dinein" ? `Table ${o.table}` : o.type === "delivery" ? `${o.customer} · ${o.address}${o.km ? ` · ${o.km} km` : ""}` : `${o.customer} · ready in ${o.ready ?? 15} min`;
     const pay = o.pay === "paid" ? ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8"] : o.pay === "failed" ? ["Card payment failed", "circle-alert", "#FFE6DE", "#C2300B", "#FFC0AC"] : ["Cash · to collect", "banknote", "#fff", "#14110F", "#EAEAE8"];
     const [nextLabel] = NEXT[o.status];
-    return { id: o.id, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(o.min, o.at, "now"), late: lateTxt, who,
+    return { no: o.no, note: o.note, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(o.min, o.at, "now"), late: lateTxt, who,
       items: o.items.map(([qty, name]) => ({ qty, name })), pay: pay[0], payIcon: pay[1], payBg: pay[2], payInk: pay[3], payBorder: pay[4],
       total: money(total(o)), isNew: o.status === "new", isReady: o.status === "ready", arrow: o.status !== "ready", nextLabel,
       details: (e) => { e && e.stopPropagation(); this.setState({ det: o.id }); }, reject: (e) => { e && e.stopPropagation(); this.setState({ rej: o.id, reason: null }); }, next: (e) => { e && e.stopPropagation(); this.advance(o.id); } };
@@ -262,13 +279,13 @@ class Component extends DCLogic {
     let det = null;
     if (d) {
       const t = T[d.type];
-      det = { id: d.id, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(d.min, d.at, "just now"),
+      det = { ...extraRows(d), no: d.no, note: d.note, map: d.map, tel: tel(d.phone), tableNo: d.type === "dinein" ? d.tableNo : "", pay: this.view(d).pay, tLabel: t.label, tIcon: t.icon, tBg: t.bg, tInk: t.ink, ago: agoOf(d.min, d.at, "just now"),
         statusLabel: { new: "New", preparing: "Preparing", ready: "Ready" }[d.status], dot: { new: "#FF4A1C", preparing: "#14110F", ready: "#1F7A4D" }[d.status],
-        showPrep: d.status !== "ready", customer: d.customer, phone: d.phone || "", email: d.email || "", address: d.address ? `${d.address} · ${d.km} km` : "",
+        showPrep: d.status !== "ready", customer: d.customer, phone: d.phone || "", email: d.email || "", address: d.address ? d.address + (d.km ? ` · ${d.km} km` : "") : "",
         itemCount: d.items.length,
-        items: d.items.map(([qty, name, p, addons, img]) => {
+        items: d.items.map(([qty, name, p, addons, img, note]) => {
           const imgUrl = img || st.prodImgs[String(name).toLowerCase()] || "";
-          return { qty, name, addons, price: money(qty * p), photo: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3" };
+          return { qty, name, addons, note, price: money(qty * p), photo: imgUrl ? `url(${imgUrl}) center/cover no-repeat` : "#F4F4F3" };
         }),
         subtotal: money(sub(d)), tip: d.tip ? money(d.tip) : "", total: money(total(d)), failed: d.pay === "failed",
         cancelLabel: d.status === "new" ? "Reject" : "Cancel order", cancel: () => this.setState({ rej: d.id, reason: null }),
@@ -289,7 +306,7 @@ class Component extends DCLogic {
       prepOpts: [20, 30, 45].map(m => ({ label: m + " min", pick: () => this.setState(s => ({ prep: { ...s.prep, [s.det]: m } })), on: cur === m })).concat([{ label: "+10 min", pick: () => this.setState(s => ({ prep: { ...s.prep, [s.det]: cur + 10 } })), on: false }])
         .map(p => ({ ...p, bg: p.on ? "#14110F" : "#fff", color: p.on ? "#fff" : "#14110F", border: p.on ? "#14110F" : "#DADAD7" })),
       close: () => this.setState({ det: null }), stop: (e) => e.stopPropagation(),
-      rej: r ? { title: r.status === "new" ? `Reject order #${r.id}` : `Cancel order #${r.id}`, cta: r.status === "new" ? "Reject" : "Cancel order" } : null,
+      rej: r ? { title: r.status === "new" ? `Reject order #${r.no}` : `Cancel order #${r.no}`, cta: r.status === "new" ? "Reject" : "Cancel order" } : null,
       reasons: REASONS.map((label, i) => ({ label, pick: () => this.setState({ reason: i }), ring: st.reason === i ? "6px solid #14110F" : "1.5px solid #DADAD7" })),
       noReason: st.reason === null, rejBg: st.reason === null ? "#EAEAE8" : "#C2300B", rejInk: st.reason === null ? "#5A5A57" : "#fff",
       closeRej: () => this.setState({ rej: null }),
@@ -316,7 +333,7 @@ class Component extends DCLogic {
             return;
           }
         }
-        this.props.toast && this.props.toast(`#${id} rejected · customer notified`);
+        this.props.toast && this.props.toast(`#${o ? o.no : ""} rejected · customer notified`);
       },
     };
   }

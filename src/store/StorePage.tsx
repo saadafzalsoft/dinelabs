@@ -29,7 +29,8 @@ export interface StorePageProps {
   /** Menu → checkout → placed. Owned by the parent (the URL on the live site). */
   view: View; setView: (v: View) => void; placed?: PlacedOrder | null; onPlaced: (o: PlacedOrder) => void;
   /** Sends the order (milestone 8: to Manager). Rejects when it couldn't be sent. Defaults to a short wait. */
-  send?: (o: PlacedOrder) => Promise<void>;
+  /** Resolves to the order number the server gave. */
+  send?: (o: PlacedOrder) => Promise<string | undefined>;
   /** Location for "Add my current location" when the browser can't give one (review frames). */
   geo?: () => Promise<{ lat: number; lng: number }>;
   exit?: () => void;
@@ -203,9 +204,8 @@ function Place(p: StorePageProps & { root: React.RefObject<HTMLDivElement | null
   // The order type the checkout shows (e.g. pickup when delivery is off), not the raw default the page started with.
   const { type } = useC();
   const place = async (d: CheckoutData) => {
-    const initials = store.brandName.en.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     const o: PlacedOrder = {
-      id: "o" + Date.now().toString(36), number: `${initials}-${1000 + Math.floor(Math.random() * 9000)}`, store: store.slug,
+      id: "o" + Date.now().toString(36), number: "", store: store.slug,
       type: table ? "dinein" : type, table, customer: table ? { name: `Table ${table}`, phone: "" } : { name: d.name, phone: d.cc + " " + d.phone }, address: d.address, note: d.note || undefined, payWith: d.payWith,
       lines, extras, totals: { subtotal: tot.subtotal, discount: tot.discount, fee: tot.fee, tip: tot.tip, total: tot.total }, at: Date.now(), status: "sent",
       storeName: store.brandName.en, areaName: d.address ? d.address.areaText || store.branch.delivery.areas.find((a) => a.id === d.address!.area)?.name.en : undefined,
@@ -213,7 +213,7 @@ function Place(p: StorePageProps & { root: React.RefObject<HTMLDivElement | null
         return { qty: l.qty, name: pr.name.en, price: unitPrice(store, pr, l.opts), opts: s ? s.split(" · ") : [], note: l.note }; }),
     };
     setPhase("sending");
-    try { await (p.send ? p.send(o) : new Promise((r) => setTimeout(r, 900))); } catch (e) { setPhase(null); throw e; }
+    try { if (p.send) o.number = (await p.send(o)) || ""; else await new Promise((r) => setTimeout(r, 900)); } catch (e) { setPhase(null); throw e; }
     const c = loadCustomer(), addrs = c?.addresses || [];
     let next = addrs;
     if (d.address && d.saveAddr) next = [d.address, ...addrs.filter((a) => !(a.area === d.address!.area && a.street === d.address!.street && a.building === d.address!.building))].slice(0, 5);

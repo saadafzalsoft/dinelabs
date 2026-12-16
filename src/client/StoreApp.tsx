@@ -133,6 +133,8 @@ export function StoreApp({ store: base0, view, orderId, table, now0, lang0, prev
   const send = async (o: PlacedOrder) => {
     const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
     if (!r.ok) { const e = (await r.json().catch(() => ({}))) as { error?: string }; throw new Error(e.error === "order_open" || e.error === "store_closed" ? e.error : "order_failed_" + r.status); }
+    const saved = (await r.json().catch(() => null)) as PlacedOrder | null;
+    return saved?.number; // given by the server, so the customer and the store see the same one
   };
 
   return (
