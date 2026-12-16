@@ -514,7 +514,7 @@ class Component extends DCLogic {
       delOffTitle: st.delLocked ? "Delivery isn't on your plan" : "Delivery is off",
       delOffText: st.delLocked ? `The ${st.planTag} plan takes pickup orders only. Your zones are saved; message us on WhatsApp and we'll switch delivery on.` : "Customers can't pick delivery right now. Your zones are saved for when you turn it back on.",
       delOffBtn: st.delLocked ? "Message us to turn it on" : "Turn on delivery",
-      toggleDel: () => { if (st.delLocked && !st.del) { window.open("https://wa.me/96176821669?text=" + encodeURIComponent("Hi, I'd like to turn on delivery for my store."), "_blank", "noopener"); return; } if (!st.zones.length) return this.t("Add at least one zone to turn on delivery"); const next = !st.del; this.setState({ del: next }); this.saveModes({ delivery: next, pickup: st.pick, dineIn: st.dine }, { del: st.del }).then(ok => { if (ok) this.t(next ? "Delivery is on" : "Delivery is off"); }); },
+      toggleDel: () => { if (st.delLocked && !st.del) { window.open("https://wa.me/995558000872?text=" + encodeURIComponent("Hi, I'd like to turn on delivery for my store."), "_blank", "noopener"); return; } if (!st.zones.length) return this.t("Add at least one zone to turn on delivery"); const next = !st.del; this.setState({ del: next }); this.saveModes({ delivery: next, pickup: st.pick, dineIn: st.dine }, { del: st.del }).then(ok => { if (ok) this.t(next ? "Delivery is on" : "Delivery is off"); }); },
       ...(() => { const grey = (off) => ({ filter: off ? "grayscale(1)" : "none", op: off ? 0.45 : 1, pe: off ? "none" : "auto" }); const mob = !!this.props.mobile;
         const pf = +st.pf || 0, pt = +st.pt || 0;
         return {

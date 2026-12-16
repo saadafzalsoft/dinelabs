@@ -503,7 +503,7 @@ class Component extends DCLogic {
           this.t("Could not translate products right now");
         }
       },
-      limOpen: !!st.lim, closeLim: () => this.setState({ lim: false }), limSales: () => { this.setState({ lim: false }); window.open("https://wa.me/96176821669", "_blank"); },
+      limOpen: !!st.lim, closeLim: () => this.setState({ lim: false }), limSales: () => { this.setState({ lim: false }); window.open("https://wa.me/995558000872", "_blank"); },
       addProduct: () => (this.props.plan === "free" || this.props.plan === "suspended") && st.items.length >= 50 ? this.setState({ lim: true }) : this.setState({ ed: { id: Date.now(), name: "", ar: "", cats: CL[0] ? [CL[0]] : [], price: "", tags: [], on: true, photo: 0, icon: "utensils", groups: [], isNew: true } }),
       ed, closeEd: () => this.setState({ ed: null }), stop: (ev) => ev.stopPropagation(),
       importOpen: st.imp, openImport: () => this.setState({ imp: true }), closeImport: () => this.setState({ imp: false, importing: false }),
@@ -512,7 +512,7 @@ class Component extends DCLogic {
       startImport: () => {
         const chosen = (SOURCES[st.src] || [])[1] || "Menu";
         this.setState({ imp: false, importing: false });
-        window.open(`https://wa.me/96176821669?text=${encodeURIComponent(`Hi Dinelabs team, I'd like to import my menu via ${chosen}`)}`, "_blank");
+        window.open(`https://wa.me/995558000872?text=${encodeURIComponent(`Hi Dinelabs team, I'd like to import my menu via ${chosen}`)}`, "_blank");
         this.t("Opening onboarding concierge on WhatsApp");
       },
     };

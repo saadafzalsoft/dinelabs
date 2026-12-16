@@ -437,7 +437,7 @@ export default function Footer({ v, AR }) {
                   style={{ padding: '4px 0', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}
                   className="dlha"
                 >
-                  <bdi dir={'ltr'}>{'+961 76 821 669'}</bdi>
+                  <bdi dir={'ltr'}>{'+995 558 000 872'}</bdi>
                 </a>
                 <a
                   href={'mailto:team@dinelabs.co'}
@@ -709,7 +709,7 @@ export default function Footer({ v, AR }) {
                 {tr('Contact', AR)}
               </div>
               <a href={v['waGeneral']} target="_blank" rel="noopener" style={{ display: 'flex', alignItems: 'center', height: '36px', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}>
-                <bdi dir="ltr">+961 76 821 669</bdi>
+                <bdi dir="ltr">+995 558 000 872</bdi>
               </a>
               <a href="mailto:team@dinelabs.co" style={{ display: 'flex', alignItems: 'center', height: '36px', fontSize: '15px', color: '#4e4e4e', textDecoration: 'none' }}>
                 team@dinelabs.co

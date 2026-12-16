@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb';
 const DEFAULT_SETTINGS = {
   _id: 'platform',
   supportEmail: 'team@dinelabs.co',
-  supportWhatsapp: '+96176821669',
+  supportWhatsapp: '+995558000872',
   defaultTrialDays: 14,
   maintenanceBanner: '',
   maintenanceMode: false,

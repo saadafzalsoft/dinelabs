@@ -285,11 +285,11 @@ class Component extends DCLogic {
           this.t("Test email sent to " + (d.email || "your email"));
         } catch (_) { this.t("Could not send test email"); }
       },
-      disconnect: () => window.open("https://wa.me/96176821669?text=" + encodeURIComponent("Hi Dinelabs team, I'd like to update my payment account"), "_blank"),
+      disconnect: () => window.open("https://wa.me/995558000872?text=" + encodeURIComponent("Hi Dinelabs team, I'd like to update my payment account"), "_blank"),
       methods: [["card", "credit-card", "Card", "Visa and Mastercard"], ["cash", "banknote", "Cash", "Paid on delivery or at the counter"]].map(([k, icon, label, sub]) => ({ icon, label, sub, sw: sw(st[k])[0], j: sw(st[k])[1], toggle: () => { const next = !st[k]; this.setState({ [k]: next }); fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentMethods: { card: k === 'card' ? next : st.card, cash: k === 'cash' ? next : st.cash } }) }).catch(() => {}); } })),
       tipsSw: sw(st.tips)[0], tipsJ: sw(st.tips)[1], toggleTips: () => { const next = !st.tips; this.setState({ tips: next }); fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tips: next }) }).catch(() => {}); }, tipPcts: ["10", "15", "20"],
       planRows: PLAN.map(([f, free, prem]) => ({ f, free, prem, freeCheck: free === "✓", freeDash: free === "—", freeText: free !== "✓" && free !== "—", premCheck: prem === "✓", premDash: prem === "—", premText: prem !== "✓" && prem !== "—" })),
-      talk: () => window.open("https://wa.me/96176821669?text=" + encodeURIComponent("Hi Dinelabs team, I'd like to discuss my store plan"), "_blank"),
+      talk: () => window.open("https://wa.me/995558000872?text=" + encodeURIComponent("Hi Dinelabs team, I'd like to discuss my store plan"), "_blank"),
       goBranding: (e) => { e.preventDefault(); this.props.go && this.props.go("branding"); },
       ...(() => { const L = window.DL_LANGS || [{ name: "English", native: "English", value: "English", label: "English" }, { name: "Arabic", native: "العربية", value: "Arabic", label: "Arabic" }];
         const main = st.mainLang || "English", extra = st.extraLangs || [], free = ["free", "suspended"].includes(this.props.plan), room = free ? Math.max(0, 1 - extra.length) : 99;

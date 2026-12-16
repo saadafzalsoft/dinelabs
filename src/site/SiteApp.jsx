@@ -61,7 +61,7 @@ export default class SiteApp extends React.Component {
     instagram: 'https://www.instagram.com/dinelabs.co/',
     linkedin: 'https://www.linkedin.com/company/dinelabs/',
     waitlist: '/api/support',
-    wa: '96176821669',
+    wa: '995558000872',
   };
   url(k) {
     return this.CFG[k] || '#todo-' + k;
