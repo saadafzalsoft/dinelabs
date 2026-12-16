@@ -77,11 +77,11 @@
   <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-0.03em">Payments</h1><p style="margin:4px 0 0;font-size:14px;color:#5A5A57">How customers pay this branch, and where the money goes.</p></div>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px;overflow:hidden">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-wallet" style="font-size:18px"></i><b style="font-size:15px;font-weight:600">How customers pay</b></div>
-    <sc-for list="{{ methods }}" as="m" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><span style="width:40px;height:40px;border-radius:10px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-{{ m.icon }}" style="font-size:18px"></i></span><span style="flex:1"><b style="display:block;font-size:14px;font-weight:600">{{ m.label }}</b><span style="font-size:13px;color:#5A5A57">{{ m.sub }}</span></span><button onClick="{{ m.toggle }}" style="width:44px;height:26px;border-radius:99px;border:0;padding:2px;cursor:pointer;background:{{ m.sw }};display:flex;justify-content:{{ m.j }}"><span style="width:22px;height:22px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></button></div></sc-for>
+    <sc-for list="{{ methods }}" as="m" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><span style="width:40px;height:40px;border-radius:10px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-{{ m.icon }}" style="font-size:18px"></i></span><span style="flex:1"><b style="display:block;font-size:14px;font-weight:600">{{ m.label }}</b><span style="font-size:13px;color:#5A5A57">{{ m.sub }}</span></span><sc-if value="{{ m.canSwitch }}"><button onClick="{{ m.toggle }}" aria-label="{{ m.label }}" style="width:44px;height:26px;border-radius:99px;border:0;padding:2px;cursor:pointer;background:{{ m.sw }};display:flex;justify-content:{{ m.j }}"><span style="width:22px;height:22px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></button></sc-if></div></sc-for>
   </section>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-landmark" style="font-size:18px"></i><b style="font-size:15px;font-weight:600;flex:1">Online payouts</b><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;background:#F4F4F3;color:#5A5A57;font-size:12px;font-weight:600">Coming soon</span></div>
-    <div style="padding:20px;font-size:14px;color:#5A5A57">Online card checkout and automated bank payouts are coming soon. For now, accept Cash or Card on delivery and pickup using the toggles above.</div>
+    <div style="padding:20px;font-size:14px;color:#5A5A57">Online card checkout and automated bank payouts are coming soon. For now, customers pay you directly: cash, or by card at your store.</div>
   </section>
   <section style="background:#fff;border:1px solid #EAEAE8;border-radius:14px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-hand-coins" style="font-size:18px"></i><b style="font-size:15px;font-weight:600;flex:1">Tips at checkout</b><button onClick="{{ toggleTips }}" style="width:44px;height:26px;border-radius:99px;border:0;padding:2px;cursor:pointer;background:{{ tipsSw }};display:flex;justify-content:{{ tipsJ }}"><span style="width:22px;height:22px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)"></span></button></div>
@@ -168,8 +168,8 @@ class Component extends DCLogic {
         lng: typeof raw.lng === 'number' ? raw.lng : null,
         pinSaved: Array.isArray(raw.pin) ? raw.pin : null,
         tips: raw.tips !== false,
-        card: raw.paymentMethods ? raw.paymentMethods.card !== false : true,
-        cash: raw.paymentMethods ? raw.paymentMethods.cash !== false : true,
+        card: !Array.isArray(raw.paymentMethods) || !raw.paymentMethods.length || raw.paymentMethods.some(x => /card/i.test(String(x))),
+        cash: true,
         instagram: raw.instagram || "",
         facebook: raw.facebook || "",
         tiktok: raw.tiktok || "",
@@ -235,7 +235,6 @@ class Component extends DCLogic {
             googleMapsLink: st.mapLink || undefined,
             pin: st.pin || st.pinSaved || undefined,
             tips: st.tips,
-            paymentMethods: { card: st.card, cash: st.cash },
             instagram: st.instagram,
             facebook: st.facebook,
             tiktok: st.tiktok,
@@ -286,7 +285,10 @@ class Component extends DCLogic {
         } catch (_) { this.t("Could not send test email"); }
       },
       disconnect: () => window.open("https://wa.me/995558000872?text=" + encodeURIComponent("Hi Dinelabs team, I'd like to update my payment account"), "_blank"),
-      methods: [["card", "credit-card", "Card", "Visa and Mastercard"], ["cash", "banknote", "Cash", "Paid on delivery or at the counter"]].map(([k, icon, label, sub]) => ({ icon, label, sub, sw: sw(st[k])[0], j: sw(st[k])[1], toggle: () => { const next = !st[k]; this.setState({ [k]: next }); fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentMethods: { card: k === 'card' ? next : st.card, cash: k === 'cash' ? next : st.cash } }) }).catch(() => {}); } })),
+      methods: [["cash", "banknote", "Cash", "Always available, for every order type"], ["card", "credit-card", "Card at your store", "Credit or debit on your own card machine, for pickup and dine-in"]].map(([k, icon, label, sub]) => ({ icon, label, sub, canSwitch: k === "card", sw: sw(st[k])[0], j: sw(st[k])[1], toggle: () => {
+        const next = !st.card; this.setState({ card: next });
+        const undo = () => { this.setState({ card: !next }); this.t("Could not save. Please try again."); };
+        fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentMethods: next ? ["cash", "card"] : ["cash"] }) }).then(r => r.ok ? this.t(next ? "Card at your store is on" : "Card at your store is off") : undo()).catch(undo); } })),
       tipsSw: sw(st.tips)[0], tipsJ: sw(st.tips)[1], toggleTips: () => { const next = !st.tips; this.setState({ tips: next }); fetch('/api/tenant/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tips: next }) }).catch(() => {}); }, tipPcts: ["10", "15", "20"],
       planRows: PLAN.map(([f, free, prem]) => ({ f, free, prem, freeCheck: free === "✓", freeDash: free === "—", freeText: free !== "✓" && free !== "—", premCheck: prem === "✓", premDash: prem === "—", premText: prem !== "✓" && prem !== "—" })),
       talk: () => window.open("https://wa.me/995558000872?text=" + encodeURIComponent("Hi Dinelabs team, I'd like to discuss my store plan"), "_blank"),

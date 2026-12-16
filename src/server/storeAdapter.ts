@@ -280,6 +280,8 @@ export function adaptBranch(t: Record<string, unknown>): Branch {
     delivery: { on: modes.delivery !== false, zones, areas, freeArea },
     dinein: { on: modes.dineIn !== false, tables: Number(t.tableCount) || 12 },
     tips: { on: t.tips !== false && t.tipsEnabled !== false, pcts: tipOpts.length ? tipOpts : [10, 15, 20] },
+    // Manager → Payments. On until the owner turns it off.
+    cardAtStore: !Array.isArray(t.paymentMethods) || !t.paymentMethods.length || t.paymentMethods.some((x) => /card/i.test(String(x))),
     plan,
   };
 }

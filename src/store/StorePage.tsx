@@ -206,7 +206,7 @@ function Place(p: StorePageProps & { root: React.RefObject<HTMLDivElement | null
   const place = async (d: CheckoutData) => {
     const o: PlacedOrder = {
       id: "o" + Date.now().toString(36), number: "", store: store.slug,
-      type: table ? "dinein" : type, table, customer: table ? { name: `Table ${table}`, phone: "" } : { name: d.name, phone: d.cc + " " + d.phone }, address: d.address, note: d.note || undefined, payWith: d.payWith,
+      type: table ? "dinein" : type, table, customer: table ? { name: `Table ${table}`, phone: "" } : { name: d.name, phone: d.cc + " " + d.phone }, address: d.address, note: d.note || undefined, payWith: d.payWith, paymentMethod: d.card ? "card_store" : "cash",
       lines, extras, totals: { subtotal: tot.subtotal, discount: tot.discount, fee: tot.fee, tip: tot.tip, total: tot.total }, at: Date.now(), status: "sent",
       storeName: store.brandName.en, areaName: d.address ? d.address.areaText || store.branch.delivery.areas.find((a) => a.id === d.address!.area)?.name.en : undefined,
       items: lines.map((l) => { const pr = store.products.find((x) => x.id === l.id)!; const s = summary(store, l, "en");

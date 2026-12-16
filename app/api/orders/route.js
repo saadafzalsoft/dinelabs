@@ -218,6 +218,8 @@ export async function POST(request) {
         note: body.note ? String(body.note).slice(0, 500) : undefined,
         notes: body.note ? String(body.note).slice(0, 500) : '',
         payWith: body.payWith !== undefined ? body.payWith : null,
+        // Paid at the store's own card machine, so only where the customer is at the store.
+        paymentMethod: body.paymentMethod === 'card_store' && v2Type !== 'delivery' && store.branch.cardAtStore ? 'card_store' : 'cash',
         lines: verifiedLines,
         extras: {
           promo: appliedPromoCode || null,

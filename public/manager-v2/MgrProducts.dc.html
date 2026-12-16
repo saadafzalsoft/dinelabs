@@ -15,7 +15,7 @@
     <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-0.03em">Products</h1><p style="margin:4px 0 0;font-size:14px;color:#5A5A57">Your menu, grouped by category.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;width:{{ actW }}">
       <button onClick="{{ translateAll }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap" style-hover="background:#F4F4F3"><i class="icon-languages" style="font-size:16px"></i>Translate all</button>
-      <button disabled style="height:44px;padding:0 16px;border-radius:12px;border:1px solid #EAEAE8;background:#F4F4F3;color:#5A5A57;font-size:14px;font-weight:500;cursor:default;display:flex;align-items:center;gap:8px;white-space:nowrap"><i class="icon-cloud-upload" style="font-size:16px"></i>Import menu <span style="font-size:12px;color:#8A8A86">· Coming soon</span></button>
+      <button onClick="{{ openImport }}" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap" style-hover="background:#F4F4F3"><i class="icon-cloud-upload" style="font-size:16px"></i>Import menu</button>
       <button onClick="{{ addProduct }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px" style-hover="background:#14110F"><i class="icon-plus" style="font-size:16px"></i>Add product</button>
     </div>
   </div>
@@ -160,9 +160,20 @@
     <div onClick="{{ stop }}" style="width:100%;max-width:560px;background:#fff;border-radius:{{ ui.radius }};animation:{{ ui.anim }};max-height:92dvh;overflow-y:auto;padding-bottom:{{ ui.safe }}">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-bottom:1px solid #EAEAE8"><i class="icon-cloud-upload" style="font-size:18px"></i><b style="font-size:15px;font-weight:600;flex:1">Import your menu</b><button onClick="{{ closeImport }}" style="width:32px;height:32px;border-radius:10px;border:1px solid #EAEAE8;background:#fff;cursor:pointer;display:grid;place-items:center"><i class="icon-x" style="font-size:16px"></i></button></div>
       <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
-        <span style="font-size:14px;color:#14110F">We read your menu and show it to you before anything is saved.</span>
-        <sc-for list="{{ sources }}" as="s" hint-placeholder-count="4"><button onClick="{{ s.pick }}" style="display:flex;align-items:center;gap:12px;padding:14px;border:1px solid {{ s.border }};background:{{ s.bg }};border-radius:14px;cursor:pointer;text-align:start"><span style="width:36px;height:36px;border-radius:10px;background:#F4F4F3;display:grid;place-items:center"><i class="icon-{{ s.icon }}" style="font-size:17px"></i></span><span style="flex:1"><b style="display:block;font-size:14px;font-weight:600">{{ s.label }}</b><span style="font-size:12px;color:#5A5A57">{{ s.sub }}</span></span></button></sc-for>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px"><button onClick="{{ closeImport }}" style="height:44px;padding:0 20px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Cancel</button><button onClick="{{ startImport }}" style="height:44px;min-width:120px;padding:0 20px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">{{ importLabel }}</button></div>
+        <sc-if value="{{ imp.err }}"><div role="alert" style="display:flex;gap:10px;background:#FFE6DE;border-radius:12px;padding:12px 14px;font-size:13px;color:#C2300B;line-height:1.45"><i class="icon-circle-alert" style="font-size:16px;margin-top:1px;flex-shrink:0"></i><span>{{ imp.err }}</span></div></sc-if>
+        <sc-if value="{{ imp.pick }}">
+          <span style="font-size:14px;color:#14110F;line-height:1.5">Add many products at once from a CSV file. You see everything before it is saved, and your current products are not changed.</span>
+          <button onClick="{{ chooseCsv }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;border:1.5px dashed #C9C9C5;border-radius:14px;background:#FAFAFA;cursor:pointer;text-align:center" style-hover="background:#F4F4F3"><span style="width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid #EAEAE8;display:grid;place-items:center"><i class="icon-sheet" style="font-size:20px"></i></span><b style="font-size:15px;font-weight:600">Choose a CSV file</b><span style="font-size:13px;color:#5A5A57">From Excel or Google Sheets: save or download as CSV</span></button>
+          <div style="background:#F4F4F3;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5A5A57;line-height:1.5"><span>The first row must have the column names. Needed:</span><b style="font-weight:600;color:#14110F"><bdi dir="ltr">name, price</bdi></b><span>Optional:</span><b style="font-weight:600;color:#14110F"><bdi dir="ltr">name_ar, category, sale_price, description, description_ar</bdi></b></div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><button onClick="{{ csvSample }}" style="height:44px;padding:0 20px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:0 14px;border:1px solid #DADAD7;background:#fff"><i class="icon-download" style="font-size:16px"></i>Download example file</button><span style="font-size:12px;color:#5A5A57">PDF, photos and links are coming soon.</span></div>
+        </sc-if>
+        <sc-if value="{{ imp.review }}">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ imp.stats }}" as="x" hint-placeholder-count="3"><div style="background:#F4F4F3;border-radius:12px;padding:10px 12px"><b style="display:block;font-size:20px;font-weight:600;line-height:1.2">{{ x.n }}</b><span style="font-size:12px;color:#5A5A57">{{ x.label }}</span></div></sc-for></div>
+          <sc-if value="{{ imp.limit }}"><div style="background:#FFF0C2;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45">The Free plan allows 50 products. Only the first products that fit will be added.</div></sc-if>
+          <sc-if value="{{ imp.hasRows }}"><div style="border:1px solid #EAEAE8;border-radius:14px;max-height:38dvh;overflow-y:auto"><sc-for list="{{ imp.rows }}" as="r" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #EAEAE8"><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere">{{ r.name }}</b><span style="display:block;font-size:12px;color:#5A5A57;overflow-wrap:anywhere">{{ r.sub }}</span></span><span style="text-align:end;white-space:nowrap;font-size:14px"><sc-if value="{{ r.was }}"><s style="color:#8A8A86;font-size:12px;margin-inline-end:6px">{{ r.was }}</s></sc-if><b style="font-weight:600">{{ r.price }}</b></span></div></sc-for><sc-if value="{{ imp.more }}"><div style="display:flex;gap:4px;padding:10px 14px;font-size:13px;color:#5A5A57"><span>{{ imp.more }}</span><span>more products</span></div></sc-if></div></sc-if>
+          <sc-if value="{{ imp.hasSkipped }}"><div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><b style="font-weight:600">Rows that will be skipped</b><div style="max-height:18dvh;overflow-y:auto;display:flex;flex-direction:column;gap:4px;color:#5A5A57"><sc-for list="{{ imp.skipped }}" as="k" hint-placeholder-count="2"><span style="display:flex;flex-wrap:wrap;gap:4px 8px"><bdi style="color:#14110F">{{ k.row }}</bdi><span>{{ k.why }}</span></span></sc-for></div></div></sc-if>
+          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px;position:sticky;bottom:0;background:#fff;padding-top:8px"><button onClick="{{ chooseCsv }}" disabled="{{ imp.saving }}" style="height:44px;padding:0 14px;flex:1 1 auto;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:1px solid #DADAD7;background:#fff">Choose another file</button><button onClick="{{ saveCsv }}" disabled="{{ imp.off }}" style="height:44px;padding:0 14px;flex:1 1 auto;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:0;background:{{ imp.btnBg }};color:{{ imp.btnInk }}">{{ imp.btn }}</button></div>
+        </sc-if>
       </div>
     </div>
   </div>
@@ -172,7 +183,77 @@
 const CATS = [];
 const LABELS = [["Spicy", "flame"], ["Vegetarian", "leaf"], ["Meat", "drumstick"]];
 const ORDER = (items, CL) => { const seen = new Set(), out = []; CL.forEach(c => items.forEach(p => { if (p.cats.includes(c) && !seen.has(p.id)) { seen.add(p.id); out.push(p); } })); items.forEach(p => !seen.has(p.id) && out.push(p)); return out; };
-const SOURCES = [["link", "Website link", "Paste the page where your menu lives"], ["file-text", "PDF", "Your printed or delivery menu"], ["camera", "Photo", "A clear photo of each menu page"], ["sheet", "CSV", "Columns: name, name_ar, category, price, description"]];
+// ---- Menu import from a CSV file. Read in the browser and shown to the owner; saved by /api/products/import.
+const CSV_COLS = {
+  name: ["name", "name en", "product", "product name", "item", "item name", "title", "dish", "الاسم", "اسم", "المنتج", "اسم المنتج", "الصنف", "اسم الصنف"],
+  name_ar: ["name ar", "arabic name", "name arabic", "ar name", "product ar", "item ar", "title ar", "الاسم بالعربي", "الاسم بالعربية", "الاسم العربي"],
+  category: ["category", "category name", "section", "group", "type", "الفئة", "التصنيف", "القسم"],
+  price: ["price", "unit price", "cost", "amount", "regular price", "السعر", "سعر"],
+  sale_price: ["sale price", "discounted price", "discount price", "offer price", "سعر العرض", "السعر بعد الخصم"],
+  description: ["description", "description en", "desc", "details", "ingredients", "الوصف", "وصف", "التفاصيل", "المكونات"],
+  description_ar: ["description ar", "arabic description", "desc ar", "الوصف بالعربي", "الوصف بالعربية"],
+};
+const CSV_MAX = 1000;
+const csvText = (buf) => {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x50 && b[1] === 0x4B) return null; // a zip: an Excel workbook, not a CSV
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+  // Excel on Windows saves Arabic in the older Windows encoding.
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { return new TextDecoder("windows-1256").decode(buf); }
+};
+const csvRows = (src) => {
+  let text = src.replace(/^﻿/, "").replace(/\r\n?/g, "\n"), sep = "";
+  const said = text.match(/^sep=(.)\n/i); if (said) { sep = said[1]; text = text.slice(said[0].length); }
+  if (!sep) { const head = text.replace(/"[^"]*"/g, "").split("\n").find(l => l.trim()) || ""; sep = [",", ";", "\t"].map(c => [head.split(c).length, c]).sort((a, b) => b[0] - a[0])[0][1]; }
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+    else if (c === '"' && !cell.trim()) { q = true; cell = ""; }
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(x => x.replace(/\s+/g, " ").trim()));
+};
+// "$4.50", "4,50", "1,200.00", "450,000 LBP", "٤٫٥" → number; anything without a number → null.
+const csvPrice = (v) => {
+  let t = String(v || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g, ".").replace(/٬/g, ",");
+  if (/-\s*[^\d\s]*\s*\d/.test(t)) return null;
+  t = (t.match(/\d[\d.,\s]*/) || [""])[0].replace(/\s/g, "").replace(/[.,]+$/, "");
+  if (!t) return null;
+  const dot = t.lastIndexOf("."), com = t.lastIndexOf(",");
+  if (dot >= 0 && com >= 0) t = dot > com ? t.replace(/,/g, "") : t.replace(/\./g, "").replace(",", ".");
+  else if (com >= 0) t = /^\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
+  else if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, "");
+  const n = Number(t); return Number.isFinite(n) ? n : null;
+};
+const readCsv = (buf, items) => {
+  const text = csvText(buf);
+  if (text === null) return { err: "This is an Excel file. In Excel choose File, Save As, CSV UTF-8, then choose that file here." };
+  const all = csvRows(text), hi = all.findIndex(r => r.some(Boolean));
+  if (hi < 0) return { err: "This file is empty." };
+  const norm = (h) => h.toLowerCase().replace(/[_\-()*:/.]+/g, " ").replace(/\s+/g, " ").trim(), head = all[hi].map(norm), at = {};
+  Object.entries(CSV_COLS).forEach(([k, al]) => { at[k] = head.findIndex(h => al.includes(h)); });
+  if ((at.name < 0 && at.name_ar < 0) || at.price < 0) return { err: "The first row must have the columns name and price. Download the example file to see how it looks." };
+  const body = all.slice(hi + 1).map((r, i) => [r, hi + i + 2]).filter(([r]) => r.some(Boolean));
+  if (!body.length) return { err: "There are no products under the first row." };
+  if (body.length > CSV_MAX) return { err: "This file has more than 1000 products. Split it into smaller files." };
+  const have = new Set(items.flatMap(p => [p.name, p.ar]).filter(Boolean).map(x => x.toLowerCase())), inFile = new Set(), rows = [], skipped = [];
+  body.forEach(([r, line]) => {
+    const g = (k) => at[k] >= 0 ? r[at[k]] || "" : "", name = g("name"), ar = g("name_ar"), price = csvPrice(g("price")), sale = csvPrice(g("sale_price"));
+    const keys = [name, ar].filter(Boolean).map(x => x.toLowerCase()), skip = (why) => skipped.push({ row: `${line} · ${name || ar || "—"}`, why });
+    if (!keys.length) return skip("No name");
+    if (price === null) return skip("No valid price");
+    if (keys.some(k => have.has(k))) return skip("Already in your menu");
+    if (keys.some(k => inFile.has(k))) return skip("Same name twice in the file");
+    keys.forEach(k => inFile.add(k));
+    rows.push({ name, name_ar: ar, category: g("category") || "Menu", price, sale_price: sale > 0 && sale < price ? sale : 0, description: g("description"), description_ar: g("description_ar") });
+  });
+  return { rows, skipped };
+};
 const photo = (p) => p.imageUrl ? `url(${p.imageUrl}) center/cover` : "#F4F4F3";
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0px", fs: "14px" };
 // What customers see on the store, worked out the same way as the store does (src/server/storeAdapter.ts): the sale price
@@ -186,7 +267,7 @@ const SHOWN = (p) => {
 // Open a row's menu upwards when there is no room for it below.
 const UP = (e, h) => { const r = e.currentTarget.getBoundingClientRect(); return window.innerHeight - r.bottom < h && r.top > h; };
 class Component extends DCLogic {
-  state = { items: [], cats: [], catIdByName: {}, modGroups: [], labelDefs: LABELS, keep: null, pick: null, q: "", cat: "all", avail: "all", sel: [], bulk: "", tip: true, menu: null, ed: null, imp: false, src: 1, importing: false };
+  state = { items: [], cats: [], catIdByName: {}, modGroups: [], labelDefs: LABELS, keep: null, pick: null, q: "", cat: "all", avail: "all", sel: [], bulk: "", tip: true, menu: null, ed: null, imp: null, catAll: [] };
   async loadProducts() {
     try {
       const [cRes, pRes, mRes, tRes] = await Promise.all([
@@ -246,15 +327,16 @@ class Component extends DCLogic {
           };
         });
         const finalCats = catNames.length ? catNames : ['Menu'];
-        this.setState({ items, cats: finalCats, catIdByName, modGroups, labelDefs, keep });
+        const catAll = Array.isArray(rawCats) ? rawCats.flatMap(c => c.name && typeof c.name === 'object' ? Object.values(c.name) : [c.name]).filter(Boolean).map(x => String(x).trim().toLowerCase()) : [];
+        this.setState({ items, cats: finalCats, catIdByName, catAll, modGroups, labelDefs, keep });
       }
     } catch (e) {}
   }
   componentDidMount() {
     this.loadProducts();
     this._onKey = (ev) => {
-      if (ev.key === 'Escape' && (this.state.ed || this.state.delTarget || this.state.pick || this.state.imp || this.state.lim)) {
-        this.setState({ ed: null, delTarget: null, pick: null, imp: false, importing: false, lim: false });
+      if (ev.key === 'Escape' && (this.state.ed || this.state.delTarget || this.state.pick || (this.state.imp && !this.state.imp.saving) || this.state.lim)) {
+        this.setState({ ed: null, delTarget: null, pick: null, imp: null, lim: false });
       }
     };
     window.addEventListener('keydown', this._onKey);
@@ -301,6 +383,39 @@ class Component extends DCLogic {
     }
     this.setState(s => ({ items: kind === "delete" ? s.items.filter(p => !sel.includes(p.id)) : s.items.map(p => sel.includes(p.id) ? { ...p, on: kind === "in" } : p), sel: [], bulk: "" }));
     this.t(kind === "delete" ? `${n} product${n > 1 ? "s" : ""} deleted` : `${n} product${n > 1 ? "s" : ""} marked ${kind === "in" ? "in stock" : "out of stock"}`);
+  }
+  chooseCsv() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.csv,.tsv,.txt,text/csv'; inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { this.setState({ imp: { err: "This file is too big. The limit is 2 MB." } }); return; }
+      try { this.setState({ imp: readCsv(await f.arrayBuffer(), this.state.items) }); }
+      catch (e) { this.setState({ imp: { err: "We could not read this file. Save it as CSV and try again." } }); }
+    };
+    inp.click();
+  }
+  async saveCsv() {
+    const rows = this.state.imp && this.state.imp.rows; if (!rows || !rows.length || this.state.imp.saving) return;
+    let added = 0, full = false, err = "";
+    this.setState(s => ({ imp: { ...s.imp, err: "", saving: true, done: 0 } }));
+    for (let i = 0; i < rows.length && !full && !err; i += 50) {
+      try {
+        const res = await fetch('/api/products/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: rows.slice(i, i + 50) }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) err = d.error || "Import stopped. Please try again.";
+        else { added += d.added || 0; full = d.skipped?.limit > 0; this.setState(s => ({ imp: s.imp && { ...s.imp, done: Math.min(rows.length, i + 50) } })); }
+      } catch (e) { err = "No connection. Please try again."; }
+    }
+    if (added) await this.loadProducts();
+    if (!err) { this.setState({ imp: null }); this.t(`${added} product${added === 1 ? "" : "s"} imported`); return; }
+    // Keep what is left to import, so trying again continues where it stopped.
+    const have = new Set(this.state.items.flatMap(p => [p.name, p.ar]).filter(Boolean).map(x => x.toLowerCase()));
+    this.setState(s => ({ imp: { ...s.imp, saving: false, err, rows: rows.filter(r => ![r.name, r.name_ar].filter(Boolean).some(k => have.has(k.toLowerCase()))) } }));
+  }
+  csvSample() {
+    const rows = ["name,name_ar,category,price,sale_price,description,description_ar", 'Cappuccino,كابتشينو,Hot drinks,3.50,,"Espresso, steamed milk and foam",إسبريسو مع حليب ورغوة', "Iced Latte,لاتيه مثلج,Cold drinks,4.00,3.25,Espresso over cold milk and ice,إسبريسو مع حليب بارد وثلج", "Cheesecake,تشيز كيك,Desserts,5.50,,Baked cheesecake with berries,تشيز كيك مخبوز مع التوت"];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "dinelabs-menu-example.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   renderVals() {
     const st = this.state, q = st.q.trim().toLowerCase(), CL = st.cats.length ? st.cats : CATS, curSym = window.__dlCurrency || "€";
@@ -506,15 +621,17 @@ class Component extends DCLogic {
       limOpen: !!st.lim, closeLim: () => this.setState({ lim: false }), limSales: () => { this.setState({ lim: false }); window.open("https://wa.me/995558000872", "_blank"); },
       addProduct: () => (this.props.plan === "free" || this.props.plan === "suspended") && st.items.length >= 50 ? this.setState({ lim: true }) : this.setState({ ed: { id: Date.now(), name: "", ar: "", cats: CL[0] ? [CL[0]] : [], price: "", tags: [], on: true, photo: 0, icon: "utensils", groups: [], isNew: true } }),
       ed, closeEd: () => this.setState({ ed: null }), stop: (ev) => ev.stopPropagation(),
-      importOpen: st.imp, openImport: () => this.setState({ imp: true }), closeImport: () => this.setState({ imp: false, importing: false }),
-      sources: SOURCES.map(([icon, label, sub], i) => ({ icon, label, sub, pick: () => this.setState({ src: i }), border: st.src === i ? "#14110F" : "#EAEAE8", bg: st.src === i ? "#FAFAFA" : "#fff" })),
-      importLabel: st.importing ? "Continue" : "Continue",
-      startImport: () => {
-        const chosen = (SOURCES[st.src] || [])[1] || "Menu";
-        this.setState({ imp: false, importing: false });
-        window.open(`https://wa.me/995558000872?text=${encodeURIComponent(`Hi Dinelabs team, I'd like to import my menu via ${chosen}`)}`, "_blank");
-        this.t("Opening onboarding concierge on WhatsApp");
-      },
+      importOpen: !!st.imp, openImport: () => !(st.imp && st.imp.saving) && this.setState({ imp: {} }), closeImport: () => !(st.imp && st.imp.saving) && this.setState({ imp: null }),
+      chooseCsv: () => this.chooseCsv(), saveCsv: () => this.saveCsv(), csvSample: () => this.csvSample(),
+      imp: (() => {
+        const im = st.imp || {}, rows = im.rows || [], skipped = im.skipped || [], free = this.props.plan === "free" || this.props.plan === "suspended", room = free ? Math.max(0, 50 - st.items.length) : Infinity;
+        const n = Math.min(rows.length, room), off = !n || !!im.saving, newCats = new Set(rows.map(r => r.category.toLowerCase()).filter(c => !st.catAll.includes(c))).size;
+        return { err: im.err || "", pick: !im.rows, review: !!im.rows, saving: !!im.saving, off, btnBg: off ? "#EAEAE8" : "#C2300B", btnInk: off ? "#5A5A57" : "#fff",
+          stats: [{ n, label: "New products" }, { n: newCats, label: "New categories" }, { n: skipped.length, label: "Skipped rows" }], limit: rows.length > room,
+          btn: im.saving ? `Importing ${im.done || 0} of ${rows.length}` : n === 1 ? "Import 1 product" : `Import ${n} products`,
+          hasRows: rows.length > 0, more: rows.length > 100 ? rows.length - 100 : "", hasSkipped: skipped.length > 0, skipped,
+          rows: rows.slice(0, 100).map(r => ({ name: r.name || r.name_ar, sub: [r.category, r.name ? r.name_ar : "", r.description || r.description_ar].filter(Boolean).join(" · "), price: curSym + (r.sale_price || r.price).toFixed(2), was: r.sale_price ? curSym + r.price.toFixed(2) : "" })) };
+      })(),
     };
   }
 }

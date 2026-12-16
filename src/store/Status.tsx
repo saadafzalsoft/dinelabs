@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Banknote, Bike, Check, ChefHat, ChevronRight, CircleX, Clock, MapPin, MessageCircle, Navigation, Phone, ShoppingBag, Store as StoreIcon, Utensils, X } from "lucide-react";
+import { Banknote, Bike, Check, ChefHat, ChevronRight, CircleX, Clock, CreditCard, MapPin, MessageCircle, Navigation, Phone, ShoppingBag, Store as StoreIcon, Utensils, X } from "lucide-react";
 import { tr } from "../data/types";
 import { t } from "../ui/strings";
 import { useC } from "./ctx";
@@ -138,7 +138,7 @@ export function StatusPage({ o, back, again }: { o: PlacedOrder; back: () => voi
             {o.totals.tip ? <div><dt>{t(lang, "tipLine")}</dt><dd>{m(o.totals.tip)}</dd></div> : null}
             <div className="tot"><dt>{t(lang, "total")}</dt><dd>{m(o.totals.total)}</dd></div>
           </dl>
-          <div className="os-pay"><Banknote size={18} /><span>{t(lang, "payCash", { v: m(o.totals.total) })}{o.payWith ? <small>{t(lang, "bringChange", { v: m(o.payWith) })}</small> : null}</span></div>
+          <div className="os-pay">{o.paymentMethod === "card_store" ? <CreditCard size={18} /> : <Banknote size={18} />}<span>{t(lang, o.paymentMethod === "card_store" ? "payCard" : "payCash", { v: m(o.totals.total) })}{o.payWith ? <small>{t(lang, "bringChange", { v: m(o.payWith) })}</small> : null}</span></div>
           {o.note ? <p className="os-onote">“{o.note}”</p> : null}
         </aside>
       </div>

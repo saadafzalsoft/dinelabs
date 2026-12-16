@@ -336,6 +336,7 @@ export function adaptDbOrderToPlaced(doc: Record<string, unknown>): PlacedOrder 
     address: doc.address && typeof doc.address === "object" ? (doc.address as PlacedOrder["address"]) : undefined,
     note: doc.note ? String(doc.note) : doc.notes ? String(doc.notes) : undefined,
     payWith: doc.payWith !== undefined ? (doc.payWith as number | null) : null,
+    paymentMethod: doc.paymentMethod === "card_store" ? "card_store" : "cash",
     lines: rawLines,
     extras: (doc.extras as PlacedOrder["extras"]) || { promo: null, tip: 0, oos: "remove" },
     totals,

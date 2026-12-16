@@ -107,6 +107,7 @@ class Component extends DCLogic {
           t: typeKey,
           status,
           card: o.paymentMethod === 'card' || o.paymentStatus === 'paid' || Boolean(o.isPaid),
+          atStore: o.paymentMethod === 'card_store', // card on the store's own machine: never charged online, so never refunded here
           items,
           total: Number(o.total) || 0,
           tip: Number(o.tip) || 0,
@@ -122,8 +123,9 @@ class Component extends DCLogic {
   pay(r) {
     if (r.failed) return ["Card payment failed", "circle-alert", "#FFE6DE", "#C2300B", "#FFC0AC", ""];
     if (r.status !== "Completed" && r.card) return ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8", `Refunded ${money(r.total)}`];
+    if (r.status !== "Completed" && r.atStore) return ["Card · to collect", "credit-card", "#fff", "#5A5A57", "#EAEAE8", ""];
     if (r.status !== "Completed") return ["Cash · to collect", "banknote", "#fff", "#5A5A57", "#EAEAE8", ""];
-    return r.card ? ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8", ""] : ["Paid · Cash", "banknote", "#fff", "#14110F", "#EAEAE8", ""];
+    return r.card || r.atStore ? ["Paid · Card", "credit-card", "#fff", "#14110F", "#EAEAE8", ""] : ["Paid · Cash", "banknote", "#fff", "#14110F", "#EAEAE8", ""];
   }
   renderVals() {
     const st = this.state, q = st.q.trim().toLowerCase().replace("#", "");
@@ -135,7 +137,7 @@ class Component extends DCLogic {
       (r.ts >= sinceMs) &&
       (st.type === "all" || r.t[0] === st.type) &&
       (st.status === "all" || r.status === st.status) &&
-      (st.payFilter === "all" || (st.payFilter === "Card" ? r.card : !r.card)) &&
+      (st.payFilter === "all" || (st.payFilter === "Card") === (r.card || r.atStore)) &&
       (!q || String(r.no).includes(q) || r.name.toLowerCase().includes(q) || r.phone.replace(/\s/g, "").includes(q.replace(/\s/g, "")))
     );
     const sInk = (s) => s === "Completed" ? "#14110F" : "#C2300B";

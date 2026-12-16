@@ -33,6 +33,8 @@ export interface Branch {
   delivery: { on: boolean; zones: Zone[]; areas: Area[]; freeArea?: boolean };
   dinein: { on: boolean; tables: number };
   tips: { on: boolean; pcts: number[] };
+  /** The store has a card machine: pickup and table orders can be paid by card there. Nothing is charged online. */
+  cardAtStore?: boolean;
   plan: "free" | "premium";
 }
 export interface AddonOption { id: string; name: T; price: number; inStock: boolean; default?: boolean }

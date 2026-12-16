@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Banknote, Bike, Check, ChevronDown, LoaderCircle, LocateFixed, MapPin, Navigation, Plus, ShoppingBag, Store as StoreIcon, Tag, TriangleAlert, Utensils, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, Bike, Check, ChevronDown, CreditCard, LoaderCircle, LocateFixed, MapPin, Navigation, Plus, ShoppingBag, Store as StoreIcon, Tag, TriangleAlert, Utensils, X } from "lucide-react";
 import { tr, type OrderType } from "../data/types";
 import { areaAt, needsSpot, orderTypes, zoneFor, type Spot } from "../data/logic";
 import { t } from "../ui/strings";
@@ -11,7 +11,7 @@ import { Unlock } from "./Offers";
 import { DIALS, dialFor, flagOf, isoFor } from "../data/dial";
 
 export interface CheckoutData {
-  name: string; phone: string; cc: string; address?: Address; saveAddr: boolean; note: string; payWith: number | null;
+  name: string; phone: string; cc: string; address?: Address; saveAddr: boolean; note: string; payWith: number | null; card: boolean;
 }
 /** Every country's code, sorted by name; codes shared by several countries (+1, +7) appear once per country. */
 const CC = DIALS.slice().sort((a, b) => a.name.localeCompare(b.name));
@@ -180,13 +180,14 @@ export function Checkout({ place, back, geo }: { place: (d: CheckoutData) => Pro
   const [saveAddr, setSaveAddr] = useState(true);
   // The customer's spot lives in the store page, so the basket and the fee use it too.
   const loc = c.spot, setLoc = c.setSpot; const [locState, setLocState] = useState<"" | "getting" | "fail" | "denied">("");
-  const [note, setNote] = useState(""); const [payWith, setPayWith] = useState<number | null>(null);
+  const [note, setNote] = useState(""); const [payWith, setPayWith] = useState<number | null>(null); const [byCard, setByCard] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({}); const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false); const [failed, setFailed] = useState<"" | "fail" | "open" | "closed">("");
   const refs = useRef<Partial<Record<Field, HTMLElement | null>>>({});
 
   const types = orderTypes(b).filter((x) => x.type !== "dinein");
   const delivery = type === "delivery", dine = type === "dinein" || !!table;
+  const cardOk = !delivery && !!b.cardAtStore; // the card machine is at the store
   const savedAddr = addrSel !== "new" ? usable.find((a) => a.id === addrSel) : undefined;
   // A saved address picks its area the first time checkout opens.
   useEffect(() => { if (savedAddr && savedAddr.area !== area?.id) c.setArea(savedAddr.area); }, []); // eslint-disable-line
@@ -244,7 +245,7 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
     const address: Address | undefined = !delivery ? undefined : savedAddr ? { ...savedAddr, loc: loc || savedAddr.loc }
       : { id: makeAddrId(addrSeqRef.current), area: area!.id, areaText: freeArea ? areaText.trim() : undefined, street: street.trim(), building: building.trim(), floor: floor.trim() || undefined, landmark: landmark.trim() || undefined, loc: loc || undefined };
     setSending(true);
-    try { await place({ name: name.trim(), cc, phone: normPhone(cc, phone), address, saveAddr: !savedAddr && saveAddr, note: note.trim(), payWith }); }
+    try { await place({ name: name.trim(), cc, phone: normPhone(cc, phone), address, saveAddr: !savedAddr && saveAddr, note: note.trim(), payWith: delivery ? payWith : null, card: byCard && cardOk }); }
     catch (e) { const k = e instanceof Error ? e.message : ""; setFailed(k === "order_open" ? "open" : k === "store_closed" ? "closed" : "fail"); setSending(false); }
   };
 
@@ -362,7 +363,12 @@ const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.ran
           {/* Payment, promo, tip, note */}
           <section className="co-sec" aria-labelledby="co-pay">
             <h2 id="co-pay" className="co-h">{t(lang, "payment")}</h2>
-            <div className="row"><span className="ic"><Banknote size={18} /></span><span className="tx"><b>{dine ? t(lang, "cashTable") : delivery ? t(lang, "cashDel") : t(lang, "cashPick")}</b><small>{t(lang, "cashOnly")}</small></span></div>
+            {cardOk ? (
+              <div className="co-addrs" role="radiogroup" aria-label={t(lang, "payment")}>
+                <button role="radio" aria-checked={!byCard} className="row" onClick={() => setByCard(false)}><span className="radio" aria-hidden /><span className="tx"><b>{t(lang, dine ? "cashTable" : "cashPick")}</b></span><Banknote size={20} aria-hidden /></button>
+                <button role="radio" aria-checked={byCard} className="row" onClick={() => setByCard(true)}><span className="radio" aria-hidden /><span className="tx"><b>{t(lang, dine ? "cardTable" : "cardPick")}</b><small>{t(lang, "cardSub")}</small></span><CreditCard size={20} aria-hidden /></button>
+              </div>) : (
+              <div className="row"><span className="ic"><Banknote size={18} /></span><span className="tx"><b>{dine ? t(lang, "cashTable") : delivery ? t(lang, "cashDel") : t(lang, "cashPick")}</b><small>{t(lang, "cashOnly")}</small></span></div>)}
             {delivery && notes.length ? (
               <div className="co-chips">
                 <div className="lb">{t(lang, "payWith")} <small className="mute">· {t(lang, "optional2")}</small></div>

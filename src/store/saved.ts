@@ -36,6 +36,8 @@ export const FINAL: OrderStatus[] = ["done", "rejected", "cancelled"];
 export interface PlacedOrder {
   id: string; number: string; store: string; type: OrderType; table?: number;
   customer: { name: string; phone: string }; address?: Address; note?: string; payWith?: number | null;
+  /** card_store: by card on the store's own machine. Not "card", which Manager and the app read as already paid. */
+  paymentMethod?: "cash" | "card_store";
   lines: Line[]; extras: Extras; totals: { subtotal: number; discount: number; fee: number; tip: number; total: number };
   at: number; status: OrderStatus; readyAt?: string; reason?: string; reasonAr?: string;
   /** Readable lines for the store (Manager / App): name, unit price with choices, choices, note. */
