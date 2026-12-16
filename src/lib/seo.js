@@ -54,12 +54,12 @@ export function jsonLd(page, lang, prod) {
   const graph = [];
   const org = {
     '@type': 'Organization', '@id': ORG_ID, name: o.name, url: DOMAIN + '/', logo: DOMAIN + '/assets/brand/dinelabs-logo.png',
-    email: o.email, telephone: o.phone, foundingDate: o.foundingDate,
+    email: o.email, telephone: [o.phone, o.phone2], foundingDate: o.foundingDate,
     address: { '@type': 'PostalAddress', addressLocality: o.city, addressCountry: o.country, ...(o.streetAddress ? { streetAddress: o.streetAddress } : {}) },
     areaServed: ['LB', 'SA'],
     sameAs: [site.links.instagram, site.links.linkedin].filter(Boolean),
     ...(o.founders?.length ? { founder: o.founders.map((f) => ({ '@type': 'Person', name: f.name, ...(f.url ? { sameAs: [f.url] } : {}) })) } : {}),
-    contactPoint: { '@type': 'ContactPoint', contactType: 'sales', telephone: o.phone, email: o.email, availableLanguage: ['English', 'Arabic'] },
+    contactPoint: [o.phone, o.phone2].map((telephone) => ({ '@type': 'ContactPoint', contactType: 'sales', telephone, email: o.email, availableLanguage: ['English', 'Arabic'] })),
   };
   if (page === 'home') {
     graph.push(org, { '@type': 'WebSite', '@id': DOMAIN + '/#website', url: DOMAIN + '/', name: 'Dinelabs', inLanguage: ['en', 'ar'], publisher: { '@id': ORG_ID } });

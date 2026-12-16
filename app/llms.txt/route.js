@@ -16,7 +16,7 @@ export function GET() {
 
 > Dinelabs is a commission-free online ordering platform for restaurants and coffee shops in Lebanon and Saudi Arabia. Each restaurant gets its own ordering page (dinelabs.co/restaurant-name) for pickup, delivery with its own drivers, and QR table ordering. Guests order from a link or QR code with nothing to download. Dinelabs takes 0% commission. The Free plan covers pickup orders; Premium costs $${p.premium} a month and adds table ordering, delivery, add-ons, menu translation in 100+ languages and custom branding, with the first 30 days free.
 
-Founded in ${o.foundingDate}, based in ${o.city}, Lebanon. Website in English and Arabic. Contact: ${o.email}, WhatsApp ${o.phone}.
+Founded in ${o.foundingDate}, based in ${o.city}, Lebanon. Website in English and Arabic. Contact: ${o.email}, WhatsApp ${o.phone} (main) or ${o.phone2}.
 
 ## Main pages
 - [Home](${DOMAIN}/): ${seo.home.en.description}

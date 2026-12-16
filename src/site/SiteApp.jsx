@@ -62,6 +62,7 @@ export default class SiteApp extends React.Component {
     linkedin: 'https://www.linkedin.com/company/dinelabs/',
     waitlist: '/api/support',
     wa: '995558000872',
+    wa2: '96171407202',
   };
   url(k) {
     return this.CFG[k] || '#todo-' + k;
@@ -1178,6 +1179,7 @@ export default class SiteApp extends React.Component {
           igUrl: this.url('instagram'),
           liUrl: this.url('linkedin'),
           waGeneral: waG,
+          waSecond: waG.replace('wa.me/' + this.CFG.wa, 'wa.me/' + this.CFG.wa2),
           waDemo: wa("Hi Dinelabs, I'd like to book a demo.", 'مرحبًا Dinelabs، أريد حجز عرض توضيحي.'),
           waChat:
             s.page === 'pricing'

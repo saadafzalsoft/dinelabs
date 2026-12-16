@@ -10,12 +10,14 @@
     "instagram": "https://www.instagram.com/dinelabs.co/",
     "linkedin": "https://www.linkedin.com/company/dinelabs/",
     "waitlist": "/api/support",
-    "wa": "995558000872"
+    "wa": "995558000872",
+    "wa2": "96171407202"
   },
   "organization": {
     "name": "Dinelabs",
     "email": "team@dinelabs.co",
     "phone": "+995558000872",
+    "phone2": "+96171407202",
     "city": "Beirut",
     "country": "LB",
     "streetAddress": "BDD, Bechara El Khoury",
