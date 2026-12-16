@@ -4,6 +4,7 @@ import { resolveTier } from '@/lib/plans';
 import { hashPassword, signToken, verifyToken } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta-capi';
 import { sendSignupAlert } from '@/lib/signup-alert';
+import { sendSignupToSheet } from '@/lib/signup-sheet';
 import { signupSourceOf } from '@/lib/signup-source';
 import { ObjectId } from 'mongodb';
 import { getClientIp, rateLimit, getRateLimitHeaders } from '@/lib/rate-limit';
@@ -348,6 +349,7 @@ export async function POST(request) {
     // Email the team about the new store, once the response is on its way
     const signupMethod = { signup_google_verified: 'Google', signup_apple_verified: 'Apple' }[verifiedClaims.purpose] || 'Email';
     after(() => sendSignupAlert(newTenant, { method: signupMethod }));
+    after(() => sendSignupToSheet(newTenant));
 
     // Sign session token
     const token = signToken({
