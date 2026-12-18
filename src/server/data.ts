@@ -24,7 +24,8 @@ async function findTenantSiblings(db: Awaited<ReturnType<typeof getDb>>, tenant:
     queries.push({ ownerEmail: tenant.ownerEmail });
   }
   if (queries.length === 1) return [tenant];
-  const siblings = await db.collection("tenants").find({ $or: queries }).toArray();
+  // A deleted (archived) branch doesn't show in the branch list of the others.
+  const siblings = (await db.collection("tenants").find({ $or: queries }).toArray()).filter((x) => x.status !== "archived" || String(x._id) === String(tenant._id));
   return siblings.length ? (siblings as Record<string, unknown>[]) : [tenant];
 }
 
@@ -107,6 +108,8 @@ export async function getStoreRaw(slug: string): Promise<Store | null> {
       { projection: { managerPasswordPlain: 0, billing: 0, ledger: 0, notifications: 0, assignedNotifications: 0, heard: 0, signupSource: 0, notes: 0, pin: 0, pushTokens: 0 } }
     )) as Record<string, unknown> | null;
 
+    // A store whose owner deleted their account is gone for customers straight away (its data is erased after 30 days).
+    if (tenant && tenant.status === "archived") return null;
     if (tenant) {
       const tid = String(tenant._id);
       const [siblings, categories, products, modifierGroups, promotions, tablesCount] = await Promise.all([

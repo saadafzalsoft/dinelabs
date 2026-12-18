@@ -38,7 +38,18 @@ export async function GET(request) {
           responseData.tenantLogoUrl = tenant.logoUrl;
         }
       }
-    } else if (session.tenantId) {
+    } else {
+      // A deleted account (or a store whose owner deleted it) is signed out on every device, not only this one.
+      const user = await db.collection('users').findOne({ email: String(session.email || '').toLowerCase() }, { projection: { status: 1 } });
+      const tid = session.tenantId ? String(session.tenantId) : '';
+      const store = tid ? await db.collection('tenants').findOne({ _id: { $in: [tid, ...(ObjectId.isValid(tid) ? [new ObjectId(tid)] : [])] } }, { projection: { status: 1 } }) : null;
+      if (!user || user.status === 'deactivated' || store?.status === 'archived') {
+        const res = NextResponse.json({ authenticated: false }, { status: 401 });
+        res.cookies.delete('dinelabs_session');
+        return res;
+      }
+    }
+    if (session.role !== 'superadmin' && session.tenantId) {
       const queryId = session.tenantId.toString();
       let tenant = await db.collection('tenants').findOne({ _id: queryId });
       if (!tenant) {
