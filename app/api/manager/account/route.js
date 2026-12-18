@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { revokeAppleForUser } from '@/lib/appleAuth';
+import { deletionRequest } from '@/lib/account-deletion';
 import { getSessionFromRequest, getAuthorizedTenantId } from '@/lib/auth';
 
 export async function GET(request) {
@@ -84,9 +85,11 @@ export async function DELETE(request) {
 
     const db = await getDb();
     const deleting = await db.collection('users').findOne({ email: session.email }, { projection: { appleId: 1 } });
+    // Marked as asked by the person: lib/account-deletion.js deletes it for good after 30 days.
+    const asked = deletionRequest(String(session.email).toLowerCase());
     await db.collection('users').updateOne(
       { email: session.email },
-      { $set: { status: 'deactivated', deactivatedAt: new Date(), updatedAt: new Date() } }
+      { $set: { status: 'deactivated', deactivatedAt: new Date(), updatedAt: new Date(), ...asked } }
     );
     // Signed in with Apple: revoke Dinelabs' access in the person's Apple ID too (App Store requirement).
     if (deleting?.appleId) await revokeAppleForUser(db, deleting.appleId);
@@ -98,7 +101,7 @@ export async function DELETE(request) {
           { ownerEmail: session.email },
         ]
       },
-      { $set: { status: 'archived', archivedAt: new Date() } }
+      { $set: { status: 'archived', archivedAt: new Date(), ...asked } }
     );
 
     const res = NextResponse.json({ success: true });

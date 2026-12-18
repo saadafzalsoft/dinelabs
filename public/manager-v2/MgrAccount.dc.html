@@ -53,7 +53,7 @@
   <div onClick="{{ closeDel }}" style="position:fixed;inset:0;z-index:75;background:rgba(20,17,15,.45);display:grid;place-items:{{ ui.place }};padding:{{ ui.pad }};animation:fadein .2s both">
     <div onClick="{{ stop }}" style="width:100%;max-width:460px;background:#fff;border-radius:{{ ui.radius }};padding:24px;display:flex;flex-direction:column;gap:12px;animation:{{ ui.anim }};max-height:92dvh;overflow-y:auto;padding-bottom:{{ ui.safe }}">
       <b style="font-size:18px;font-weight:600">Delete your account?</b>
-      <span style="font-size:14px;color:#14110F;line-height:1.5">Your storefront goes offline now for every branch and your account is deactivated.</span>
+      <span style="font-size:14px;color:#14110F;line-height:1.5">Your storefront goes offline now for every branch. Your account and its data are deleted for good after 30 days. To cancel before then, message us on WhatsApp.</span>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button onClick="{{ closeDel }}" style="height:44px;padding:0 20px;border-radius:12px;border:1px solid #DADAD7;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Keep account</button><button onClick="{{ confirmDel }}" style="height:44px;padding:0 20px;border-radius:12px;border:0;background:#C2300B;color:#fff;font-size:14px;font-weight:600;cursor:pointer">Delete account</button></div>
     </div>
   </div>

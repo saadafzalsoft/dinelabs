@@ -1,13 +1,20 @@
-// Runs once when the server starts. Ends free Premium trials that are over: at start, then every hour.
+// Runs once when the server starts. At start, then every hour: ends free Premium trials that are over,
+// and deletes accounts whose owners asked for it more than 30 days ago.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-  const [{ getDb }, { endExpiredTrials }] = await Promise.all([import('./lib/db'), import('./lib/trials')]);
+  const [{ getDb }, { endExpiredTrials }, { purgeDeletedAccounts }] = await Promise.all([import('./lib/db'), import('./lib/trials'), import('./lib/account-deletion')]);
   const sweep = async () => {
     try {
       const n = await endExpiredTrials(await getDb());
       if (n) console.log(`Ended ${n} Premium trial(s)`);
     } catch (err) {
       console.error('Ending expired trials failed:', err);
+    }
+    try {
+      const { users, stores } = await purgeDeletedAccounts(await getDb());
+      if (users || stores) console.log(`Deleted ${users} account(s) and ${stores} store(s) 30 days after their owners asked`);
+    } catch (err) {
+      console.error('Deleting closed accounts failed:', err);
     }
   };
   setTimeout(sweep, 15 * 1000).unref();
