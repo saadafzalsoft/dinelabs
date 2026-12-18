@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { getDb } from '@/lib/db';
 import { resolveTier } from '@/lib/plans';
+import { SIGNUP_TRIAL_MONTHS, addMonths, trialFields } from '@/lib/trials';
 import { hashPassword, signToken, verifyToken } from '@/lib/auth';
 import { sendMetaCapiEvent } from '@/lib/meta-capi';
 import { sendSignupAlert } from '@/lib/signup-alert';
@@ -236,9 +237,10 @@ export async function POST(request) {
       );
     }
 
-    // Self-service signup starts on Free tier (t0) with a 30-day trial; paid tiers require billing/Super Admin
-    const targetTierId = 't0';
-    const chosenTier = await resolveTier(db, targetTierId);
+    // Self-service signup starts on a free 3-month Premium trial (everything on), then moves to Free
+    // unless a payment is recorded in Super Admin (lib/trials.js endExpiredTrials).
+    const trial = trialFields(addMonths(new Date(), SIGNUP_TRIAL_MONTHS));
+    const chosenTier = await resolveTier(db, 't2');
 
     const { countryCode, countryName, baseCurrency } = resolveCountryAndCurrency(country, rawCountryCode, currency);
     const resolvedTimezone = (timezone && typeof timezone === 'string' && timezone.trim())
@@ -257,8 +259,9 @@ export async function POST(request) {
       name: store.trim(),
       restaurantName: store.trim(),
       logoUrl: '',
-      tier: chosenTier._id,
-      tierTag: 'Free',
+      tier: trial.tier,
+      tierTag: 'Premium',
+      billing: trial.billing,
       status: 'active',
       ownerName: name.trim(),
       ownerEmail: normEmail,
@@ -287,7 +290,7 @@ export async function POST(request) {
       languages: ['en'],
       defaultLanguage: 'en',
       ...(signupMenu && (signupMenu.link || (Array.isArray(signupMenu.files) && signupMenu.files.length > 0)) ? { signupMenu } : {}),
-      trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      trialEndsAt: trial.trialEndsAt,
       createdAt: new Date()
     };
 

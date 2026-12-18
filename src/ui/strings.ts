@@ -23,6 +23,7 @@ const S = {
   basket: ["Your basket", "سلتك"], basketEmpty: ["Your basket is empty", "سلتك فارغة"], basketEmptySub: ["Add something from the menu to start your order.", "أضف شيئاً من القائمة لتبدأ طلبك."],
   checkout: ["Go to checkout", "إلى الدفع"], subtotal: ["Subtotal", "المجموع الفرعي"], total: ["Total", "المجموع"],
   closedBar: ["Ordering opens {w} at {t}", "يبدأ الطلب {w} الساعة {t}"], pausedBar: ["Not taking orders right now", "لا نستقبل طلبات الآن"],
+  tableOffBar: ["Ordering from the table isn't available here. Please order at the counter.", "الطلب من الطاولة غير متاح هنا. يرجى الطلب من الكاونتر."],
   info: ["Store info", "معلومات المتجر"], perKg: ["per kg", "للكيلو"], kg: ["{n} kg", "{n} كغ"],
   belowMin: ["Add {v} more for delivery", "أضف {v} للتوصيل"], language: ["Language", "اللغة"], aiNote: ["Translated automatically", "مترجمة تلقائياً"],
   more: ["more", "المزيد"], orderAgain: ["Order again", "اطلب مجدداً"],

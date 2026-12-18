@@ -16,6 +16,8 @@ export type { Line };
 export interface Ctx {
   store: Store; br: Branding; tk: Tokens; lang: Lang; ar: boolean; preset: Preset; os: OpenState;
   type: OrderType; area?: Area; zone: Zone | null; canOrder: boolean; table?: number;
+  /** A table QR code was scanned but this branch isn't taking dine-in orders. */
+  tableOff?: boolean;
   /** The customer's spot (location or picked address); decides the ring where the store has no area list. */
   spot: Spot | null; setSpot: (s: Spot | null) => void;
   /** Why ordering is off right now (closed, paused, out of zone), or null. */

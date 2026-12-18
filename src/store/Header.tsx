@@ -53,7 +53,7 @@ function Meta() {
 /** The top of the menu: cover (optional), identity and one line of facts. Pickup or delivery is chosen at checkout;
  *  dine-in only appears after scanning a table's QR code. */
 export function Header() {
-  const { store, br, lang, table } = useC();
+  const { store, br, lang, table, tableOff } = useC();
   const b = store.branch;
   const cover = br.cover && !!store.cover;
   const showLogo = br.header !== "name" && !!store.logo, showName = br.header !== "logo" || !store.logo;
@@ -68,7 +68,7 @@ export function Header() {
           <Meta />
         </div>
       </div>
-      {table ? <div className="wrap"><p className="note hd-table"><Utensils size={18} /><span><b>{t(lang, "table", { n: table })}</b> · {t(lang, "dineinHere", { n: table })}</span></p></div> : null}
+      {table ? <div className="wrap"><p className="note hd-table"><Utensils size={18} /><span><b>{t(lang, "table", { n: table })}</b> · {tableOff ? t(lang, "tableOffBar") : t(lang, "dineinHere", { n: table })}</span></p></div> : null}
       {store.announcement && b.plan === "premium" ? <div className="wrap"><p className="hd-ann"><Megaphone size={16} />{tr(store.announcement, lang)}</p></div> : null}
       <Offers />
     </header>);

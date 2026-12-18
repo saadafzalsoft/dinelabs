@@ -2,8 +2,15 @@
 // and deletes accounts whose owners asked for it more than 30 days ago.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-  const [{ getDb }, { endExpiredTrials }, { purgeDeletedAccounts }] = await Promise.all([import('./lib/db'), import('./lib/trials'), import('./lib/account-deletion')]);
+  const [{ getDb }, { endExpiredTrials, grantLaunchTrial }, { purgeDeletedAccounts }] = await Promise.all([import('./lib/db'), import('./lib/trials'), import('./lib/account-deletion')]);
   const sweep = async () => {
+    try {
+      // Once ever (it records itself in "migrations"): every store not paying for Premium gets a 3-month trial.
+      const r = await grantLaunchTrial(await getDb());
+      if (r) console.log(`Premium trial: started for ${r.started} store(s), extended for ${r.extended}`);
+    } catch (err) {
+      console.error('Giving the Premium trial failed:', err);
+    }
     try {
       const n = await endExpiredTrials(await getDb());
       if (n) console.log(`Ended ${n} Premium trial(s)`);

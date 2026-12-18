@@ -79,10 +79,15 @@ export function StorePage(p: StorePageProps) {
   const area = areaAt(b, b.delivery.areas.find((a) => a.id === p.areaId) || (b.delivery.freeArea ? b.delivery.areas[0] : undefined), spot);
   const zone = area && !(needsSpot(b) && !spot) ? zoneFor(b, area) : null;
   const paused = !table && avail.length > 0 && !live.length;
-  const canOrder = os.kind === "open" && !paused;
+  // A table's QR code where dine-in isn't on (switched off, paused, or not on the Free plan): say so on the menu,
+  // instead of letting the customer fill a basket the server then refuses at the last step.
+  const dineType = avail.find((x) => x.type === "dinein");
+  const tableOff = !!table && (!dineType || dineType.paused);
+  const canOrder = os.kind === "open" && !paused && !tableOff;
   const ar = lang === "ar";
   const blocked = canOrder ? null
     : os.kind === "closed" ? t(lang, "closedBar", { w: os.when === "today" ? (ar ? "اليوم" : "today") : os.when === "tomorrow" ? (ar ? "غداً" : "tomorrow") : "", t: os.opensAt })
+    : tableOff ? t(lang, "tableOffBar")
     : t(lang, "pausedBar");
 
   // Order again: the last order placed on this device, else what the parent passes (the review page's returning customer).
@@ -117,7 +122,7 @@ export function StorePage(p: StorePageProps) {
   // Adding is confirmed where you look: the + turns into the quantity and the basket count and total update.
   const added = (pr: Product, _from?: Element | null) => { setSaid(t(lang, "added") + ": " + tr(pr.name, lang) + " "); };
   const ctx: Ctx = {
-    store, br, tk, lang, ar, preset: presetOf(store.businessType), os, type: eType, area, zone, spot, setSpot, canOrder, table, blocked,
+    store, br, tk, lang, ar, preset: presetOf(store.businessType), os, type: eType, area, zone, spot, setSpot, canOrder, table, tableOff, blocked,
     m: (v) => money(v, b.currency, lang), lines,
     qtyOf: (id) => +lines.filter((l) => l.id === id).reduce((s, l) => s + l.qty, 0).toFixed(2),
     change: (pr, d, from) => {

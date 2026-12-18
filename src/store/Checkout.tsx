@@ -230,7 +230,7 @@ export function Checkout({ place, back, geo }: { place: (d: CheckoutData) => Pro
     } catch { setLocState("fail"); }
   };
 
-  const stopNow = !canOrder ? (os.kind === "closed" ? t(lang, "closedNow", { s: sname }) : t(lang, "stopped", { s: sname })) : null;
+  const stopNow = !canOrder ? (os.kind === "closed" ? t(lang, "closedNow", { s: sname }) : c.tableOff ? t(lang, "tableOffBar") : t(lang, "stopped", { s: sname })) : null;
   const stopMsg = stopNow || (tot.stop && canOrder && !errs.area ? tot.stop : null);
 const makeAddrId = (seq: number) => (typeof crypto !== "undefined" && crypto.randomUUID ? "a" + crypto.randomUUID().slice(0, 8) : "a" + String(seq));
 
