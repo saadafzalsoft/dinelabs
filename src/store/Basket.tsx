@@ -42,9 +42,10 @@ export function useTotals() {
   const noArea = type === "delivery" && !area;
   const noSpot = type === "delivery" && !!area && needsSpot(store.branch) && !spot;
   // Checkout's blockers (closed, sold out, area, minimum); the basket only stops for the first two.
+  // Area and distance only matter for delivery: a pickup or table order never waits for a delivery zone.
   // Up to MAX_OPEN orders at once (say a pickup and a dine-in); only the next one waits.
   const busy = openOrder && openCount >= MAX_OPEN ? t(lang, "oneOrder", { n: openCount }) : null;
-  const stop = !canOrder ? blocked : busy ? busy : bad.length ? t(lang, "fixLines") : noArea ? t(lang, "areaFirst") : noSpot ? t(lang, "spotFirst") : area && !zone ? (store.branch.delivery.freeArea ? t(lang, "outRange", { k: area.km, s: tr(store.brandName, lang), max: Math.max(...store.branch.delivery.zones.map((z) => z.km)) }) : t(lang, "outZone", { a: tr(area.name, lang) })) : short > 0 ? t(lang, "needMore", { v: m(short) }) : null;
+  const stop = !canOrder ? blocked : busy ? busy : bad.length ? t(lang, "fixLines") : noArea ? t(lang, "areaFirst") : noSpot ? t(lang, "spotFirst") : type === "delivery" && area && !zone ? (store.branch.delivery.freeArea ? t(lang, "outRange", { k: area.km, s: tr(store.brandName, lang), max: Math.max(...store.branch.delivery.zones.map((z) => z.km)) }) : t(lang, "outZone", { a: tr(area.name, lang) })) : short > 0 ? t(lang, "needMore", { v: m(short) }) : null;
   const basketStop = !canOrder ? blocked : busy ? busy : bad.length ? t(lang, "fixLines") : null;
   const zones = store.branch.delivery.zones, minDel = zones.length && type === "delivery" ? Math.min(...zones.map((z) => z.min)) : 0;
   return { busy, byId, subtotal, count, fee, short, freeOver, delivery, discount, promo, promoOk, autoPromo, tip, tipOn, total, issue, bad, stop, basketStop, minDel, round };
