@@ -101,8 +101,9 @@ export async function StoreRoute({ params, searchParams }: P, view: View) {
   }
 
   const tk = tokens(effectiveBranding(store.branding, store.branch.plan));
-  // "?table=3", and links printed from table names like "?table=Table%203" or "T3".
-  const tm = typeof sp.table === "string" ? sp.table.trim().match(/^(?:table|tbl|t)?[\s#_-]*(\d{1,3})$/i) : null;
+  // "?table=3", and links printed from table names in any language: "Table 3", "T3", "Tabelle 1", "Mesa 4", "طاولة 2".
+  // The table is the number at the end of the name (Manager puts the table's name in its QR link).
+  const tm = typeof sp.table === "string" && sp.table.trim().length <= 40 ? sp.table.trim().match(/^[^\d]*?[\s#_-]*(\d{1,3})$/u) : null;
   const table = tm && +tm[1] > 0 ? +tm[1] : undefined;
   const lang0: Lang = sp.lang === "ar" || (!sp.lang && store.branch.languages[0] === "ar") ? "ar" : "en";
   const tz = (tenantDoc?.timezone && typeof tenantDoc.timezone === "string" && tenantDoc.timezone.includes("/"))
