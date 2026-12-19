@@ -8,16 +8,18 @@ const GTM = 'https://www.googletagmanager.com https://*.googletagmanager.com htt
 // Tags GTM loads today: Microsoft Clarity, HubSpot, Meta pixel and its param builder (jsDelivr).
 const TAGS = 'https://*.clarity.ms https://c.bing.com https://*.hs-scripts.com https://*.hs-analytics.net https://*.hs-banner.com https://*.hscollectedforms.net https://*.hubspot.com https://*.hsforms.com https://*.hsforms.net https://*.hubapi.com https://*.usemessages.com https://connect.facebook.net https://www.facebook.com https://cdn.jsdelivr.net';
 const SIGN_IN = 'https://accounts.google.com https://appleid.cdn-apple.com https://appleid.apple.com';
+// Google's website translator, for store languages other than English and Arabic (src/store/autoTranslate.ts).
+const TRANSLATE = 'https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com';
 function buildCsp() {
   const dev = process.env.NODE_ENV !== 'production';
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} ${GTM} ${SIGN_IN} ${TAGS}`,
-    "style-src 'self' 'unsafe-inline' https://*.hubspot.com https://*.hs-banner.com https://fonts.googleapis.com https://cdnjs.cloudflare.com https://accounts.google.com",
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} ${GTM} ${SIGN_IN} ${TAGS} ${TRANSLATE}`,
+    `style-src 'self' 'unsafe-inline' https://*.hubspot.com https://*.hs-banner.com https://fonts.googleapis.com https://cdnjs.cloudflare.com https://accounts.google.com ${TRANSLATE}`,
     "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' data: blob: https:",
-    `connect-src 'self' https://ipwho.is https://api.country.is ${GTM} ${SIGN_IN} ${TAGS}${dev ? ' ws: wss:' : ''}`,
+    `connect-src 'self' https://ipwho.is https://api.country.is ${GTM} ${SIGN_IN} ${TAGS} ${TRANSLATE}${dev ? ' ws: wss:' : ''}`,
     `frame-src 'self' https://www.openstreetmap.org https://www.google.com https://maps.google.com https://www.googletagmanager.com ${SIGN_IN} https://www.facebook.com https://*.hubspot.com https://*.hsforms.net`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",

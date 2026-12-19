@@ -5,14 +5,20 @@ import { t } from "../ui/strings";
 import { useC } from "./ctx";
 import { Flag, MenuLines } from "./Flag";
 import { Offers } from "./Offers";
+import { useAutoLang } from "./autoTranslate";
 
 const LNAME: Record<string, [string, string]> = { en: ["English", "الإنجليزية"], ar: ["Arabic", "العربية"], fr: ["French", "الفرنسية"] };
-export const langName = (l: string, ar: boolean) => LNAME[l]?.[ar ? 1 : 0] || l;
+/** Any other language a store adds ("tr" → "Turkish" / "التركية"), from the browser's own list of language names. */
+const anyLangName = (l: string, ar: boolean) => {
+  try { return new Intl.DisplayNames([ar ? "ar" : "en"], { type: "language" }).of(l) || l; } catch { return l; }
+};
+export const langName = (l: string, ar: boolean) => LNAME[l]?.[ar ? 1 : 0] || anyLangName(l, ar);
 
 /** Language: the round flag of the current language and a ▾, so it reads as something to choose. */
 export function LangPill({ plain }: { plain?: boolean }) {
-  const { lang, ar, open } = useC();
-  return <button className={"tl tl-lang" + (plain ? " plain" : "")} aria-label={`${t(lang, "language")}: ${langName(lang, ar)}`} onClick={() => open("lang")}><Flag l={lang} /><ChevronDown size={15} strokeWidth={2.4} /></button>;
+  const { store, lang, ar, open } = useC();
+  const shown = useAutoLang(store.slug) || lang;
+  return <button className={"tl tl-lang" + (plain ? " plain" : "")} aria-label={`${t(lang, "language")}: ${langName(shown, ar)}`} onClick={() => open("lang")}><Flag l={shown} /><ChevronDown size={15} strokeWidth={2.4} /></button>;
 }
 /** The store's info (hours, contact, sharing) behind a "menu" icon. */
 export function InfoBtn({ plain }: { plain?: boolean }) {
@@ -64,7 +70,7 @@ export function Header() {
       <div className="wrap hd-main">
         {showLogo ? <img className="hd-logo" src={store.logo} alt={showName ? "" : tr(store.brandName, lang)} /> : null}
         <div className="hd-id">
-          <h1 className={"head hd-name" + (showName ? "" : " sr")}>{tr(store.brandName, lang)}</h1>
+          <h1 className={"head hd-name notranslate" + (showName ? "" : " sr")} translate="no">{tr(store.brandName, lang)}</h1>
           <Meta />
         </div>
       </div>

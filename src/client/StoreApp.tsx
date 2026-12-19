@@ -17,6 +17,7 @@ function withLocal(slug: string, x: PlacedOrder): PlacedOrder {
   return { ...x, customer: mine.customer?.phone ? mine.customer : x.customer, address: mine.address?.street ? mine.address : x.address };
 }
 import { applyDoc, type BrandingDoc } from "@/branding/doc";
+import { loadAutoTranslate } from "@/store/autoTranslate";
 
 const LANG_KEY = "dinelabs.lang";
 const wall = (s: string) => new Date(s); // "YYYY-MM-DDTHH:mm:ss" without a zone = the store's wall clock, read locally
@@ -71,6 +72,8 @@ export function StoreApp({ store: base0, view, orderId, table, now0, lang0, prev
       const s = preview ? null : loadBasket(slug); // the preview never touches the owner's own basket
       if (s) { setLines(s.lines); setType(s.type); setArea(s.area); setExtras(s.extras); }
       try { const l = localStorage.getItem(LANG_KEY); if (l === "en" || l === "ar") setLangS(l); setBranchId(localStorage.getItem("dinelabs.branch." + slug)); } catch { /* not available */ }
+      // Another of the store's languages chosen on this device: the English page, translated by Google.
+      if (!embed && !preview && loadAutoTranslate(slug, base.branch.languages)) setLangS("en");
       setReady(true);
     });
     return () => { active = false; };

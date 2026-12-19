@@ -8,6 +8,7 @@ import { useC } from "./ctx";
 import { Sheet } from "./Sheet";
 import { langName } from "./Header";
 import { Flag } from "./Flag";
+import { startAutoTranslate, stopAutoTranslate, useAutoLang } from "./autoTranslate";
 
 /** Where to deliver, without a map: "Use my current location" (the phone's GPS → nearest area and real distance),
  *  or pick from the list, grouped by city. Areas this branch doesn't reach say so, or point to a branch that does. */
@@ -160,21 +161,26 @@ export function InfoSheet({ open, onClose }: { open: boolean; onClose: () => voi
     </Sheet>);
 }
 
-/** The store's languages. English and Arabic are written by people; others are marked as translated automatically. */
+/** The store's languages. English and Arabic are written by people; any other is the page translated by Google. */
 export function LangSheet({ open, onClose, setLang }: { open: boolean; onClose: () => void; setLang: (l: Lang) => void }) {
   const { store, lang, ar } = useC();
-  const [note, setNote] = useState("");
+  const auto = useAutoLang(store.slug);
   return (
-    <Sheet open={open} onClose={() => { setNote(""); onClose(); }} title={t(lang, "language")} side>
+    <Sheet open={open} onClose={onClose} title={t(lang, "language")} side>
       {store.branch.languages.map((l) => {
         const human = l === "en" || l === "ar";
+        const on = auto ? auto === l : lang === l;
         return (
-          <button key={l} className="row" aria-pressed={lang === l} onClick={() => { if (human) { setLang(l as Lang); setNote(""); onClose(); } else setNote(t(lang, "langPreview", { l: langName(l, ar) })); }}>
+          <button key={l} className="row" aria-pressed={on} onClick={() => {
+            if (on) { onClose(); return; }
+            if (!human) { startAutoTranslate(store.slug, l); return; }
+            setLang(l as Lang); onClose();
+            if (auto) stopAutoTranslate(store.slug);
+          }}>
             <Flag l={l} size={28} />
-            <span className="tx"><b>{langName(l, ar)}</b>{!human ? <small>{t(lang, "aiNote")}</small> : null}</span>
-            {lang === l ? <span className="end"><Check size={18} /></span> : null}
+            <span className="tx"><b className="notranslate" translate="no">{langName(l, ar)}</b>{!human ? <small>{t(lang, "aiNote")}</small> : null}</span>
+            {on ? <span className="end"><Check size={18} /></span> : null}
           </button>);
       })}
-      {note ? <p className="note" role="status">{note}</p> : null}
     </Sheet>);
 }
