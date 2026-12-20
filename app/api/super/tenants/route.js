@@ -467,10 +467,16 @@ export async function PUT(request) {
     }
 
     // The owner's login, switched off when they deleted their account: on again. Only the store's owner: a staff
-    // member who deleted their own login stays deleted.
-    if (revive && current.ownerEmail) {
+    // member who deleted their own login stays deleted. Stores made by the team may have no owner email saved:
+    // then the person who deleted the account, if their login belongs to this store.
+    const ownerEmail = String(current.ownerEmail || '').toLowerCase();
+    const askedBy = String(current.deletionRequestedBy || '').toLowerCase();
+    if (revive && (ownerEmail || askedBy)) {
+      const sid = [String(current._id), ...(ObjectId.isValid(String(current._id)) ? [new ObjectId(String(current._id))] : [])];
       await db.collection('users').updateOne(
-        { email: String(current.ownerEmail).toLowerCase(), role: 'manager', status: 'deactivated' },
+        ownerEmail
+          ? { email: ownerEmail, role: 'manager', status: 'deactivated' }
+          : { email: askedBy, role: 'manager', status: 'deactivated', $or: [{ tenantId: { $in: sid } }, { tenantIds: { $in: sid } }] },
         { $set: { status: 'active', updatedAt: new Date() }, $unset: { deletionRequestedAt: '', deletionRequestedBy: '', deactivatedAt: '' } }
       );
     }
