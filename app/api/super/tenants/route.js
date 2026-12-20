@@ -414,6 +414,10 @@ export async function PUT(request) {
     if (brandNotes !== undefined) updateObj.brandNotes = String(brandNotes || '').slice(0, 2000);
 
     const unset = { managerPasswordPlain: '' };
+    // A store its owner deleted, set back to Live (or any status but Archived): the deletion is undone, so the
+    // store isn't erased 30 days later (lib/account-deletion.js) and the owner can sign in again (below).
+    const revive = status !== undefined && status !== 'archived' && (current.status === 'archived' || !!current.deletionRequestedAt);
+    if (revive) Object.assign(unset, { deletionRequestedAt: '', deletionRequestedBy: '', archivedAt: '' });
     if (trialMonths !== undefined) {
       Object.assign(updateObj, trialFields(addMonths(new Date(), trialMonths)));
     } else if (tier !== undefined || paymentEntry) {
@@ -460,6 +464,15 @@ export async function PUT(request) {
 
     if (result.matchedCount === 0) {
       return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
+
+    // The owner's login, switched off when they deleted their account: on again. Only the store's owner: a staff
+    // member who deleted their own login stays deleted.
+    if (revive && current.ownerEmail) {
+      await db.collection('users').updateOne(
+        { email: String(current.ownerEmail).toLowerCase(), role: 'manager', status: 'deactivated' },
+        { $set: { status: 'active', updatedAt: new Date() }, $unset: { deletionRequestedAt: '', deletionRequestedBy: '', deactivatedAt: '' } }
+      );
     }
 
     await db.collection('super_activity').insertOne({
