@@ -6,6 +6,7 @@ import { urlFor } from '../lib/routes';
 import * as CONTENT from '../data/content';
 import { DL_AR } from '../i18n/ar-dictionary';
 import { DL_HERO } from '../data/menus';
+import SITE from '../config/site.json';
 
 export default class SiteApp extends React.Component {
   POOL = [
@@ -307,7 +308,47 @@ export default class SiteApp extends React.Component {
     }
     this.setState({ lang: target });
   }
+  // WebMCP: lets an AI assistant in the browser read our prices and open sign-up or a demo chat.
+  // Only runs in browsers that support navigator.modelContext.
+  registerAgentTools() {
+    const mc = typeof navigator !== 'undefined' && navigator.modelContext;
+    if (!mc || typeof mc.registerTool !== 'function' || window.__dlAgentTools) return;
+    window.__dlAgentTools = true;
+    const out = (o) => ({ content: [{ type: 'text', text: JSON.stringify(o) }] });
+    const abs = (u) => new URL(u, window.location.origin).href;
+    const tools = [
+      {
+        name: 'get_dinelabs_pricing',
+        description: 'Get Dinelabs plans and prices for restaurant online ordering (0% commission).',
+        inputSchema: { type: 'object', properties: {} },
+        execute: async () => out({
+          currency: SITE.pricing.currency,
+          plans: [
+            { name: 'Free', pricePerMonth: SITE.pricing.free, includes: 'Own ordering page, pickup orders, 0% commission' },
+            { name: 'Premium', pricePerMonth: SITE.pricing.premium, includes: 'Table QR ordering, delivery, add-ons, menu translation, custom branding; first 30 days free' },
+          ],
+          signupUrl: abs(this.url('signup')),
+        }),
+      },
+      {
+        name: 'start_dinelabs_signup',
+        description: 'Open the Dinelabs sign-up page so a restaurant owner can create their ordering page.',
+        inputSchema: { type: 'object', properties: {} },
+        execute: async () => { const u = abs(this.url('signup')); window.location.assign(u); return out({ opened: u }); },
+      },
+      {
+        name: 'book_dinelabs_demo',
+        description: 'Get the WhatsApp link to book a Dinelabs demo with the team.',
+        inputSchema: { type: 'object', properties: {} },
+        execute: async () => out({ url: abs('/book-a-demo') }),
+      },
+    ];
+    for (const t of tools) {
+      try { mc.registerTool(t); } catch { /* already registered or unsupported shape */ }
+    }
+  }
   componentDidMount() {
+    this.registerAgentTools();
     this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.setState({
       w: window.innerWidth,

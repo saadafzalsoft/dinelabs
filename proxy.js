@@ -84,6 +84,15 @@ export function proxy(request) {
       NextResponse.rewrite(new URL('/super-v2/Dinelabs%20Super%20v3.dc.html', request.url)), pathname);
   }
 
+  // Homepage for AI agents: Markdown when asked for, and a Link header to the summaries.
+  if (pathname === '/') {
+    const wantsMd = (request.headers.get('accept') || '').includes('text/markdown');
+    const res = wantsMd ? NextResponse.rewrite(new URL('/index.md', request.url)) : NextResponse.next();
+    res.headers.set('Link', '</llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"');
+    res.headers.set('Vary', 'Accept');
+    return applySecurityHeaders(res, pathname);
+  }
+
   return applySecurityHeaders(NextResponse.next(), pathname);
 }
 

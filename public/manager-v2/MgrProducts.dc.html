@@ -162,17 +162,21 @@
       <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
         <sc-if value="{{ imp.err }}"><div role="alert" style="display:flex;gap:10px;background:#FFE6DE;border-radius:12px;padding:12px 14px;font-size:13px;color:#C2300B;line-height:1.45"><i class="icon-circle-alert" style="font-size:16px;margin-top:1px;flex-shrink:0"></i><span>{{ imp.err }}</span></div></sc-if>
         <sc-if value="{{ imp.pick }}">
-          <span style="font-size:14px;color:#14110F;line-height:1.5">Add many products at once from a CSV file. You see everything before it is saved, and your current products are not changed.</span>
-          <button onClick="{{ chooseCsv }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;border:1.5px dashed #C9C9C5;border-radius:14px;background:#FAFAFA;cursor:pointer;text-align:center" style-hover="background:#F4F4F3"><span style="width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid #EAEAE8;display:grid;place-items:center"><i class="icon-sheet" style="font-size:20px"></i></span><b style="font-size:15px;font-weight:600">Choose a CSV file</b><span style="font-size:13px;color:#5A5A57">From Excel or Google Sheets: save or download as CSV</span></button>
+          <span style="font-size:14px;color:#14110F;line-height:1.5">Add many products at once from photos of your menu, a PDF or a CSV file. You see everything before it is saved, and your current products are not changed.</span>
+          <button onClick="{{ chooseMenu }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;border:1.5px dashed #C2300B;border-radius:14px;background:#FFF6F2;cursor:pointer;text-align:center" style-hover="background:#FFEDE5"><span style="width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid #F3D3C7;display:grid;place-items:center;color:#C2300B"><i class="icon-scan-text" style="font-size:20px"></i></span><b style="font-size:15px;font-weight:600">Upload menu photos or a PDF</b><span style="font-size:13px;color:#5A5A57">Up to 10 photos or one PDF. AI reads the names, prices and sizes.</span></button>
+          <button onClick="{{ chooseCsv }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 16px;border:1.5px dashed #C9C9C5;border-radius:14px;background:#FAFAFA;cursor:pointer;text-align:center" style-hover="background:#F4F4F3"><span style="width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid #EAEAE8;display:grid;place-items:center"><i class="icon-sheet" style="font-size:20px"></i></span><b style="font-size:15px;font-weight:600">Choose a CSV file</b><span style="font-size:13px;color:#5A5A57">From Excel or Google Sheets: save or download as CSV</span></button>
           <div style="background:#F4F4F3;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5A5A57;line-height:1.5"><span>The first row must have the column names. Needed:</span><b style="font-weight:600;color:#14110F"><bdi dir="ltr">name, price</bdi></b><span>Optional:</span><b style="font-weight:600;color:#14110F"><bdi dir="ltr">name_ar, category, sale_price, description, description_ar</bdi></b></div>
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><button onClick="{{ csvSample }}" style="height:44px;padding:0 20px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:0 14px;border:1px solid #DADAD7;background:#fff"><i class="icon-download" style="font-size:16px"></i>Download example file</button><span style="font-size:12px;color:#5A5A57">PDF, photos and links are coming soon.</span></div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><button onClick="{{ csvSample }}" style="height:44px;padding:0 20px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:0 14px;border:1px solid #DADAD7;background:#fff"><i class="icon-download" style="font-size:16px"></i>Download example file</button><span style="font-size:12px;color:#5A5A57">Check prices after an AI import: photos can be hard to read.</span></div>
+        </sc-if>
+        <sc-if value="{{ imp.reading }}">
+          <div role="status" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 16px;text-align:center"><i class="icon-loader-circle" style="font-size:28px;color:#C2300B;animation:dlSpin 1s linear infinite"></i><b style="font-size:15px;font-weight:600">Reading your menu</b><span style="font-size:13px;color:#5A5A57">{{ imp.readMsg }}</span></div>
         </sc-if>
         <sc-if value="{{ imp.review }}">
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ imp.stats }}" as="x" hint-placeholder-count="3"><div style="background:#F4F4F3;border-radius:12px;padding:10px 12px"><b style="display:block;font-size:20px;font-weight:600;line-height:1.2">{{ x.n }}</b><span style="font-size:12px;color:#5A5A57">{{ x.label }}</span></div></sc-for></div>
           <sc-if value="{{ imp.limit }}"><div style="background:#FFF0C2;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45">The Free plan allows 50 products. Only the first products that fit will be added.</div></sc-if>
           <sc-if value="{{ imp.hasRows }}"><div style="border:1px solid #EAEAE8;border-radius:14px;max-height:38dvh;overflow-y:auto"><sc-for list="{{ imp.rows }}" as="r" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #EAEAE8"><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere">{{ r.name }}</b><span style="display:block;font-size:12px;color:#5A5A57;overflow-wrap:anywhere">{{ r.sub }}</span></span><span style="text-align:end;white-space:nowrap;font-size:14px"><sc-if value="{{ r.was }}"><s style="color:#8A8A86;font-size:12px;margin-inline-end:6px">{{ r.was }}</s></sc-if><b style="font-weight:600">{{ r.price }}</b></span></div></sc-for><sc-if value="{{ imp.more }}"><div style="display:flex;gap:4px;padding:10px 14px;font-size:13px;color:#5A5A57"><span>{{ imp.more }}</span><span>more products</span></div></sc-if></div></sc-if>
           <sc-if value="{{ imp.hasSkipped }}"><div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><b style="font-weight:600">Rows that will be skipped</b><div style="max-height:18dvh;overflow-y:auto;display:flex;flex-direction:column;gap:4px;color:#5A5A57"><sc-for list="{{ imp.skipped }}" as="k" hint-placeholder-count="2"><span style="display:flex;flex-wrap:wrap;gap:4px 8px"><bdi style="color:#14110F">{{ k.row }}</bdi><span>{{ k.why }}</span></span></sc-for></div></div></sc-if>
-          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px;position:sticky;bottom:0;background:#fff;padding-top:8px"><button onClick="{{ chooseCsv }}" disabled="{{ imp.saving }}" style="height:44px;padding:0 14px;flex:1 1 auto;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:1px solid #DADAD7;background:#fff">Choose another file</button><button onClick="{{ saveCsv }}" disabled="{{ imp.off }}" style="height:44px;padding:0 14px;flex:1 1 auto;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:0;background:{{ imp.btnBg }};color:{{ imp.btnInk }}">{{ imp.btn }}</button></div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px;position:sticky;bottom:0;background:#fff;padding-top:8px"><button onClick="{{ restartImport }}" disabled="{{ imp.saving }}" style="height:44px;padding:0 14px;flex:1 1 auto;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:1px solid #DADAD7;background:#fff">{{ imp.again }}</button><button onClick="{{ saveCsv }}" disabled="{{ imp.off }}" style="height:44px;padding:0 14px;flex:1 1 auto;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:0;background:{{ imp.btnBg }};color:{{ imp.btnInk }}">{{ imp.btn }}</button></div>
         </sc-if>
       </div>
     </div>
@@ -253,6 +257,31 @@ const readCsv = (buf, items) => {
     rows.push({ name, name_ar: ar, category: g("category") || "Menu", price, sale_price: sale > 0 && sale < price ? sale : 0, description: g("description"), description_ar: g("description_ar") });
   });
   return { rows, skipped };
+};
+// ---- Menu import from photos or a PDF, read by AI on the server (/api/products/import/ai).
+// Photos are made smaller first: phone photos are large and the whole upload must stay under 9 MB.
+const shrink = (f) => new Promise((done) => {
+  if (!/^image\//.test(f.type) || f.type === "image/gif") return done(f);
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    c.toBlob((b) => done(b ? new File([b], "menu.jpg", { type: "image/jpeg" }) : f), "image/jpeg", 0.85);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); done(f); };
+  img.src = url;
+});
+// The products the AI found, checked like the rows of a CSV file.
+const aiRows = (found, items) => {
+  const have = new Set(items.flatMap(p => [p.name, p.ar]).filter(Boolean).map(x => x.toLowerCase())), seen = new Set(), rows = [], skipped = [];
+  found.forEach((r) => {
+    const keys = [r.name, r.name_ar].filter(Boolean).map(x => x.toLowerCase()), label = r.name || r.name_ar;
+    if (keys.some(k => have.has(k))) return skipped.push({ row: label, why: "Already in your menu" });
+    if (keys.some(k => seen.has(k))) return skipped.push({ row: label, why: "Found twice" });
+    keys.forEach(k => seen.add(k)); rows.push(r);
+  });
+  return { rows, skipped, ai: true };
 };
 const photo = (p) => p.imageUrl ? `url(${p.imageUrl}) center/cover` : "#F4F4F3";
 const UI = (m) => m ? { place: "end stretch", pad: "0", radius: "20px 20px 0 0", anim: "sheetup .45s cubic-bezier(.32,.72,0,1) both", safe: "env(safe-area-inset-bottom)", fs: "16px" } : { place: "center", pad: "24px", radius: "16px", anim: "rise .3s cubic-bezier(.22,1,.36,1) both", safe: "0px", fs: "14px" };
@@ -336,12 +365,13 @@ class Component extends DCLogic {
     this.loadProducts();
     this._onKey = (ev) => {
       if (ev.key === 'Escape' && (this.state.ed || this.state.delTarget || this.state.pick || (this.state.imp && !this.state.imp.saving) || this.state.lim)) {
+        if (this.state.imp) this.stopReading();
         this.setState({ ed: null, delTarget: null, pick: null, imp: null, lim: false });
       }
     };
     window.addEventListener('keydown', this._onKey);
   }
-  componentWillUnmount() { if (this._onKey) window.removeEventListener('keydown', this._onKey); }
+  componentWillUnmount() { if (this._onKey) window.removeEventListener('keydown', this._onKey); this.stopReading(); }
   upd(id, fn) {
     this.setState(s => ({
       items: s.items.map(p => {
@@ -395,6 +425,52 @@ class Component extends DCLogic {
     };
     inp.click();
   }
+  chooseMenu() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.multiple = true; inp.accept = 'image/*,application/pdf'; inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = () => { const fs = Array.from(inp.files || []); inp.remove(); if (fs.length) this.readMenu(fs); };
+    inp.click();
+  }
+  async readMenu(files) {
+    const pdfs = files.filter(f => f.type === "application/pdf");
+    if (files.length > 10 || (pdfs.length && files.length > 1)) { this.setState({ imp: { err: "Choose up to 10 photos, or one PDF." } }); return; }
+    const ctl = new AbortController(); this._readCtl = ctl;
+    this.setState({ imp: { reading: true, found: 0 } });
+    const fail = (err) => this._readCtl === ctl && this.setState({ imp: { err } });
+    try {
+      const ready = await Promise.all(files.map(shrink));
+      if (ready.reduce((n, f) => n + f.size, 0) > 9 * 1024 * 1024) return fail("These files are too big together. Use fewer pages or a smaller PDF (9 MB at most).");
+      const fd = new FormData(); ready.forEach(f => fd.append('file', f));
+      const res = await fetch('/api/products/import/ai', { method: 'POST', body: fd, signal: ctl.signal });
+      if (!res.ok || !res.body) { const d = await res.json().catch(() => ({})); return fail(d.error || "Reading the menu failed. Please try again."); }
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "", last = null;
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n")) >= 0) {
+          const msg = JSON.parse(buf.slice(0, i) || "{}"); buf = buf.slice(i + 1);
+          if (msg.found !== undefined && this._readCtl === ctl) this.setState({ imp: { reading: true, found: msg.found } });
+          if (msg.items || msg.error) last = msg;
+        }
+      }
+      if (this._readCtl !== ctl) return;
+      if (!last || last.error) return fail((last && last.error) || "Reading the menu failed. Please try again.");
+      this.setState({ imp: aiRows(last.items, this.state.items) });
+    } catch (e) {
+      if (e.name !== "AbortError") fail("No connection. Please try again.");
+    }
+  }
+  stopReading() { if (this._readCtl) this._readCtl.abort(); this._readCtl = null; }
+  // Sizes found on a photo menu are saved after the products exist.
+  async saveSizes(rows) {
+    const byName = new Map(); this.state.items.forEach(p => [p.name, p.ar].filter(Boolean).forEach(n => byName.set(n.toLowerCase(), p)));
+    for (const r of rows) {
+      const p = byName.get(String(r.name || r.name_ar).toLowerCase());
+      if (!p || !r.sizes || r.sizes.length < 2) continue;
+      const variations = r.sizes.map(z => ({ name: z.name_ar ? { en: z.name || z.name_ar, ar: z.name_ar } : (z.name || ""), price: z.price }));
+      await fetch('/api/products', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, variations }) }).catch(() => {});
+    }
+  }
   async saveCsv() {
     const rows = this.state.imp && this.state.imp.rows; if (!rows || !rows.length || this.state.imp.saving) return;
     let added = 0, full = false, err = "";
@@ -408,6 +484,7 @@ class Component extends DCLogic {
       } catch (e) { err = "No connection. Please try again."; }
     }
     if (added) await this.loadProducts();
+    if (added && rows.some(r => r.sizes && r.sizes.length > 1)) { await this.saveSizes(rows); await this.loadProducts(); }
     if (!err) { this.setState({ imp: null }); this.t(`${added} product${added === 1 ? "" : "s"} imported`); return; }
     // Keep what is left to import, so trying again continues where it stopped.
     const have = new Set(this.state.items.flatMap(p => [p.name, p.ar]).filter(Boolean).map(x => x.toLowerCase()));
@@ -621,16 +698,17 @@ class Component extends DCLogic {
       limOpen: !!st.lim, closeLim: () => this.setState({ lim: false }), limSales: () => { this.setState({ lim: false }); window.open("https://wa.me/995558000872", "_blank"); },
       addProduct: () => (this.props.plan === "free" || this.props.plan === "suspended") && st.items.length >= 50 ? this.setState({ lim: true }) : this.setState({ ed: { id: Date.now(), name: "", ar: "", cats: CL[0] ? [CL[0]] : [], price: "", tags: [], on: true, photo: 0, icon: "utensils", groups: [], isNew: true } }),
       ed, closeEd: () => this.setState({ ed: null }), stop: (ev) => ev.stopPropagation(),
-      importOpen: !!st.imp, openImport: () => !(st.imp && st.imp.saving) && this.setState({ imp: {} }), closeImport: () => !(st.imp && st.imp.saving) && this.setState({ imp: null }),
-      chooseCsv: () => this.chooseCsv(), saveCsv: () => this.saveCsv(), csvSample: () => this.csvSample(),
+      importOpen: !!st.imp, openImport: () => !(st.imp && st.imp.saving) && this.setState({ imp: {} }), closeImport: () => { if (st.imp && st.imp.saving) return; this.stopReading(); this.setState({ imp: null }); },
+      chooseCsv: () => this.chooseCsv(), chooseMenu: () => this.chooseMenu(), restartImport: () => !(st.imp && st.imp.saving) && this.setState({ imp: {} }), saveCsv: () => this.saveCsv(), csvSample: () => this.csvSample(),
       imp: (() => {
         const im = st.imp || {}, rows = im.rows || [], skipped = im.skipped || [], free = this.props.plan === "free" || this.props.plan === "suspended", room = free ? Math.max(0, 50 - st.items.length) : Infinity;
         const n = Math.min(rows.length, room), off = !n || !!im.saving, newCats = new Set(rows.map(r => r.category.toLowerCase()).filter(c => !st.catAll.includes(c))).size;
-        return { err: im.err || "", pick: !im.rows, review: !!im.rows, saving: !!im.saving, off, btnBg: off ? "#EAEAE8" : "#C2300B", btnInk: off ? "#5A5A57" : "#fff",
-          stats: [{ n, label: "New products" }, { n: newCats, label: "New categories" }, { n: skipped.length, label: "Skipped rows" }], limit: rows.length > room,
+        return { err: im.err || "", pick: !im.rows && !im.reading, review: !!im.rows, reading: !!im.reading, again: im.ai ? "Read another menu" : "Choose another file",
+          readMsg: im.found ? (im.found === 1 ? "Found 1 product so far" : `Found ${im.found} products so far`) : "This takes up to a minute or two for a long menu.", saving: !!im.saving, off, btnBg: off ? "#EAEAE8" : "#C2300B", btnInk: off ? "#5A5A57" : "#fff",
+          stats: [{ n, label: "New products" }, { n: newCats, label: "New categories" }, { n: skipped.length, label: im.ai ? "Skipped" : "Skipped rows" }], limit: rows.length > room,
           btn: im.saving ? `Importing ${im.done || 0} of ${rows.length}` : n === 1 ? "Import 1 product" : `Import ${n} products`,
           hasRows: rows.length > 0, more: rows.length > 100 ? rows.length - 100 : "", hasSkipped: skipped.length > 0, skipped,
-          rows: rows.slice(0, 100).map(r => ({ name: r.name || r.name_ar, sub: [r.category, r.name ? r.name_ar : "", r.description || r.description_ar].filter(Boolean).join(" · "), price: curSym + (r.sale_price || r.price).toFixed(2), was: r.sale_price ? curSym + r.price.toFixed(2) : "" })) };
+          rows: rows.slice(0, 100).map(r => ({ name: r.name || r.name_ar, sub: [r.category, r.name ? r.name_ar : "", (r.sizes || []).map(z => `${z.name || z.name_ar} ${curSym}${z.price.toFixed(2)}`).join(", "), r.description || r.description_ar].filter(Boolean).join(" · "), price: curSym + (r.sale_price || r.price).toFixed(2), was: r.sale_price ? curSym + r.price.toFixed(2) : "" })) };
       })(),
     };
   }
